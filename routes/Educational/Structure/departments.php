@@ -1,9 +1,10 @@
 <?php
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Educational\structure\DepartmentController;
 
-Route::get('educational/departments-export-pdf', [DepartmentController::class, 'pdf'])->name('departments.pdf')->middleware('permission:academic.structures.view');
-Route::post('departments/batch-destroy', [DepartmentController::class, 'batchDestroy'])->name('departments.batch-destroy')->middleware('permission:academic.structures.view');
-Route::post('departments/{id}/restore', [DepartmentController::class, 'restore'])->name('departments.restore')->middleware('permission:academic.structures.delete');
-Route::resource('departments', DepartmentController::class)->middleware('permission:academic.structures.view');
-Route::get('departments/faculty/{faculty}', [DepartmentController::class, 'departmentsByFaculty'])->middleware('permission:academic.structures.view');
+use App\Http\Controllers\Educational\structure\DepartmentController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('educational/departments-export-pdf', [DepartmentController::class, 'pdf'])->name('departments.pdf');
+Route::post('departments/batch-destroy', [DepartmentController::class, 'batchDestroy'])->name('departments.batch-destroy');
+Route::post('departments/{id}/restore', [DepartmentController::class, 'restore'])->name('departments.restore');
+Route::resource('departments', DepartmentController::class);
+Route::get('departments/faculty/{faculty}', [DepartmentController::class, 'departmentsByFaculty']);

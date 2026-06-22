@@ -11,6 +11,8 @@ use App\Services\PdfService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use App\Traits\HasAcademicPeriodFilters;
+
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
@@ -18,6 +20,7 @@ use Inertia\Inertia;
 
 class TeacherController extends Controller implements HasMiddleware
 {
+    use HasAcademicPeriodFilters;
     public static function middleware(): array
     {
         return [
@@ -37,13 +40,14 @@ class TeacherController extends Controller implements HasMiddleware
                 'userInformation.user.roles:id,name',
                 'userInformation.birthAddress',
                 'userInformation.currentAddress',
-                'department:id,name',
+                'department:id,name,faculty_id',
+                'department.faculty:id,name',
             ]);
 
         $teachers = $query->paginate($request->input('per_page', 10))->withQueryString();
 
         // Optimize stats: Use database aggregation instead of loading all models
-        $statsQuery = Teacher::filter($request->only(['search', 'position', 'subject_id', 'departments_id']));
+        $statsQuery = Teacher::filter($request->only(['search', 'position', 'subject_id', 'departments_id', 'faculty_id']));
 
         $stats = [
             'total' => (clone $statsQuery)->count(),
@@ -95,12 +99,14 @@ class TeacherController extends Controller implements HasMiddleware
         return Inertia::render('Educational/Teacher/Index', [
             'teachers' => $teachers,
             'stats' => $stats,
-            'filters' => $request->only(['search', 'position', 'subject_id', 'gender', 'departments_id', 'sort_field', 'sort_order']),
+            'filters' => $request->only(['search', 'position', 'subject_id', 'gender', 'departments_id', 'faculty_id', 'sort_field', 'sort_order']),
             'departments' => \App\Models\Educational\Structure\Department::getCachedList(),
+            'faculties' => \App\Models\Educational\Structure\Faculty::getCachedList(),
             'activities' => $activities,
         ]);
     }
 
+    
     public function subjectIndex(Request $request)
     {
         $teachers = Teacher::filter($request->all())
@@ -205,6 +211,11 @@ class TeacherController extends Controller implements HasMiddleware
             }
             fclose($handle);
         }, 200, $headers);
+    }
+
+    public function create(Request $request)
+    {
+        return redirect()->route('teachers.index', ['action' => 'create', 'user_id' => $request->user_id]);
     }
 
     public function store(Request $request)

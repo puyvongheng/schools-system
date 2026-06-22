@@ -21,7 +21,7 @@ class SystemMonitorController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:system.monitor.view', only: ['index', 'activityLogs', 'errorIntelligence', 'appEnvironment', 'routesList', 'readme', 'documents', 'failedJobs']),
-            new Middleware('permission:system.monitor.edit', only: ['runCommand', 'clearLogs', 'retryJob', 'deleteJob', 'retryAllFailedJobs', 'clearAllFailedJobs', 'deleteErrorLog']),
+            new Middleware('permission:system.monitor.view', only: ['runCommand', 'clearLogs', 'retryJob', 'deleteJob', 'retryAllFailedJobs', 'clearAllFailedJobs', 'deleteErrorLog']),
         ];
     }
     public function index()

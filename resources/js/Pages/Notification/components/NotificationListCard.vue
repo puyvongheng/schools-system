@@ -1,19 +1,23 @@
 <template>
   <a-card 
-    :bordered="false" 
-    class="shadow-2xl !rounded-2xl overflow-hidden border dark:bg-gray-800 dark:border-gray-700" 
+   class="backdrop-blur-xl bg-white/80 dark:bg-antdark/80 rounded-2xl p-1.5 shadow-2xl border border-white/40 dark:border-white/10 w-[280px] overflow-hidden mt-2"
     :body-style="{ padding: 0 }"
   >
     <template #title>
-      <div class="flex items-center justify-between">
         <a-space>
-          <span class="font-bold text-[15px] dark:text-gray-100">{{ t('notifications') || 'Notifications' }}</span>
+       {{ t('notifications') || 'Notifications' }}
           <a-badge v-if="unreadCount > 0" :count="unreadCount" class="!bg-red-500" size="small" />
         </a-space>
-        <a-button type="text" size="small" @click="$emit('markAllRead')" :disabled="unreadCount === 0" class="!flex !items-center !justify-center">
-          <template #icon><CheckOutlined /></template>
-        </a-button>
-      </div>
+     
+    </template>
+
+    <template #extra>
+      <a-button type="text" size="small" @click="$emit('markAllRead')" :disabled="unreadCount === 0"
+        class="!flex !items-center !justify-center">
+        <template #icon>
+          <CheckOutlined />
+        </template>
+      </a-button>
     </template>
 
     <div class="max-h-[450px] overflow-y-auto">
@@ -68,10 +72,11 @@
     </div>
 
     <template #actions v-if="showFooter">
-      <a-button type="link" block @click="$emit('goToAll')" class="!font-bold">
+      <a-button type="link" block @click="$emit('goToAll')">
         {{ t('view_all_history') || 'View All History' }}
       </a-button>
     </template>
+
   </a-card>
 </template>
 

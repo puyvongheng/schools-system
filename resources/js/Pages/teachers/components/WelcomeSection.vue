@@ -24,10 +24,7 @@ const avatarSrc = computed(() => {
 </script>
 
 <template>
-  <a-card
-    :bordered="false"
-    class="teacher-card"
-  >
+
     <a-row
       align="middle"
       :gutter="[32, 32]"
@@ -68,12 +65,7 @@ const avatarSrc = computed(() => {
             {{ teacher?.user_information?.full_name }}
           </a-typography-title>
 
-          <a-typography-text class="text-slate-300">
-            {{
-              $t('welcome_to_nmu_lms') ||
-              'Welcome to your academic teaching portal'
-            }}
-          </a-typography-text>
+     
         </a-space>
 
         <!-- Metrics -->
@@ -105,23 +97,11 @@ const avatarSrc = computed(() => {
             </a-space>
           </a-card>
 
-          <!-- Status -->
-          <a-card size="small">
-            <a-space>
-              <CheckCircleOutlined class="text-emerald-500" />
-
-              <a-tag
-                color="success"
-                class="m-0"
-              >
-                ACTIVE SESSION
-              </a-tag>
-            </a-space>
-          </a-card>
+ 
 
         </a-space>
       </a-col>
     </a-row>
-  </a-card>
+
 </template>
 

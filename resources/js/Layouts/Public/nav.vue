@@ -1,11 +1,11 @@
 <template>
     <a-layout-header 
-        class="fixed top-0 left-0 w-full z-[1000] flex justify-center transition-all duration-500 p-0 h-[90px] backdrop-blur-md shadow-sm"
-        :style="{ 
-            background: isDarkMode ? 'rgba(15, 23, 42, 0.9)' : 'rgba(255, 255, 255, 0.9)',
-            borderBottom: `1px solid ${token.colorBorderSecondary}`
-        }"
+        class="fixed top-0 left-0 w-full z-[1000] flex justify-center transition-all
+        
+        duration-500 p-0 h-[90px] backdrop-blur-md shadow-sm  bg-slate-50 dark:bg-[#141414]"
+       
     >
+    
         <div class="w-full max-w-[1440px] h-full px-4 sm:px-10 flex items-center justify-between">
             <!-- 🔹 Left: Logo -->
             <div class="shrink-0">
@@ -245,10 +245,18 @@
                 <div class="p-5 pb-8 shrink-0 flex flex-col gap-3.5 border-t" :style="{ borderColor: token.colorBorderSecondary }">
                   
                     <div v-if="isGuest" class="w-full">
-                        <Link href="/login" @click="showDrawer = false" class="block w-full">
-                            <a-button block size="large" >
-                                <a-typography-text>{{ $t('login_account') }}</a-typography-text>
-                            </a-button>
+                        <Link :href="route('login')" @click="showDrawer = false" class="block w-full">
+                            <Btn
+                              :loading="isLoggingIn"
+                              :disabled="isLoggingIn"
+                              size="large"
+                              :type="isDarkMode ? 'primary' : 'primary'"
+                              :text="t('login_account')"
+                              class="!w-full !justify-center"
+                            />
+
+                      
+
                         </Link>
                     </div>
 
@@ -282,6 +290,8 @@ import {
 import Theme from "@/Layouts/Common/Theme.vue";
 import Locale from "@/Layouts/Common/Locale.vue";
 import DrawerBrand from "../logo/DrawerBrand.vue";
+import Btn from '../../Pages/components/buttons/Btn.vue'
+
 import DrawerMenuItem from "./DrawerMenuItem.vue";
 import { theme, message } from 'ant-design-vue';
 import { isDarkMode } from '@/theme/store/theme';

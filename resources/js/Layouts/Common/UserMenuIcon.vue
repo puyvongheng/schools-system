@@ -1,8 +1,11 @@
 <template>
   <div :class="[
-    'w-7 h-7 flex items-center justify-center shadow-sm overflow-hidden flex-shrink-0 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-110 hover:rotate-[15deg] hover:shadow-xl active:scale-95',
-    gradient || 'bg-gradient-to-br from-sky-700 to-sky-400'
+    'w-7 h-7 flex items-center justify-center shadow-sm overflow-hidden flex-shrink-0 transition-all duration-500 '
   ]" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
+
+  <!-- ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-110 hover:rotate-[15deg] hover:shadow-xl active:scale-95',
+    gradient || 'bg-gradient-to-br from-sky-700 to-sky-400 -->
+
     <Transition name="icon-pop" mode="out-in">
       <div :key="iconName || imageSrc" class="flex items-center justify-center w-full h-full">
         <template v-if="imageSrc">
@@ -14,17 +17,17 @@
           <component 
             v-if="typeof iconName !== 'string'" 
             :is="iconName" 
-            class="text-xs text-white" 
           />
           
+                      <!-- class="text-xs text-white"  -->
+
           <!-- IF string -->
           <template v-else>
             <component 
               v-if="isAntIcon(iconName)" 
               :is="Icons[iconName]" 
-              class="text-xs text-white" 
             />
-            <i v-else :class="['fa-solid text-[10px] text-white', 'fa-' + iconName]" />
+            <i v-else :class="['fa-solid text-[10px] ', 'fa-' + iconName]" />
           </template>
         </template>
 

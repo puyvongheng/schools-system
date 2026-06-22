@@ -56,8 +56,8 @@ Route::get('/sitemap.xml', [\App\Http\Controllers\Public\SitemapController::clas
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard/students', [DashboardStudentController::class, 'index'])->name('dashboard.students');
-    Route::get('/dashboard/teachers', [DashboardTeacherController::class, 'index'])->middleware(['role:Teacher'])->name('dashboard.teachers');
-    Route::get('/dashboard/teachers/evaluations', [DashboardTeacherController::class, 'myEvaluation'])->middleware(['role:Teacher'])->name('dashboard.teachers.evaluation');
+    Route::get('/dashboard/teachers', [DashboardTeacherController::class, 'index'])->name('dashboard.teachers');
+    Route::get('/dashboard/teachers/evaluations', [DashboardTeacherController::class, 'myEvaluation'])->name('dashboard.teachers.evaluation');
     Route::get('/dashboard/parents', [DashboardParentController::class, 'index'])->middleware(['role:Parent'])->name('dashboard.parents');
     Route::get('/dashboard', [DashboardController::class, 'index'])->middleware(['role:Admin|Accountant|Super-Admin|Department Admin|AcademicManager'])->name('dashboard');
     Route::post('/dashboard/pdf', [DashboardController::class, 'pdf'])->middleware(['role:Admin|Accountant|Super-Admin|Department Admin|AcademicManager'])->name('dashboard.pdf');

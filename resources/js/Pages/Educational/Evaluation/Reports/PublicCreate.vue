@@ -3,14 +3,8 @@
         
         <PageHeader 
           :title="t('evaluation.report_title') || 'ប្រអប់មតិយោបល់ និងការរាយការណ៍'"
-          subTitle="Suggestion Box & Issue Reporting"
         >
-          <template #breadcrumb>
-            <a-breadcrumb>
-              <a-breadcrumb-item><Link href="/">Dashboard</Link></a-breadcrumb-item>
-              <a-breadcrumb-item>Evaluation Report</a-breadcrumb-item>
-            </a-breadcrumb>
-          </template>
+    
        
         </PageHeader>
 
@@ -23,7 +17,7 @@
         <a-row :gutter="[48, 48]" justify="center">
           <!-- Left Column: Form -->
           <a-col :xs="24" :lg="12">
-            <a-card class="glass-card main-card" :bordered="false" :style="{ borderRadius: token.borderRadiusLG * 3 + 'px' }">
+            <a-card  >
               <template #title>
                 <a-space>
                   <EditOutlined :style="{ color: token.colorPrimary }" />
@@ -68,14 +62,14 @@
                 </a-form-item>
 
                 <!-- Encryption Toggle -->
-                <div class="mb-6 p-4 flex justify-between items-center" 
+                <!-- <div class="mb-6 p-4 flex justify-between items-center" 
                   :style="{ background: token.colorFillAlter, borderRadius: token.borderRadiusLG + 'px', border: `1px solid ${token.colorBorderSecondary}` }">
                   <div>
                     <a-typography-text strong class="!block">បំប្លែងជាកូដសម្ងាត់ (Encrypted Report)</a-typography-text>
                     <a-typography-text type="secondary" class="!text-[10px] !leading-tight !block">របាយការណ៍របស់អ្នកនឹងត្រូវបានការពារដោយកូដសម្ងាត់។</a-typography-text>
                   </div>
                   <a-switch v-model:checked="form.is_encrypted" />
-                </div>
+                </div> -->
 
                 <div class="mt-8">
                   <a-button 
@@ -96,15 +90,19 @@
 
           <!-- Right Column: History -->
           <a-col :xs="24" :lg="12">
-            <div v-if="myReports && myReports.length > 0" class="history-section">
-              <a-space size="middle" class="mb-8">
-                <HistoryOutlined :style="{ color: token.colorPrimary, fontSize: '24px' }" />
-                <a-typography-title :level="2" class="m-0 !text-2xl">ប្រវត្តិនៃការរាយការណ៍ (My History)</a-typography-title>
-              </a-space>
 
+
+            <a-card>
+        <template #title>
+       ប្រវត្តិនៃការរាយការណ៍ (My History)
+        </template>
+
+            <div v-if="myReports && myReports.length > 0" class="history-section">
+          
               <div class="space-y-6 max-h-[800px] overflow-y-auto pr-4 custom-scrollbar">
-                <a-card v-for="report in myReports" :key="report.id" class="glass-card history-card" :bordered="false" 
-                  :style="{ borderRadius: token.borderRadiusLG * 2 + 'px' }">
+                <a-card v-for="report in myReports" :key="report.id"   
+          >
+
                   <div class="flex justify-between items-start mb-4">
                     <a-space direction="vertical" size="0">
                       <a-typography-title :level="4" class="m-0 !text-base">{{ report.title }}</a-typography-title>
@@ -115,6 +113,7 @@
                     </a-tag>
                   </div>
 
+                  
                   <a-typography-paragraph type="secondary" class="text-sm mb-6 line-clamp-2">
                     {{ report.description }}
                   </a-typography-paragraph>
@@ -157,6 +156,7 @@
               <a-typography-title :level="3" type="secondary" class="!m-0">មិនទាន់មានប្រវត្តិ (No History)</a-typography-title>
               <a-typography-text type="secondary">រាល់របាយការណ៍របស់អ្នកនឹងបង្ហាញនៅទីនេះ។</a-typography-text>
             </div>
+            </a-card>
           </a-col>
         </a-row>
 

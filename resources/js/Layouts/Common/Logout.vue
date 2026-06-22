@@ -6,10 +6,8 @@
     :loading="isLoggingOut"
     gradient="danger"
     :icon-name="LogoutOutlined"
-    :text="isLoggingOut ? t('signing_out') : t('logout')"
-  />
+    :text="isLoggingOut ? t('signing_out') : t('logout')"/>
 </template>
-
 <script setup>
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -26,14 +24,15 @@ const logout = async () => {
   isLoggingOut.value = true
   try {
     await axios.post(route('logout'))
-    message.success(t('msg_logout_success'))
+    window.location.href = '/login'
+
     syncChannel.postMessage({ type: 'LOGOUT' });
-    window.location.href = '/'
   } catch (error) {
     message.error(t('msg_logout_failed'))
     isLoggingOut.value = false
   }
 }
+
 </script>
 
 

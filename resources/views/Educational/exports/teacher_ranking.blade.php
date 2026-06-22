@@ -125,8 +125,20 @@
                 <td style="text-align: center;">{{ $teacher['management_response_count'] }}</td>
                 <td style="text-align: center;">{{ $teacher['management_limit'] }}</td>
 
-                <td style="text-align: center;">{{ number_format($teacher['student_avg'], 2) }}</td>
-                <td style="text-align: center;">{{ number_format($teacher['management_avg'], 2) }}</td>
+                <td style="text-align: center;">
+                    @if(isset($is_combined_export) && $is_combined_export && isset($teacher['sheetName']) && isset($teacher['student_avg_cell']))
+                        ='{{ $teacher['sheetName'] }}'!${{ str_replace('$', '', $teacher['student_avg_cell']) }}
+                    @else
+                        {{ number_format($teacher['student_avg'], 2) }}
+                    @endif
+                </td>
+                <td style="text-align: center;">
+                    @if(isset($is_combined_export) && $is_combined_export && isset($teacher['sheetName']) && isset($teacher['management_avg_cell']))
+                        ='{{ $teacher['sheetName'] }}'!${{ str_replace('$', '', $teacher['management_avg_cell']) }}
+                    @else
+                        {{ number_format($teacher['management_avg'], 2) }}
+                    @endif
+                </td>
 
 
                 <td style="text-align: center; font-weight: bold; color: #0000FF; background-color: #f4cccc;">

@@ -152,19 +152,19 @@ class AuthenticatedSessionController extends Controller
     public function destroy(Request $request): RedirectResponse
     {
         $user = Auth::user();
-        if ($user) {
-            activity('user_login')
-                ->performedOn($user)
-                ->causedBy($user)
-                ->event('logout')
-                ->log('User logged out');
-        }
+        // if ($user) {
+        //     activity('user_login')
+        //         ->performedOn($user)
+        //         ->causedBy($user)
+        //         ->event('logout')
+        //         ->log('User logged out');
+        // }
 
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return redirect('/login');
     }
 
     public function apiLogin(Request $request)

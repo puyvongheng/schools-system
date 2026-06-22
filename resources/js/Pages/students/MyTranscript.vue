@@ -63,7 +63,6 @@ const openModal = course => {
 </script>
 
 <template>
-  <AuthenticatedLayout>
       <PageHeader   :title=" t('my_transcript')|| 'Academic Summary'  " >
         <template #extra>
         </template>
@@ -164,17 +163,7 @@ const openModal = course => {
                     </div>
                   </template>
                   <!-- Content -->
-                  <div v-if="semester.no_evaluation_form" class="empty-state-container">
-                    <a-empty
-                      :image="false"
-                      description="សាលាមិនទាន់បានដាក់ឱ្យវាយតម្លៃគ្រូបង្រៀនសម្រាប់ឆមាសនេះនៅឡើយទេ។" >
-                      <template #image>
-                        <HourglassOutlined style="font-size: 40px; color: #d1d5db" />
-                      </template>
-                    </a-empty>
-                  </div>
-
-                  <div v-else-if="semester.needs_evaluation" class="evaluation-required-container">
+                  <div v-if="semester.show_evaluation_button" class="evaluation-required-container mb-4">
                     <a-space direction="vertical" align="center" class="w-full" :size="16">
                       <a-avatar :size="64" class="bg-warning-light">
                         <template #icon><ExclamationCircleOutlined class="text-warning" /></template>
@@ -199,7 +188,6 @@ const openModal = course => {
 
                   
                   <a-table
-                    v-else
                     :dataSource="semester.courses"
                     :columns="courseColumns"
                     :pagination="false"
@@ -210,8 +198,16 @@ const openModal = course => {
                       <template v-if="column.key === 'subject'">
                         <a-typography-text strong>{{ record.subject }}</a-typography-text>
                       </template>
+                      <template v-else-if="column.key === 'score'">
+                        <a-tag v-if="record.hidden" :color="record.has_score ? 'success' : 'default'">
+                          {{ record.has_score ? 'មានពិន្ទុ' : 'Pending' }}
+                        </a-tag>
+                        <span v-else>{{ record.score }}</span>
+                      </template>
                       <template v-else-if="column.key === 'grade'">
+                        <span v-if="record.hidden">-</span>
                         <a-tag
+                          v-else-if="record.grade"
                           :color="['A', 'A+'].includes(record.grade) ? 'success' : ['B', 'B+'].includes(record.grade) ? 'processing' : ['C', 'C+'].includes(record.grade) ? 'warning' : 'error'"
                         >
                           {{ record.grade }}
@@ -219,6 +215,7 @@ const openModal = course => {
                       </template>
                       <template v-else-if="column.key === 'action'">
                         <a-button
+                          v-if="!record.hidden"
                           type="text"
                           @click="openModal(record)"
                         >
@@ -283,5 +280,4 @@ const openModal = course => {
         </div>
       </a-modal>
 
-  </AuthenticatedLayout>
 </template>

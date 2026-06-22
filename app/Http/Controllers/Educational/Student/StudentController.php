@@ -48,8 +48,6 @@ class StudentController extends Controller implements HasMiddleware
             'userInformation.currentAddress',
             'userInformation.mom',
             'userInformation.dad',
-            'education',
-            'document',
         ]);
 
         return Inertia::render('Educational/Student/Page/Create', [
@@ -219,16 +217,15 @@ class StudentController extends Controller implements HasMiddleware
                 $uniqueDescriptions = array_unique($descriptions);
                 $finalDescription = implode(' & ', $uniqueDescriptions);
 
-
                 return [
                     'id' => $first->id,
                     'description' => $finalDescription, // នឹងបង្ហាញឧទាហរណ៍៖ "student_updated & user_info_updated"
                     'event' => $first->event,
-                
-                    'subject_id' =>  $first->subject->id,
 
-                    'subject_avatar' =>  $first->subject?->userInformation?->avatar ?? null,
-                    
+                    'subject_id' => $first->subject->id,
+
+                    'subject_avatar' => $first->subject?->userInformation?->avatar ?? null,
+
                     // 👇 user info (causer)
                     'causer_id' => $first->causer_id,
                     'causer_type' => class_basename($first->causer_type),
@@ -461,9 +458,6 @@ class StudentController extends Controller implements HasMiddleware
                     'created_at' => $student->created_at?->format('Y-m-d H:i'),
                     'academic_year' => $student->academicYear ?? null,
 
-                    'education' => $student->education,
-                    'document' => $student->document,
-
                 ],
 
                 'profile' => $student->userInformation,
@@ -493,10 +487,9 @@ class StudentController extends Controller implements HasMiddleware
                         'id' => $a->id,
                         'description' => $a->description,
                         'event' => $a->event,
-                                  'causer_name' => $a->causer?->userInformation?->full_name ?? $a->causer?->name ?? 'System',
-            'causer_avatar' => $a->causer?->userInformation?->avatar ?? null,
-            'causer_id' => $a->causer_id,
-
+                        'causer_name' => $a->causer?->userInformation?->full_name ?? $a->causer?->name ?? 'System',
+                        'causer_avatar' => $a->causer?->userInformation?->avatar ?? null,
+                        'causer_id' => $a->causer_id,
 
                         'causer_name' => $a->causer?->name ?? $a->causer?->email ?? 'System',
                         'properties' => $a->properties,
@@ -591,9 +584,6 @@ class StudentController extends Controller implements HasMiddleware
                 'status' => 'active',
             ]);
 
-            // Optional: Create placeholders for Education/Document if needed
-            $student->document()->create([]);
-            $student->education()->create([]);
 
             // Parents logic
             $parentsInput = $request->input('parents', []);
@@ -655,8 +645,6 @@ class StudentController extends Controller implements HasMiddleware
             'userInformation.currentAddress',
             'userInformation.mom',
             'userInformation.dad',
-            'education',
-            'document',
         ])->findOrFail($id);
 
         return response()->json([
@@ -863,5 +851,108 @@ class StudentController extends Controller implements HasMiddleware
         $mpdf->WriteHTML($html);
 
         return $mpdf->Output('id-card.pdf', 'I');
+    }
+
+    public function bulkUpgrade(Request $request)
+    {
+        $request->validate([
+            'student_ids' => 'required|array',
+            'student_ids.*' => 'exists:students,id',
+            'academic_year_id' => 'required|exists:academic_years,id',
+            'semester_id' => 'required|exists:semesters,id',
+            'year_level' => 'required|integer',
+        ]);
+
+        try {
+            DB::beginTransaction();
+            $count = 0;
+
+            foreach ($request->student_ids as $studentId) {
+                $student = Student::findOrFail($studentId);
+                // In Laravel, getting latest enrollment might need careful querying
+                $latestEnrollment = \App\Models\Educational\Student\StudentEnrollment::where('student_id', $studentId)->latest('id')->first();
+                
+                if ($latestEnrollment && $latestEnrollment->curriculum) {
+                    $oldCurr = $latestEnrollment->curriculum;
+                    
+                    $newCurr = \App\Models\Educational\Curriculum\Curriculum::firstOrCreate([
+                        'major_degree_level_id' => $oldCurr->major_degree_level_id,
+                        'academic_year_id' => $request->academic_year_id,
+                        'semester_id' => $request->semester_id,
+                        'generation_id' => $oldCurr->generation_id,
+                        'shift_id' => $oldCurr->shift_id,
+                        'year_level' => $request->year_level,
+                    ], [
+                        'status' => 'active'
+                    ]);
+
+                    $exists = \App\Models\Educational\Student\StudentEnrollment::where('student_id', $studentId)
+                        ->where('curriculum_id', $newCurr->id)
+                        ->exists();
+
+                    if (!$exists) {
+                        \App\Models\Educational\Student\StudentEnrollment::create([
+                            'student_id' => $studentId,
+                            'curriculum_id' => $newCurr->id,
+                            'status' => 'active',
+                        ]);
+                        $count++;
+                    }
+                }
+            }
+
+            DB::commit();
+            return response()->json([
+                'success' => true,
+                'message' => "$count students upgraded successfully."
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Bulk Upgrade failed: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to upgrade students.'
+            ], 500);
+        }
+    }
+
+    public function exportTemplate()
+    {
+        $filename = 'student_import_template.xlsx';
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\StudentsTemplateExport(),
+            $filename
+        );
+    }
+
+    public function importExcel(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|mimes:xlsx,xls'
+        ]);
+
+        try {
+            \Maatwebsite\Excel\Facades\Excel::import(new \App\Imports\StudentsImport, $request->file('file'));
+            return response()->json([
+                'success' => true,
+                'message' => 'Students imported successfully!'
+            ]);
+        } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
+            $failures = $e->failures();
+            $errors = [];
+            foreach ($failures as $failure) {
+                $errors[] = "Row " . $failure->row() . ": " . implode(", ", $failure->errors());
+            }
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation error: ' . implode(" | ", $errors)
+            ], 422);
+        } catch (\Exception $e) {
+            Log::error('Import failed: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to import students. ' . $e->getMessage()
+            ], 500);
+        }
     }
 }

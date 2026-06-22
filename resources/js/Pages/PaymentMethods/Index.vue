@@ -1,8 +1,7 @@
-<style scoped>
-</style>
+
 
 <template>
-    <AuthenticatedLayout :header-title="t('payment_methods')">
+    <AuthenticatedLayout >
 
         <PageHeader
             :title="t('payment_methods')"
@@ -11,7 +10,7 @@
             <template #extra>
                 <a-space>
                     <BtnCreate @click="openCreate" />
-                    <BtnActivity @click="activityDrawer = true" />
+                    <A_log :activities="activities" />
                 </a-space>
             </template>
         </PageHeader>
@@ -103,43 +102,16 @@
             </a-form>
         </a-modal>
 
-        <!-- ── DRAWER: Activity Log ── -->
-        <a-drawer
-            :title="t('activity_log_payment_methods')"
-            placement="right"
- width="min(100vw, 900px)"
-             v-model:open="activityDrawer"
-        >
-            <ActivityTimeline :activities="activities" :empty-text="t('msg_no_activity_recorded')" />
-        </a-drawer>
     </AuthenticatedLayout>
 </template>
-
-
 <script setup>
     import { ref } from 'vue'
     import { useForm, router } from '@inertiajs/vue3'
-    import { message } from 'ant-design-vue'
     import { useI18n } from 'vue-i18n'
-
+    import A_log from '@/Pages/components/drawerActivity_log.vue'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import PageHeader from '@/Pages/components/PageHeader.vue'
     import ImageUploader from '@/Pages/ImageUploader.vue'
-
-    import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
-    import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
-    import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
-
-    import { 
-        PlusCircleOutlined, 
-        EditOutlined, 
-        DeleteOutlined, 
-        RollbackOutlined, 
-        SwapOutlined 
-    } from '@ant-design/icons-vue'
-    import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
-    import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
-
     const props = defineProps({
         methods: Array,
         activities: Array
@@ -147,7 +119,6 @@
 
     const { t } = useI18n()
     const modalOpen = ref(false)
-    const activityDrawer = ref(false)
     const isEdit = ref(false)
     const editId = ref(null)
     const iconPreview = ref(null)
@@ -176,8 +147,7 @@
             { status: checked },
             {
                 preserveScroll: true,
-                onSuccess: () => message.success(t('msg_status_updated')),
-                onError: () => message.error(t('msg_failed_update_status')),
+      
             }
         )
     }
@@ -217,14 +187,13 @@
             })).post(url, {
                 onSuccess: () => {
                     modalOpen.value = false
-                    message.success(t('msg_updated_successfully'))
                 },
             })
         } else {
             form.post(url, {
                 onSuccess: () => {
                     modalOpen.value = false
-                    message.success(t('msg_created_successfully'))
+
                     form.reset()
                 },
             })
@@ -233,8 +202,9 @@
 
     const deleteItem = (id) => {
         router.delete(route('payment-methods.destroy', id), {
-            onSuccess: () => message.success(t('msg_deleted_successfully')),
-        })
+          
+        }
+    )
     }
 
 

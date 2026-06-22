@@ -31,8 +31,10 @@ import {
   PrinterOutlined
 } from '@ant-design/icons-vue'
 import PrintReportLayout from './components/PrintReportLayout.vue'
+import { usePermission } from '@/Pages/Permissions/usePermission'
 
 const { t } = useI18n()
+const { hasPermission } = usePermission()
 
 const { useToken } = theme
 const { token } = useToken()
@@ -78,11 +80,7 @@ const barOptions = computed(() => {
     chart: {
       type: 'bar',
       stacked: false,
-      background: isDark ? '#0f172a' : '#fff',
-
-
-
-
+      background: isDark ? '##0f172a' : '#fbfdfe',
       toolbar: { 
         show: true,
         tools: {
@@ -179,15 +177,33 @@ const barOptions = computed(() => {
       axisBorder: { color: isDark ? '#334155' : '#e2e8f0' },
       axisTicks: { color: isDark ? '#334155' : '#e2e8f0' },
     },
-    yaxis: {
-      min: 0,
-      max: 100,
-      title: {
-        text: 'តម្លៃ (Value)',
-        style: { color: axisColor, fontWeight: 700 }
+    yaxis: [
+      {
+        min: 0,
+        max: 5,
+        tickAmount: 5,
+        title: {
+          text: 'ពិន្ទុមធ្យម (Avg Score / 5)',
+          style: { color: isDark ? '#93c5fd' : '#4f46e5', fontWeight: 700 }
+        },
+        labels: { style: { colors: textColor, fontWeight: 600 } }
       },
-      labels: { style: { colors: textColor, fontWeight: 600 } }
-    },
+      {
+        min: 0,
+        max: 100,
+        opposite: true,
+        title: {
+          text: 'ភាគរយចូលរួម (%)',
+          style: { color: axisColor, fontWeight: 700 }
+        },
+        labels: { style: { colors: textColor, fontWeight: 600 } }
+      },
+      {
+        show: false,
+        min: 0,
+        max: 100
+      }
+    ],
     grid: {
       borderColor: gridColor,
       strokeDashArray: 4,
@@ -322,7 +338,7 @@ const handlePrint = () => {
       <PageHeader
         :title="t('faculty_comparison_title')" >
         <template #extra>
-            <a-space>
+            <a-space v-if="hasPermission('evaluations.evaluationreports.export')">
               <PdfExporter 
                 :pdf-url="route('evaluation.reports.exportComparison', { ...filterData, format: 'xlsx' })" 
                 :show-drawer="false"
@@ -408,102 +424,6 @@ const handlePrint = () => {
       </a-col>
     </a-row>
 
-      <!-- Faculty Ranking List -->
-        <a-card :bordered="false" :title="t('faculty_comparison_title')">
-          <div class="space-y-8">
-            <div
-              v-for="(item, index) in (comparisonData || [])"
-              :key="item.id"
-              class="faculty-item group"
-            >
-              <div class="flex items-center gap-6">
-                <!-- Rank -->
-                <div
-                  class="rank-number"
-                  :class="{
-                    'gold': index === 0,
-                    'silver': index === 1,
-                    'bronze': index === 2
-                  }"
-                >
-                  {{ index + 1 }}
-                </div>
-
-                <div class="flex-1">
-                  <div class="flex items-center justify-between mb-2">
-                    <a-typography-text strong class="text-base">{{ item.name }}</a-typography-text>
-                    <div class="text-right">
-                      <a-typography-text strong class="text-xl" :style="{ color: getScoreColor(item.avg_score) }">
-                        {{ parseFloat(item.avg_score).toFixed(2) }}
-                      </a-typography-text>
-                      <a-typography-text type="secondary" class="text-[10px] ml-1">/ 5.00</a-typography-text>
-                    </div>
-                  </div>
-
-                  <a-progress
-                    :percent="item.avg_score * 20"
-                    size="small"
-                    :stroke-color="getScoreColor(item.avg_score)"
-                    :show-info="false"
-                    stroke-width="12"
-                  />
-
-                  <div class="flex flex-col gap-3 mt-3">
-                    <!-- Students -->
-                    <div class="flex items-center gap-4">
-                      <a-space :size="4">
-                        <TeamOutlined class="text-[10px] opacity-40" style="color: #10b981;" />
-                        <a-tooltip :title="`ភាគរយចូលរួម: ${item.student_limit > 0 ? ((item.student_response_count / item.student_limit) * 100).toFixed(1) : 0}%`">
-                          <a-typography-text type="secondary" class="text-[10px] uppercase font-bold cursor-help">និស្សិតចូលរួម: {{ item.student_response_count }} / {{ item.student_limit || 0 }}</a-typography-text>
-                        </a-tooltip>
-                      </a-space>
-                      <a-progress v-if="item.student_limit > 0" :percent="Math.round((item.student_response_count / item.student_limit) * 100)" size="small" style="width: 80px; margin-bottom: 0;" :show-info="false" stroke-color="#10b981" />
-                      <a-divider type="vertical" />
-                      <template v-if="item.student_limit > 0">
-                        <a-tag :color="(item.student_response_count / item.student_limit) >= 0.5 ? 'success' : ((item.student_response_count / item.student_limit) >= 0.3 ? 'warning' : 'error')" class="!m-0 text-[10px]">
-                          {{ (item.student_response_count / item.student_limit) >= 0.5 ? 'គួរឲ្យទុកចិត្ត' : ((item.student_response_count / item.student_limit) >= 0.3 ? 'អាចប្រើបាន' : 'មិនគ្រប់គ្រាន់') }}
-                        </a-tag>
-                      </template>
-                      <template v-else>
-                        <a-tag color="default" class="!m-0 text-[10px]">N/A</a-tag>
-                      </template>
-                    </div>
-
-                    <!-- Management -->
-                    <div class="flex items-center gap-4">
-                      <a-space :size="4">
-                        <TeamOutlined class="text-[10px] opacity-40" style="color: #f59e0b;" />
-                        <a-tooltip :title="`ភាគរយចូលរួម: ${item.management_limit > 0 ? ((item.management_response_count / item.management_limit) * 100).toFixed(1) : 0}%`">
-                          <a-typography-text type="secondary" class="text-[10px] uppercase font-bold cursor-help">ថ្នាក់ដឹកនាំចូលរួម: {{ item.management_response_count }} / {{ item.management_limit || 0 }}</a-typography-text>
-                        </a-tooltip>
-                      </a-space>
-                      <a-progress v-if="item.management_limit > 0" :percent="Math.round((item.management_response_count / item.management_limit) * 100)" size="small" style="width: 80px; margin-bottom: 0;" :show-info="false" stroke-color="#f59e0b" />
-                      <a-divider type="vertical" />
-                      <template v-if="item.management_limit > 0">
-                        <a-tag :color="(item.management_response_count / item.management_limit) >= 0.5 ? 'success' : ((item.management_response_count / item.management_limit) >= 0.3 ? 'warning' : 'error')" class="!m-0 text-[10px]">
-                          {{ (item.management_response_count / item.management_limit) >= 0.5 ? 'គួរឲ្យទុកចិត្ត' : ((item.management_response_count / item.management_limit) >= 0.3 ? 'អាចប្រើបាន' : 'មិនគ្រប់គ្រាន់') }}
-                        </a-tag>
-                      </template>
-                      <template v-else>
-                        <a-tag color="default" class="!m-0 text-[10px]">N/A</a-tag>
-                      </template>
-                      
-                      <a-divider type="vertical" />
-                      <a-space :size="4">
-                        <SafetyCertificateOutlined class="text-[10px] opacity-40" />
-                        <a-typography-text type="secondary" class="text-[10px] uppercase font-bold">{{ t('points_earned') }}: {{ item.total_points }}</a-typography-text>
-                      </a-space>
-                    </div>
-                  </div>
-
-
-                </div>
-              </div>
-            </div>
-
-            <a-empty v-if="comparisonData?.length === 0" :description="t('no_ranking_data')" />
-          </div>
-        </a-card>
 
       </Deferred>
   <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->

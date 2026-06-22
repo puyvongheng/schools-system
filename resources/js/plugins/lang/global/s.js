@@ -42,6 +42,7 @@ export default {
     subjects_in: { en: 'Subjects in', km: 'មុខវិជ្ជាក្នុង' },
     search_teacher: { en: 'Search Teacher', km: 'ស្វែងរកសាស្រ្តាចារ្យ' },
     selected: { en: 'Selected', km: 'បានជ្រើសរើស' },
+    
     semester_created: { en: 'Semester "{name}" was created.', km: 'ឆមាស "{name}" ត្រូវបានបង្កើត' },
     semester_updated: { en: 'Semester "{name}" was updated.', km: 'ឆមាស "{name}" ត្រូវបានធ្វើបច្ចុប្បន្នភាព' },
     semester_deleted: { en: 'Semester "{name}" was deleted.', km: 'ឆមាស "{name}" ត្រូវបានលុប' },

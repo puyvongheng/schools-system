@@ -52,14 +52,37 @@ class TeacherAnalysisReportController extends BaseReportController
                 }
             }
 
-            if (! isset($groups[$title])) {
-                $groups[$title] = [
-                    'title' => $title,
+            // Use form_id as the group key (NOT $title) so each class (form) stays separate
+            // even when 2 classes share the same subject/major/year/shift
+            $formId = $ev->form ? $ev->form->id : 'no_form';
+            $groupKey = $formId . '_' . $subjectName;
+
+            if (! isset($groups[$groupKey])) {
+                $groups[$groupKey] = [
+                    'title'       => $title,
+                    'form_id'     => $formId,
                     'evaluations' => [],
                 ];
             }
-            $groups[$title]['evaluations'][] = $ev;
+            $groups[$groupKey]['evaluations'][] = $ev;
         }
+
+        // If duplicate display titles exist (same subject+class info), disambiguate with a counter
+        $titleCount = [];
+        foreach ($groups as &$grp) {
+            $titleCount[$grp['title']] = ($titleCount[$grp['title']] ?? 0) + 1;
+        }
+        unset($grp);
+
+        $titleSeen = [];
+        foreach ($groups as &$grp) {
+            if ($titleCount[$grp['title']] > 1) {
+                $titleSeen[$grp['title']] = ($titleSeen[$grp['title']] ?? 0) + 1;
+                $grp['title'] .= ' [ថ្នាក់ '.$titleSeen[$grp['title']].']';
+            }
+        }
+        unset($grp);
+
 
         $result = [];
         foreach ($groups as $grp) {
@@ -302,7 +325,8 @@ class TeacherAnalysisReportController extends BaseReportController
             ->select(
                 DB::raw("AVG(CASE WHEN evaluation_forms.evaluator_type = 'student' OR evaluation_forms.evaluator_type IS NULL THEN evaluation_scores.score END) as student_avg"),
                 DB::raw("AVG(CASE WHEN evaluation_forms.evaluator_type = 'management' THEN evaluation_scores.score END) as management_avg"),
-                DB::raw("COUNT(DISTINCT CASE WHEN evaluation_forms.evaluator_type = 'student' OR evaluation_forms.evaluator_type IS NULL THEN evaluations.id END) as student_response_count"),
+                // Use only explicit 'student' type (not IS NULL) to avoid counting NULL-type management forms as student
+                DB::raw("COUNT(DISTINCT CASE WHEN evaluation_forms.evaluator_type = 'student' THEN evaluations.id END) as student_response_count"),
                 DB::raw("COUNT(DISTINCT CASE WHEN evaluation_forms.evaluator_type = 'management' THEN evaluations.id END) as management_response_count")
             );
 
@@ -322,22 +346,41 @@ class TeacherAnalysisReportController extends BaseReportController
         $combinedAvg =  EvaluationScore::calculateWeightedAverage($studentAvg, $managementAvg);
 
 
-        $limitsQuery = DB::table('evaluation_form_teachers')
+        // Use a subquery with DISTINCT form_ids to prevent double-counting response_limit
+        // when a teacher has multiple subjects (pivot rows) in the same form
+        $distinctFormsSubquery = DB::table('evaluation_form_teachers')
             ->join('evaluation_forms', 'evaluation_form_teachers.form_id', '=', 'evaluation_forms.id')
             ->where('evaluation_form_teachers.teacher_id', $teacher->id)
-            ->select(
-                DB::raw("SUM(CASE WHEN evaluation_forms.evaluator_type = 'management' THEN evaluation_forms.response_limit ELSE 0 END) as management_limit"),
-                DB::raw("SUM(CASE WHEN evaluation_forms.evaluator_type = 'student' OR evaluation_forms.evaluator_type IS NULL THEN evaluation_forms.response_limit ELSE 0 END) as student_limit")
-            );
+            ->select('evaluation_forms.id', 'evaluation_forms.evaluator_type', 'evaluation_forms.response_limit')
+            ->groupBy('evaluation_forms.id', 'evaluation_forms.evaluator_type', 'evaluation_forms.response_limit');
 
         if ($academicYearId) {
-            $limitsQuery->where('evaluation_forms.academic_year_id', $academicYearId);
+            $distinctFormsSubquery->where('evaluation_forms.academic_year_id', $academicYearId);
         }
         if ($semesterId) {
-            $limitsQuery->where('evaluation_forms.semester_id', $semesterId);
+            $distinctFormsSubquery->where('evaluation_forms.semester_id', $semesterId);
         }
 
-        $limitsRow = $limitsQuery->first();
+        $limitsRow = DB::table(DB::raw('(' . $distinctFormsSubquery->toSql() . ') as distinct_forms'))
+            ->mergeBindings($distinctFormsSubquery)
+            ->select(
+                DB::raw("SUM(CASE WHEN distinct_forms.evaluator_type = 'management' THEN distinct_forms.response_limit ELSE 0 END) as management_limit"),
+                DB::raw("SUM(CASE WHEN distinct_forms.evaluator_type = 'student' OR distinct_forms.evaluator_type IS NULL THEN distinct_forms.response_limit ELSE 0 END) as student_limit")
+            )->first();
+
+        $countsQuery = DB::table('evaluation_form_teachers')
+            ->join('evaluation_forms', 'evaluation_form_teachers.form_id', '=', 'evaluation_forms.id')
+            ->where('evaluation_form_teachers.teacher_id', $teacher->id);
+            
+        if ($academicYearId) {
+            $countsQuery->where('evaluation_forms.academic_year_id', $academicYearId);
+        }
+        if ($semesterId) {
+            $countsQuery->where('evaluation_forms.semester_id', $semesterId);
+        }
+
+        $totalClassesCount = (clone $countsQuery)->distinct()->count('evaluation_form_teachers.form_id');
+        $totalSubjectsCount = (clone $countsQuery)->whereNotNull('evaluation_form_teachers.subject_id')->distinct()->count('evaluation_form_teachers.subject_id');
 
         $scoreSummary = [
             'student_avg' => round($studentAvg, 2),
@@ -347,6 +390,8 @@ class TeacherAnalysisReportController extends BaseReportController
             'management_response_count' => $scoreRow ? (int) $scoreRow->management_response_count : 0,
             'student_limit' => $limitsRow ? (int) $limitsRow->student_limit : 0,
             'management_limit' => $limitsRow ? (int) $limitsRow->management_limit : 0,
+            'total_classes' => $totalClassesCount,
+            'total_subjects' => $totalSubjectsCount,
             'grade' => \App\Models\Educational\Evaluation\EvaluationScore::getScoreteacher($combinedAvg),
         ];
 
@@ -444,7 +489,7 @@ class TeacherAnalysisReportController extends BaseReportController
         );
     }
 
-    private function convertDataToArrays($data)
+    public function convertDataToArrays($data)
     {
         // Convert matrix groups to pure arrays for Excel
         $studentMatrixGroups = $this->convertMatrixGroupsToArrays($data['studentMatrixGroups'] ?? []);

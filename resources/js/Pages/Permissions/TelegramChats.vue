@@ -1,5 +1,4 @@
 <template>
-    <AuthenticatedLayout >
       
         <PageHeader
             :title="t('Telegram Chats')"
@@ -41,6 +40,13 @@
                                 </a-avatar>
                             </template>
 
+                            <template v-else-if="column.dataIndex === 'chat_id'">
+                                <a :href="getTelegramLink(record.chat_id, record.type)" target="_blank" class="text-blue-600 hover:underline flex items-center gap-1">
+                                    <SendOutlined class="text-xs" />
+                                    {{ record.chat_id }}
+                                </a>
+                            </template>
+
                             <template v-else-if="column.dataIndex === 'connection'">
                                 <a-tag v-if="record.user_information_exists" color="cyan">User</a-tag>
                                 <a v-else-if="record.curriculums_exists && record.curriculums && record.curriculums.length > 0" :href="`/educational/curriculums/${record.curriculums[0].id}`" target="_blank">
@@ -75,7 +81,6 @@
                         </template>
                     </a-table>
 
-    </AuthenticatedLayout>
 
     <!-- Send Message Modal -->
     <a-modal v-model:open="state.messageModalVisible" title="Send Bulk Message" :footer="(state.sending || state.uploading) ? null : undefined" @ok="state.finished ? (state.messageModalVisible = false) : sendMessage()" :cancelText="state.finished ? 'Close' : 'Cancel'" :okButtonProps="{ style: { display: state.finished ? 'none' : 'inline-block' } }" :confirmLoading="state.sending || state.uploading">
@@ -146,14 +151,33 @@
         </a-form>
     </a-modal>
 
+    
+
     <!-- CRUD Modal -->
-    <a-modal v-model:open="crudModalVisible" :title="isEditing ? 'Edit Chat' : 'Add New Chat'" @ok="saveChat" :confirmLoading="crudForm.processing">
+    <a-drawer
+     v-model:open="crudModalVisible"
+          :width=" 'min(100vw, 920px)'"
+
+        :title="isEditing ? 'Edit Chat' : 'Add New Chat'"
+         @ok="saveChat"
+          :confirmLoading="crudForm.processing">
+
+          <template #extra>
+        <a-space>
+            <a-button @click="crudModalVisible = false">Cancel</a-button>
+            <a-button type="primary" @click="saveChat">Save</a-button>
+        </a-space>
+    </template>
+
+
+
         <a-form layout="vertical">
             <a-form-item label="Photo" :validateStatus="crudForm.errors.photo ? 'error' : ''" :help="crudForm.errors.photo">
                 <ImageUploader
                     v-model="crudForm.photo"
                     :preview="crudForm.photo_url"
                 />
+                
             </a-form-item>
             <a-form-item label="Chat ID" :validateStatus="crudForm.errors.chat_id ? 'error' : ''" :help="crudForm.errors.chat_id">
                 <a-input v-model:value="crudForm.chat_id" placeholder="Enter Chat ID" />
@@ -169,11 +193,10 @@
                     <a-select-option value="channel">Channel</a-select-option>
                 </a-select>
             </a-form-item>
-            <a-form-item label="Status">
-                <a-switch v-model:checked="crudForm.is_active" checked-children="Active" un-checked-children="Inactive" />
-            </a-form-item>
+        
         </a-form>
-    </a-modal>
+        
+    </a-drawer>
 </template>
 
 <script setup>
@@ -219,6 +242,35 @@ const pagination = computed(() => ({
     pageSize: props.chats.per_page,
     showSizeChanger: false,
 }));
+
+const getTelegramLink = (chatId, type) => {
+    if (!chatId) return '#';
+    let strId = String(chatId).trim();
+    
+    // ១. ករណីជា Private Group / Channel ID (ផ្ដើមដោយ - , -100 ឬ ឡើងដោយលេខ 100)
+    if (strId.startsWith('-') || type === 'group' || strId.startsWith('100')) {
+        // លុបសញ្ញាដក និងលេខ 100 ចេញ ដើម្បីយកតែលេខសម្គាល់ក្រុមសុទ្ធ
+        const cleanGroupId = strId.replace(/^-100|^-|^100/, '');
+        
+        // បើកក្នុងទម្រង់ Telegram Web (Private Chat/Group)
+        return `https://web.telegram.org/a/#-${cleanGroupId}`;
+    }
+    
+    // ២. ករណីជាលេខ ID សុទ្ធ (ដូចជា ID របស់ Bot ឬ User ដែលគ្មាន @)
+    if (/^\d+$/.test(strId)) {
+        // បើកទម្រង់ Chat ជាមួយបុគ្គល ឬ Bot នៅលើ Web Browser
+        return `https://web.telegram.org/a/#${strId}`;
+    }
+    
+    // ៣. ករណីសល់ពីហ្នឹង បើមានជាប់សញ្ញា @ ពីមុខ (Username)
+    if (strId.startsWith('@')) {
+        const username = strId.substring(1);
+        return `https://web.telegram.org/a/#${username}`;
+    }
+    
+    // ករណីជា Username អត់មាន @
+    return `https://web.telegram.org/a/#${strId}`;
+};
 
 const onSearch = () => {
     loading.value = true;

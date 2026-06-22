@@ -19,5 +19,7 @@ export default {
     applicant_status_title: { en: 'Applicant Status', km: 'ស្ថានភាពអ្នកដាក់ពាក្យ' },
     recent_applicants_title: { en: 'Recent Applicants', km: 'អ្នកដាក់ពាក្យថ្មីៗ' },
     view_all: { en: 'View All', km: 'មើលទាំងអស់' },
-    verified_revenue_title: { en: 'Verified Revenue', km: 'ចំណូលដែលបានផ្ទៀងផ្ទាត់' }
+    verified_revenue_title: { en: 'Verified Revenue', km: 'ចំណូលដែលបានផ្ទៀងផ្ទាត់' },
+    management_evaluation: { en: 'Management Evaluation', km: 'ការវាយតម្លៃដោយថ្នាក់ដឹកនាំ' },
+    management_eval_desc: { en: 'Please evaluate the teachers in your faculty/department.', km: 'សូមចូលរួមវាយតម្លៃសាស្ត្រាចារ្យក្នុងមហាវិទ្យាល័យរបស់អ្នក' }
 }

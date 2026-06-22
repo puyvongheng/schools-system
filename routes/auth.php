@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
+use App\Http\Controllers\Auth\EmailUpdateController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\NewPasswordController;
@@ -23,6 +24,7 @@ Route::middleware('guest')->group(function () {
     Route::get('login/approve/{user_id}', [AuthenticatedSessionController::class, 'approveLogin'])->name('login.approve');
     Route::post('two-factor-verify', [AuthenticatedSessionController::class, 'verifyTwoFactor'])->name('two-factor.verify');
 });
+
 Route::middleware('auth')->group(function () {
     Route::get('verify-email', EmailVerificationPromptController::class)->name('verification.notice');
     Route::get('verify-email/{id}/{hash}', VerifyEmailController::class)->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
@@ -31,4 +33,15 @@ Route::middleware('auth')->group(function () {
     Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
     Route::put('password', [PasswordController::class, 'update'])->name('password.update');
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+
+});
+
+Route::middleware('auth')->group(function () {
+    // 💡 ១. ផ្លូវសម្រាប់ផ្ញើសំណើសុំប្ដូរអ៊ីមែល (ប្រើ PATCH)
+    Route::patch('/profile/email/request', [EmailUpdateController::class, 'requestChange'])->name('profile.email.request');
+});
+
+Route::middleware('signed')->group(function () {
+    Route::get('/profile/email/confirm/{user}/{new_email}', [EmailUpdateController::class, 'confirmChange'])
+        ->name('profile.email.confirm');
 });

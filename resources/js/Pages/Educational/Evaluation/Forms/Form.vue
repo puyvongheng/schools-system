@@ -172,13 +172,13 @@
         <a-button
           type="primary"
           :loading="loadingSubjects"
-          @click="fetchCurriculumData"
-          :disabled="hasEvaluations"
+          @click="autoPopulateCurriculum"
+          :disabled="hasEvaluations || curriculumSubjects.length === 0"
         >
           <template #icon>
             <SyncOutlined />
           </template>
-          ធ្វើបច្ចុប្បន្នភាពទិន្នន័យ
+          ស្វ័យប្រវត្តិកម្មកម្មវិធីសិក្សា
         </a-button>
       </a-col>
     </a-row>
@@ -299,6 +299,10 @@
                     : 'មិនបានកំណត់មុខវិជ្ជា'
                 }}
               </a-tag>
+
+              <a-tag v-if="isFromCurriculum(pair.teacher_id, pair.subject_id)" color="purple">
+                ពីថ្នាក់រៀន (From Class)
+              </a-tag>
             </a-space>
           </a-col>
 
@@ -352,7 +356,9 @@
                   </a-col>
 
            <a-col :xs="24" :md="6" :lg="8">
-          <a-form-item label="តម្រូវឱ្យចូលប្រើ (Requires Login)">
+          <a-form-item label="តម្រូវឱ្យចូលប្រើ (Requires Login)"
+          
+      >
             
             <a-card size="small">
               <a-row align="middle" justify="space-between">
@@ -385,7 +391,11 @@
 
 
                   <a-col :xs="24" :md="6" :lg="8">
-                    <a-form-item label="កំណត់ចំនួនមតិ (Limit)">
+                    <a-form-item label="កំណត់ចំនួនមតិ (Limit)" name="response_limit"
+                    :validate-status="formData.errors.response_limit ? 'error' : ''"
+                  :help="formData.errors.response_limit"
+            
+                  >
                       <a-input-number 
                         v-model:value="formData.response_limit" 
                         :min="1" 
@@ -863,6 +873,19 @@
 
     </a-card>
 
+    <!-- Faculty Filter -->
+    <a-select
+      v-model:value="subjectFacultyId"
+      placeholder="ត្រងតាមមហាវិទ្យាល័យ (Filter by Faculty)"
+      style="width: 100%"
+      allow-clear
+      size="large"
+    >
+      <a-select-option v-for="fac in (faculties || [])" :key="fac.id" :value="fac.id">
+        {{ fac.name }}
+      </a-select-option>
+    </a-select>
+
     <!-- Search -->
     <a-input-search
       v-model:value="subjectSearchText"
@@ -971,6 +994,7 @@ const subjectModalVisible = ref(false);
 const currentTeacherForSubject = ref(null);
 const currentPairIndexForSubject = ref(null);
 const subjectSearchText = ref('');
+const subjectFacultyId = ref(null);
 const assignmentFacultyId = ref(null);
 const assignmentDepartmentId = ref(null);
 
@@ -1030,6 +1054,8 @@ watch(() => formData.evaluator_type, (newType) => {
      const stdCat = props.categories.find(c => c.name.includes('ស្តង់ដារ') || c.name.includes('Standard') || c.name.includes('និស្សិត'));
      if (stdCat) formData.category_id = stdCat.id;
   }
+
+  
 }, { immediate: true });
 const filteredSemesters = computed(() => {
   if (!formData.academic_year_id) return [];
@@ -1059,6 +1085,8 @@ const get_name_faculty = (id) => {
 };
 
 
+const studentCount = ref(0);
+
 const fetchCurriculumData = async () => {
   if (formData.academic_year_id && formData.semester_id && formData.major_degree_level_id && formData.year_level) {
     loadingSubjects.value = true;
@@ -1069,42 +1097,12 @@ const fetchCurriculumData = async () => {
           semester_id: formData.semester_id,
           major_degree_level_id: formData.major_degree_level_id,
           year_level: formData.year_level,
+          study_shift_id: formData.study_shift_id,
+          generations_id: formData.generations_id,
         }
       });
       curriculumSubjects.value = response.data.subjects || [];
-      
-      // Auto-set response limit based on student count (Only for new forms)
-      if (!props.form && response.data.student_count > 0) {
-         formData.response_limit = response.data.student_count;
-      }
-      
-      // Auto-select teachers and subjects from curriculum
-      if (curriculumSubjects.value.length > 0) {
-        curriculumSubjects.value.forEach(s => {
-          if (s.teacher_id) {
-            // Add teacher if not already in list
-            if (!formData.teacher_ids.includes(s.teacher_id)) {
-              formData.teacher_ids = [...formData.teacher_ids, s.teacher_id];
-            }
-            
-            // Add/Update teacher-subject pair
-            const pairIdx = formData.teacher_subject_pairs.findIndex(p => p.teacher_id === s.teacher_id);
-            if (pairIdx > -1) {
-               // Update subject if it was empty or different
-               if (!formData.teacher_subject_pairs[pairIdx].subject_id) {
-                  const newPairs = [...formData.teacher_subject_pairs];
-                  newPairs[pairIdx].subject_id = s.id;
-                  formData.teacher_subject_pairs = newPairs;
-               }
-            } else {
-              formData.teacher_subject_pairs = [
-                ...formData.teacher_subject_pairs,
-                { teacher_id: s.teacher_id, subject_id: s.id }
-              ];
-            }
-          }
-        });
-      }
+      studentCount.value = response.data.student_count || 0;
     } catch (error) {
       console.error('Error fetching curriculum data:', error);
     } finally {
@@ -1112,7 +1110,40 @@ const fetchCurriculumData = async () => {
     }
   } else {
     curriculumSubjects.value = [];
+    studentCount.value = 0;
   }
+};
+
+const autoPopulateCurriculum = () => {
+  if (!props.form && studentCount.value > 0) {
+     formData.response_limit = studentCount.value;
+  }
+  
+  if (curriculumSubjects.value.length > 0) {
+    curriculumSubjects.value.forEach(s => {
+      if (s.teacher_id) {
+        if (!formData.teacher_ids.includes(s.teacher_id)) {
+          formData.teacher_ids = [...formData.teacher_ids, s.teacher_id];
+        }
+        
+        const exists = formData.teacher_subject_pairs.some(p => p.teacher_id === s.teacher_id && p.subject_id === s.id);
+        if (!exists) {
+           formData.teacher_subject_pairs = [
+             ...formData.teacher_subject_pairs,
+             { teacher_id: s.teacher_id, subject_id: s.id }
+           ];
+        }
+      }
+    });
+    message.success('បានទាញយក និងចាត់តាំងមុខវិជ្ជាដោយស្វ័យប្រវត្តិជោគជ័យ។');
+  } else {
+    message.warning('មិនមានទិន្នន័យមុខវិជ្ជាសម្រាប់កម្មវិធីសិក្សានេះទេ។');
+  }
+};
+
+const isFromCurriculum = (teacherId, subjectId) => {
+  if (!teacherId || !subjectId) return false;
+  return curriculumSubjects.value.some(s => s.teacher_id === teacherId && s.id === subjectId);
 };
 
 // Watch for changes in curriculum filters
@@ -1120,7 +1151,9 @@ watch([
   () => formData.academic_year_id,
   () => formData.semester_id,
   () => formData.major_degree_level_id,
-  () => formData.year_level
+  () => formData.year_level,
+  () => formData.study_shift_id,
+  () => formData.generations_id
 ], () => {
   fetchCurriculumData();
 }, { immediate: true });
@@ -1350,6 +1383,13 @@ const assignmentTableData = computed(() => {
 
 const filteredSubjectsForAssignment = computed(() => {
   let list = props.subjects || [];
+
+  // Filter by faculty
+  if (subjectFacultyId.value) {
+    list = list.filter(s => s.faculty_id === subjectFacultyId.value);
+  }
+
+  // Filter by search text
   if (subjectSearchText.value) {
     const q = subjectSearchText.value.toLowerCase();
     list = list.filter(s => s.name?.toLowerCase().includes(q));
@@ -1361,6 +1401,7 @@ const openSubjectSelector = (pairIndex) => {
   currentPairIndexForSubject.value = pairIndex;
   currentTeacherForSubject.value = formData.teacher_subject_pairs[pairIndex].teacher_id;
   subjectSearchText.value = '';
+  subjectFacultyId.value = null;
   subjectModalVisible.value = true;
 };
 
@@ -1386,11 +1427,13 @@ const syncSubjectIds = () => {
 const submit = () => {
   if (props.form) {
     formData.put(route('evaluation.forms.update', props.form.id), {
-      onSuccess: () => message.success('បានរក្សាទុកដោយជោគជ័យ')
+      onSuccess: () => {
+        
+      }
     });
   } else {
     formData.post(route('evaluation.forms.store'), {
-      onSuccess: () => message.success('បានបង្កើតដោយជោគជ័យ')
+      onSuccess: () => {}
     });
   }
 };

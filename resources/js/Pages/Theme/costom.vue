@@ -6,7 +6,6 @@
     import { customTheme, resetCustomTheme } from '@/theme/store/customTheme'
     
     import { 
-        SettingOutlined, 
         ReloadOutlined
         
     } from '@ant-design/icons-vue'
@@ -15,7 +14,6 @@
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import Locale from '@/Layouts/Common/Locale.vue'
     import Theme from '@/Layouts/Common/Theme.vue'
-    import { Head } from '@inertiajs/vue3'
     import PageHeader from '@/Pages/components/PageHeader.vue';
 
 
@@ -25,7 +23,6 @@
 
 <template>
 
-    <AuthenticatedLayout :header-title="t('advanced_theme_customization')">
         <PageHeader :title="t('advanced_theme_customization')" >
             <template #extra>
 
@@ -34,6 +31,7 @@
                             <template #icon><ReloadOutlined /></template>
                             {{ t('reset_to_default') || 'Reset to Default' }}
                     </a-button>
+                  
             </template>
 
         </PageHeader>
@@ -41,25 +39,8 @@
             <!-- Premium Header Section -->
     
 
-            <!-- Settings Section -->
-            <a-card :bordered="false">
-                <template #title>
-                    <a-space size="middle" align="center">
-                        <a-avatar :style="{ backgroundColor: token.colorPrimaryBg, color: token.colorPrimary }">
-                            <template #icon><SettingOutlined /></template>
-                        </a-avatar>
-                        <a-typography-text strong>Advanced Theme Engine</a-typography-text>
-                    </a-space>
-                </template>
-                
-                <a-collapse ghost expand-icon-position="right" default-active-key="1">
-                    <!-- Typography & Geometry -->
-                    <a-collapse-panel key="1">
-                        <template #header>
-                            <a-typography-text strong>Typography & Geometry</a-typography-text>
-                        </template>
-                        <template #extra><SettingOutlined /></template>
-                        
+          
+               
                         <a-space direction="vertical" size="middle" style="display: flex; width: 100%;">
                             <a-row :gutter="[16, 16]">
                                 <a-col :span="12">
@@ -110,15 +91,7 @@
                                 </a-select>
                             </a-form-item>
                         </a-space>
-                    </a-collapse-panel>
-
-
-                    <!-- Environment & Localization -->
-                    <a-collapse-panel key="3">
-                        <template #header>
-                            <a-typography-text strong>Environment & Localization</a-typography-text>
-                        </template>
-                        
+                            
                         <a-space direction="vertical" size="middle" style="display: flex; width: 100%;">
                             <a-form-item label="System Language" layout="vertical">
                                 <Locale />
@@ -127,9 +100,5 @@
                                 <Theme />
                             </a-form-item>
                         </a-space>
-                    </a-collapse-panel>
-                </a-collapse>
-            </a-card>
         </a-space>
-    </AuthenticatedLayout>
 </template>

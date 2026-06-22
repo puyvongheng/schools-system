@@ -8,6 +8,7 @@ use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Events\AfterSheet;
+use PhpOffice\PhpSpreadsheet\Worksheet\Table;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class TeacherRankingExport implements FromView, WithColumnWidths, WithEvents, WithStyles
@@ -57,11 +58,8 @@ class TeacherRankingExport implements FromView, WithColumnWidths, WithEvents, Wi
         $sheet->getStyle('A1:O2')->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
         $sheet->getStyle('A1:O2')->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
 
-
         $sheet->getStyle('A5:O6')->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
         $sheet->getStyle('A5:O6')->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
-
-   
 
         // តម្រឹមក្បាលតារាង (Row 7 និង Row 8)
         $sheet->getStyle('A7:O8')->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
@@ -74,7 +72,6 @@ class TeacherRankingExport implements FromView, WithColumnWidths, WithEvents, Wi
         $sheet->getStyle('D7:F7')->getAlignment()->setTextRotation(90);
         $sheet->getStyle('N8:O8')->getAlignment()->setTextRotation(90);
         $sheet->getStyle('D8:F8')->getAlignment()->setTextRotation(90);
-
 
         return [
             1 => ['font' => ['name' => 'Khmer OS Muol Light', 'size' => 12]],
@@ -89,7 +86,6 @@ class TeacherRankingExport implements FromView, WithColumnWidths, WithEvents, Wi
         ];
     }
 
-
     public function registerEvents(): array
     {
         return [
@@ -98,12 +94,16 @@ class TeacherRankingExport implements FromView, WithColumnWidths, WithEvents, Wi
                 // ---------------------------------------------------------
                 // ✨ នេះជាកូដដែលបន្ថែម៖ ប្ដូរពណ៌ Tab សន្លឹកកិច្ចការទៅជាពណ៌ផ្កាឈូក (Pink)
                 // ---------------------------------------------------------
+
                 $event->sheet->getTabColor()->setRGB('FFC0CB');
 
                 $totalData = count($this->data);
                 // ក្បាលតារាងចប់ត្រឹមជួរទី ៨ ដូច្នេះទិន្នន័យបញ្ចប់នៅជួរទី (៨ + ចំនួនគ្រូ)
                 $highestRow = 8 + $totalData;
                 $highestColumn = 'O';
+
+                // ១. កំណត់ AutoFilter ដើម្បីឱ្យវាមានមុខងារដូច Table (Sort/Filter)
+                $event->sheet->setAutoFilter('A8:O'.$highestRow);
 
                 // គូសបន្ទាត់តារាងចាប់ពីក្បាលតារាង (Row 7) រហូតដល់ជួរចុងក្រោយ
                 $range = 'A7:'.$highestColumn.$highestRow;

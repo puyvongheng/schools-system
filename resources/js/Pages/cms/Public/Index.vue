@@ -12,19 +12,13 @@
                 <div class="max-w-4xl mx-auto">
                 
                     
-                    <a-typography-title :level="1" class="!text-4xl p-5 md:!text-6xl ">
-                        {{ t('news.hero_title') }}
-                       
+                    <a-typography-title :level="1">
+                        {{ t('news.hero_title') }}                            {{ t('news.hero_title_em') }}
 
-                        <p class=" bg-gradient-to-r from-[#2d9bd9] to-[#253982] p-5 bg-clip-text text-transparent">
-                            {{ t('news.hero_title_em') }}
-                        </p>
-                        
-                    </a-typography-title>
                     
-                    <a-typography-paragraph >
-                        {{ t('news.hero_sub') }}
-                    </a-typography-paragraph>
+                    </a-typography-title>
+                
+                
 
                     <!-- Async: Posts & Categories load after shell renders -->
                     <Deferred :data="['posts', 'categories']">
@@ -34,14 +28,18 @@
                             </div>
                         </template>
                         <div class="w-full">
+
+                            
                     <!-- Stats row -->
                     <div class="flex justify-center flex-wrap gap-4 mb-12">
                         <div class="flex items-center gap-3 px-6 py-2.5 bg-white/50 dark:bg-white/5 backdrop-blur-md border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-700 dark:text-slate-300" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
                             <span class="text-lg" :style="{ color: token.colorPrimary }">{{ posts?.total || 0 }}</span>
+                         
                             <a-typography-text>{{ t('news.stat_articles') }}</a-typography-text>
                         </div>
                         <div class="flex items-center gap-3 px-6 py-2.5 bg-white/50 dark:bg-white/5 backdrop-blur-md border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-700 dark:text-slate-300" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
                             <span class="text-lg" :style="{ color: token.colorPrimary }">{{ categories?.length || 0 }}</span>
+                          
                             <a-typography-text>{{ t('news.stat_categories') }}</a-typography-text>
                         </div>
                     </div>
@@ -50,8 +48,9 @@
                     <!-- Search Bar -->
                     <div class="max-w-3xl mx-auto group">
                         <div class="flex flex-col md:flex-row items-center bg-white/95 dark:bg-antdark/90 backdrop-blur-2xl border dark:border-slate-800 overflow-hidden shadow-2xl transition-all duration-500 group-focus-within:ring-4"
-                            :style="{ '--tw-ring-color': token.colorPrimary + '20', borderRadius: token.borderRadiusLG * 3 + 'px' }">
+                            >
                             
+
                             <!-- Search input -->
                             <div class="flex-1 w-full flex items-center gap-4 px-6 py-4 md:py-0">
                                 <SearchOutlined class="text-slate-400 text-lg" />
@@ -65,18 +64,17 @@
 
                             <!-- Category select -->
                             <div class="w-full md:w-56 flex items-center gap-2 px-6 py-4 md:py-0 border-t md:border-t-0 dark:border-slate-800">
-                                <AppstoreOutlined class="text-slate-400 text-lg shrink-0" />
                                 <a-select v-model:value="filters.category"
                                     :placeholder="t('news.all_categories')"
                                     :bordered="false" allow-clear
                                     @change="handleSearch"
-                                    class="w-full !font-bold text-sm">
+                                    class="w-full ">
                                     <a-select-option v-for="cat in (categories || [])" :key="cat.slug" :value="cat.slug">
                                         {{ cat.name }}
                                     </a-select-option>
                                 </a-select>
                             </div>
-
+                        
                             <!-- Search button -->
                             <button @click="handleSearch"
                                 class="w-full md:w-auto px-10 py-5 text-white font-black text-sm flex items-center justify-center gap-3 transition-all hover:brightness-110 active:scale-95 shrink-0"
@@ -90,19 +88,20 @@
 
                     <!-- Active category chips -->
                     <div v-if="categories?.length" class="flex flex-wrap justify-center gap-2.5 mt-10">
-                        <button class="px-5 py-2 text-xs font-black transition-all hover:scale-105 active:scale-95"
+                        <a-button class="  transition-all hover:scale-105 active:scale-95"
                             :class="!filters.category ? 'text-white shadow-lg shadow-primary/20' : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400'"
                             :style="!filters.category ? { background: token.colorPrimary, borderRadius: token.borderRadiusLG + 'px' } : { borderRadius: token.borderRadiusLG + 'px' }"
                             @click="clearCategory">
                             {{ t('news.chip_all') }}
-                        </button>
-                        <button v-for="cat in (categories || [])" :key="cat.slug"
-                            class="px-5 py-2 text-xs font-black transition-all hover:scale-105 active:scale-95"
+                        </a-button>
+
+                       <a-button  v-for="cat in (categories || [])" :key="cat.slug"
+                            class=" font-black transition-all hover:scale-105 active:scale-95"
                             :class="filters.category === cat.slug ? 'text-white shadow-lg shadow-primary/20' : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400'"
                             :style="filters.category === cat.slug ? { background: token.colorPrimary, borderRadius: token.borderRadiusLG + 'px' } : { borderRadius: token.borderRadiusLG + 'px' }"
                             @click="selectCategory(cat.slug)">
                             {{ cat.name }}
-                        </button>
+                        </a-button>
                     </div>
                     </div>
                     </Deferred>

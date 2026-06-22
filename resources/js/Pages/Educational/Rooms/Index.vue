@@ -28,7 +28,7 @@
                         <template #icon><ControlOutlined /></template>
                     </a-button>
 
-                    <BtnActivity v-if="hasPermission('system.activitylogs.view')" @click="activityVisible = true" />
+                    <A_log :activities="activities" />
                 </a-space>
             </template>
         </PageHeader>
@@ -239,15 +239,7 @@
             </a-space>
         </a-modal>
 
-        <!-- Activity Log Drawer -->
-        <a-drawer
-            v-model:open="activityVisible"
-            :title="t('activity_log')"
-            placement="right"
-            :width="750"
-        >
-            <ActivityTimeline :activities="activities" />
-        </a-drawer>
+    
     </AuthenticatedLayout>
 </template>
 
@@ -275,6 +267,7 @@ import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
 import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
+ import A_log from '@/Pages/components/drawerActivity_log.vue'
 
 const { hasPermission } = usePermission();
 

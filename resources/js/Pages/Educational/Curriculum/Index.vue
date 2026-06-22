@@ -1,7 +1,6 @@
 
 
 <template>
-    <AuthenticatedLayout>
         <Programs />
 
         <a-row :gutter="[24, 24]">
@@ -35,12 +34,12 @@
                                     {{ t('batch_enrollment') }}
                                 </a-button> -->
 
-                                <a-button @click="isDisplayModal = true">
-                                    <template #icon><ControlOutlined /></template>
-                                </a-button>
 
-                                <BtnActivity v-if="hasPermission('system.activitylogs.view')" @click="activityDrawer = true" />
-                                                        </template>
+                            <A_log :activities="activities" />
+                                                     
+                            
+                            </template>
+
 
                     </PageHeader>
 
@@ -128,8 +127,78 @@
                             </a-col>
                         </a-row>
                     </a-form>
+                      
+
+                    <!-- Settings Collapse -->
+                    <Collapse >
+                     <a-space direction="vertical" :size="16" style="width: 100%">
+
+    <a-form layout="vertical">
+        <a-form-item style="margin-bottom: 0;">
+
+            <div class="d-flex flex-wrap gap-3">
+
+                <a-checkbox
+                    :checked="filterForm.subjects_show_details === 1"
+                    @change="e => { filterForm.subjects_show_details = e.target.checked ? 1 : 0; applyFilters() }"
+                >
+                    {{ t('show_subjects') }}
+                </a-checkbox>
+
+                <a-checkbox
+                    :checked="filterForm.tuition_fees_show_details === 1"
+                    @change="e => { filterForm.tuition_fees_show_details = e.target.checked ? 1 : 0; applyFilters() }"
+                >
+                    បង្ហាញតម្លៃសិក្សា
+                </a-checkbox>
+
+                <a-checkbox
+                    :checked="filterForm.enrollment_show_details === 1"
+                    @change="e => { filterForm.enrollment_show_details = e.target.checked ? 1 : 0; applyFilters() }"
+                >
+                    {{ t('total_student') }}
+                </a-checkbox>
+
+                <a-checkbox
+                    :checked="filterForm.scholarship_show_details === 1"
+                    @change="e => { filterForm.scholarship_show_details = e.target.checked ? 1 : 0; applyFilters() }"
+                >
+                    {{ t('scholarship') }}
+                </a-checkbox>
+
+                <a-checkbox
+                    :checked="filterForm.timetable_show_details === 1"
+                    @change="e => { filterForm.timetable_show_details = e.target.checked ? 1 : 0; applyFilters() }"
+                >
+                    {{ t('timetable') }}
+                </a-checkbox>
+
+            </div>
+
+        </a-form-item>
 
 
+
+
+        <!-- <a-form-item :label="t('trash')" style="margin-bottom: 0;">
+            <a-switch
+                v-model:checked="trashedFilter"
+                :checked-children="t('trash')"
+                :un-checked-children="t('no_trash')"
+                @change="handleTrashToggle"
+            />
+        </a-form-item>
+
+        <PdfExporter :pdfUrl="exportUrl('pdf')">
+                                <template #button-label><span>{{ t('pdf') }}</span></template>
+                            </PdfExporter>  -->
+
+
+    </a-form>
+
+</a-space>
+
+                    </Collapse>
                     <!-- Curriculum Table -->
                     <a-table
                         :data-source="sortedCurriculums"
@@ -143,41 +212,49 @@
                     >
                         <!-- 1. ឆ្នាំសិក្សា -->
                         <a-table-column key="academic_year" :title="t('academic_year')"
-                            :customCell="cellProps('academic_year_id')">
+                           >
                             <template #default="{ record }">
-                                <a-tag color="purple">{{ record.academic_year?.name || 'N/A' }}</a-tag>
+                               {{ record.academic_year?.name || 'N/A' }}
                             </template>
                         </a-table-column>
 
+                        
+                        <!-- 6. ឆមាស -->
+                        <a-table-column key="semester" :title="t('semester')"
+                          >
+                            <template #default="{ record }">
+                              {{ record.semester?.name || 'N/A' }}
+                            </template>
+                        </a-table-column>
                         <!-- 2. ជំនាន់ -->
                         <a-table-column key="generation" :title="t('generation')"
-                            :customCell="cellProps('generation_id')">
+                           >
                             <template #default="{ record }">
-                                <a-tag color="orange">{{ record.generation?.generations || 'N/A' }}</a-tag>
+                          {{ record.generation?.generations || 'N/A' }}
                             </template>
                         </a-table-column>
 
                         <!-- 3. ឆ្នាំ -->
-                        <a-table-column key="year_level" :title="t('year')" :width="'120px'"
-                            :customCell="cellProps('year_level')">
+                        <a-table-column key="year_level" :title="t('year')" 
+                           >
                             <template #default="{ record }">
                                 <a-space direction="vertical" :size="2">
-                                    <a-tag color="blue">{{ t(`year_${record.year_level}`) }}</a-tag>
+                                 {{record.year_level}}
                                      <div v-if="filterForm.tuition_fees_show_details === 1 && record.tuition_fee_amount !== null">
+                                      
                                         <Link :href="route('educational.structure.tuition-fees.index', { academic_year_id: record.academic_year_id, major_id: record.major_degree_level?.major?.id, year_level: record.year_level })">
                                             <a-tag color="green" class="cursor-pointer hover:opacity-80 m-0">
                                                 <a-typography-text class="!text-[10px] !text-green-600">${{ Number(record.tuition_fee_amount).toFixed(2) }}</a-typography-text>
                                             </a-tag>
                                         </Link>
                                     </div>
-                                     <a-typography-text type="secondary" italic v-else class="!text-[10px]">គ្មានការកំណត់</a-typography-text>
                                 </a-space>
                             </template>
                         </a-table-column>
 
                         <!-- 4. ជំនាញ -->
                         <a-table-column key="major" :title="t('major')"
-                            :customCell="cellProps('major_degree_level_id')">
+                    >
                             <template #default="{ record }">
                                 <a-typography-text class="!text-xs">
                                     {{ record.major_degree_level?.major?.name || record.name || 'N/A' }}
@@ -187,7 +264,7 @@
 
                         <!-- 5. កម្រិតជំនាញ -->
                         <a-table-column key="degree_level" :title="t('major_degree_level')"
-                            :customCell="cellProps('major_degree_level_id')">
+                         >
                             <template #default="{ record }">
                                 <a-tag color="volcano">
                                     {{ record.major_degree_level?.degree_level?.name || 'N/A' }}
@@ -195,26 +272,17 @@
                             </template>
                         </a-table-column>
 
-                        <!-- 6. ឆមាស -->
-                        <a-table-column key="semester" :title="t('semester')"
-                            :customCell="cellProps('semester_id')">
-                            <template #default="{ record }">
-                                <a-tag color="cyan">{{ record.semester?.name || 'N/A' }}</a-tag>
-                            </template>
-                        </a-table-column>
 
                         <a-table-column v-if="trashedFilter" key="expiry" :title="t('expires_in')">
                             <template #default="{ record }">
-                                <a-tag color="orange">
                                     {{ 30 - dayjs().diff(dayjs(record.deleted_at), 'day') }} {{ t('days_left') }}
-                                </a-tag>
                             </template>
                         </a-table-column>
 
 
                         <!-- 7. វេន -->
                         <a-table-column key="study_shift" :title="t('shift')"
-                            :customCell="cellProps('shift_id')">
+                           >
                             <template #default="{ record }">
                                 <a-tag color="geekblue">{{ record.study_shift?.name || 'N/A' }}</a-tag>
                             </template>
@@ -240,9 +308,7 @@
                         <!-- Total Student -->
                         <a-table-column v-if="filterForm.enrollment_show_details === 1" key="total_student" :title="t('total_student')" align="center">
                              <template #default="{ record }">
-                                <a-tag color="blue">
                                     {{ record.enrollments_count ?? 0 }}
-                                </a-tag>
                             </template>
                         </a-table-column>
 
@@ -404,63 +470,8 @@
         />
 
 
-        <!-- ── MODAL: Display Settings ── -->
-        <a-modal
-            :title="t('settings')"
-            v-model:open="isDisplayModal"
-            :footer="null"
-        >
-            <a-space direction="vertical" :size="16" style="width: 100%">
-                <PdfExporter :pdfUrl="exportUrl('pdf')">
-                    <template #button-label><span>{{ t('pdf') }}</span></template>
-                </PdfExporter>
 
-                <a-divider />
 
-                <a-form layout="vertical">
-                    <a-form-item :label="t('show_table_details')">
-                        <a-space direction="vertical">
-                            <a-checkbox :checked="filterForm.subjects_show_details === 1" @change="e => { filterForm.subjects_show_details = e.target.checked ? 1 : 0; applyFilters() }">
-                                {{ t('show_subjects') }}
-                            </a-checkbox>
-                            <a-checkbox :checked="filterForm.tuition_fees_show_details === 1" @change="e => { filterForm.tuition_fees_show_details = e.target.checked ? 1 : 0; applyFilters() }">
-                                បង្ហាញតម្លៃសិក្សា
-                            </a-checkbox>
-                            <a-checkbox :checked="filterForm.enrollment_show_details === 1" @change="e => { filterForm.enrollment_show_details = e.target.checked ? 1 : 0; applyFilters() }">
-                                {{ t('total_student') }}
-                            </a-checkbox>
-                            <a-checkbox :checked="filterForm.scholarship_show_details === 1" @change="e => { filterForm.scholarship_show_details = e.target.checked ? 1 : 0; applyFilters() }">
-                                {{ t('scholarship') }}
-                            </a-checkbox>
-                            <a-checkbox :checked="filterForm.timetable_show_details === 1" @change="e => { filterForm.timetable_show_details = e.target.checked ? 1 : 0; applyFilters() }">
-                                {{ t('timetable') }}
-                            </a-checkbox>
-                        </a-space>
-                    </a-form-item>
-
-                    <a-divider />
-
-                    <a-form-item :label="t('trash')">
-                        <a-switch
-                            v-model:checked="trashedFilter"
-                            :checked-children="t('trash')"
-                            :un-checked-children="t('no_trash')"
-                            @change="handleTrashToggle"
-                        />
-                    </a-form-item>
-                </a-form>
-            </a-space>
-        </a-modal>
-
-        <!-- ── DRAWER: Activity Log ── -->
-        <a-drawer
-            :title="t('activity_log_curriculums')"
-            placement="right"
-            :width="480"
-            v-model:open="activityDrawer"
-        >
-            <ActivityTimeline :activities="activities" :empty-text="t('msg_no_activity_recorded')" />
-        </a-drawer>
 
         <!-- ── MODAL: Batch Auto Enrollment ── -->
         <a-modal
@@ -533,7 +544,6 @@
                 </a-form-item>
             </a-form>
         </a-modal>
-    </AuthenticatedLayout>
 </template>
 
 <script setup>
@@ -542,15 +552,15 @@ import { Link } from '@inertiajs/vue3'
 import { message } from 'ant-design-vue'
 import { useI18n } from 'vue-i18n'
 import { usePermission } from '@/Pages/Permissions/usePermission'
+    import A_log from '@/Pages/components/drawerActivity_log.vue'
 
 const { hasPermission } = usePermission()
 
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
 import Programs from '@/Pages/Educational/components/programs.vue'
-import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
-import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
+import Collapse from '@/Pages/components/Collapse.vue'
 
 import CurriculumFormModal from './partials/CurriculumFormModal.vue'
 import AddSubjectsModal    from './partials/AddSubjectsModal.vue'
@@ -587,7 +597,7 @@ const props = defineProps({
     commonFilters:     { type: String, default: '' },
 })
 
-const isDisplayModal = ref(false)
+const activeSettingsKey = ref([]);
 const restoreLoadingId = ref(null)
 const trashedFilter = ref(props.filters?.trashed === 'true')
 const batchEnrollmentVisible = ref(false)

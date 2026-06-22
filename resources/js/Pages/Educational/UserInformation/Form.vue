@@ -1,8 +1,23 @@
 <template>
-    <a-card :title="modeTitle" :bordered="false" class="w-full">
+    <a-drawer 
+        :open="open" 
+        placement="right"
+        :width="'min(100vw, 920px)'"
+        :title="modeTitle" 
+        :closable="true"
+        @close="$emit('cancel')"
+    >
+        <template #extra>
+            <a-space>
+                <a-button @click="$emit('cancel')">{{ t('cancel') }}</a-button>
+                <a-button type="primary" :loading="form.processing" @click="submit">
+                    {{ mode === 'update' ? t('save') : t('create_new') }}
+                </a-button>
+            </a-space>
+        </template>
+
         <a-form layout="vertical">
 
-            <!-- AVATAR -->
             <div class="flex flex-col items-center mb-6">
                 <ImageUploader v-model="form.avatar" name-prefix="avatar" :preview="avatarPreview" style="width:120px"
                     @optimized="(file) => (form.avatar = file)" />
@@ -11,7 +26,6 @@
                 </small>
             </div>
 
-            <!-- FIRST / LAST NAME -->
             <a-row :gutter="16">
                 <a-col :xs="24" :md="12">
                     <a-form-item :label="t('first_name')" :validate-status="form.errors.first_name ? 'error' : ''"
@@ -28,7 +42,6 @@
                 </a-col>
             </a-row>
 
-            <!-- LATIN NAMES -->
             <a-row :gutter="16">
                 <a-col :xs="24" :md="12">
                     <a-form-item :label="t('latin_first_name')" :validate-status="form.errors.latin_first_name ? 'error' : ''"
@@ -45,10 +58,6 @@
                 </a-col>
             </a-row>
 
-            <!-- PHONE -->
-       
-
-            <!-- GENDER / PROFESSION -->
             <a-row :gutter="16">
                 <a-col :xs="24" :md="8">
                     <a-form-item :label="t('gender')" :validate-status="form.errors.gender ? 'error' : ''"
@@ -60,7 +69,7 @@
                     </a-form-item>
                 </a-col>
 
-                <a-col :xs="24" :md="8 ">
+                <a-col :xs="24" :md="8">
                     <a-form-item :label="t('dob')" :validate-status="form.errors.dob ? 'error' : ''"
                         :help="form.errors.dob">
                         <a-date-picker v-model:value="form.dob" format="YYYY-MM-DD" value-format="YYYY-MM-DD"
@@ -76,7 +85,6 @@
                 </a-col>
             </a-row>
 
-            
             <a-row>
                 <a-col :span="24">
                     <a-form-item :label="t('phone')" :validate-status="form.errors.phone ? 'error' : ''"
@@ -86,20 +94,8 @@
                 </a-col>
             </a-row>
 
-
-            <!-- DATE OF BIRTH -->
-        
-            <!-- ACTIONS -->
-            <div class="flex gap-2 justify-end pt-4 border-t">
-                <a-button @click="$emit('cancel')">{{ t('cancel') }}</a-button>
-                <a-button type="primary" :loading="form.processing" @click="submit">
-                    {{ mode === 'update' ? t('save') : t('create_new') }}
-                </a-button>
-            </div>
-
         </a-form>
-    </a-card>
-
+    </a-drawer>
 </template>
 
 <script setup>
@@ -107,16 +103,14 @@
     import { useForm } from '@inertiajs/vue3'
     import axios from 'axios'
     import ImageUploader from '@/Pages/ImageUploader.vue'
-    import LocationForm from '@/Pages/Educational/UserInformation/LocationForm.vue'
     import { message } from 'ant-design-vue'
     import { useI18n } from 'vue-i18n'
-
     const props = defineProps({
+        open: { type: Boolean, default: false }, // បន្ថែម prop នេះដើម្បីដឹងថាបើកឬបិទ
         userInformationId: { type: Number, default: null },
         userId: { type: Number, default: null },
         mode: { type: String, default: 'update' }
     })
-    
 
     const emit = defineEmits(['saved', 'cancel', 'updatesuccess'])
     const avatarPreview = ref(null)
@@ -144,28 +138,35 @@
 
         try {
             const { data } = await axios.get(`/userinformation/${props.userInformationId}`)
-            const userData = data.data || data // ប្រែប្រួលតាម API response របស់បង
-            // ដាក់ទិន្នន័យចូលក្នុង Form
+            const userData = data.data || data
+            
             form.first_name = userData.first_name
             form.last_name = userData.last_name
- 
             form.latin_first_name = userData.latin_first_name
             form.latin_last_name = userData.latin_last_name
             form.profession = userData.profession
             form.dob = userData.dob
             form.phone = userData.phone
             form.gender = userData.gender
-     
-
-            // បង្ហាញរូបភាពចាស់
             avatarPreview.value = userData.avatar ? `/storage/${userData.avatar}` : null
         } catch (err) {
             message.error(t('msg_data_load_error'))
         }
     }
 
-    onMounted(loadUserInformation)
-    watch(() => props.userInformationId, loadUserInformation)
+    onMounted(() => {
+        if (props.open) loadUserInformation()
+    })
+    
+    // តាមដាននៅពេល Drawer បើក ទើបទាញទិន្នន័យ (ប្រសិទ្ធភាពខ្ពស់)
+    watch(() => props.open, (newVal) => {
+        if (newVal) {
+            loadUserInformation()
+        } else {
+            form.reset() // សម្អាត Form ពេលបិទវិញ
+            avatarPreview.value = null
+        }
+    })
 
     // ៣. ផ្ញើទិន្នន័យទៅកាន់ Server
     function submit() {
@@ -186,8 +187,3 @@
         })
     }
 </script>
-
-
-
-
-

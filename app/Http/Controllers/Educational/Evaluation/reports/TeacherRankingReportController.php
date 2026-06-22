@@ -360,4 +360,104 @@ class TeacherRankingReportController extends BaseReportController
             $format === 'csv' ? \Maatwebsite\Excel\Excel::CSV : \Maatwebsite\Excel\Excel::XLSX
         );
     }
+
+    public function exportRankingCombined(Request $request, TeacherAnalysisReportController $analysisController)
+    {
+        ini_set('memory_limit', '512M');
+        ini_set('pcre.backtrack_limit', 50000000);
+        set_time_limit(300);
+
+        $filename = 'teacher_rankings_combined_'.date('Y-m-d_His').'.xlsx';
+
+        $academicYearId = $request->academic_year_id;
+        $semesterId = $request->semester_id;
+        $facultyId = $this->getAuthorizedFacultyId($request->faculty_id);
+
+        $rankedTeachers = $this->getComputedTeacherRankings($academicYearId, $semesterId, $facultyId);
+        
+        $rankedTeachersArray = $rankedTeachers->toArray();
+        $teachersData = [];
+        
+        foreach ($rankedTeachersArray as &$t) {
+            $teacher = Teacher::find($t['id']);
+            if ($teacher) {
+                $teacherName = $t['name'] ?? 'Teacher';
+                // Ensure name is safe for sheet name (no special chars like ? * / \ [ ] :)
+                $safeName = preg_replace('/[?*\/\\\[\]:]/', '_', $teacherName);
+                
+                // Add ID to name, e.g. "Sok San_4"
+                $sheetNameStr = $safeName . '_' . $teacher->id;
+                
+                // Max length for Excel sheet name is 31 characters
+                if (mb_strlen($sheetNameStr) > 31) {
+                    $idLength = mb_strlen((string)$teacher->id) + 1; // +1 for the underscore
+                    $allowedNameLength = 31 - $idLength;
+                    $safeName = mb_substr($safeName, 0, $allowedNameLength);
+                    $sheetNameStr = $safeName . '_' . $teacher->id;
+                }
+                
+                $sheetName = $sheetNameStr;
+                $t['sheetName'] = $sheetName;
+
+                $data = $analysisController->getTeacherData($request, $teacher, false);
+                $data['sheetName'] = $sheetName;
+                
+                // Calculate the row for averages exactly as teacher_analysis.blade.php does
+                $studentGroups = $data['studentMatrixGroups'] ?? [];
+                $managementGroups = $data['managementMatrixGroups'] ?? [];
+                $maxGroups = max(count($studentGroups), count($managementGroups));
+                $maxGroups = max($maxGroups, 1); // Ensure at least 1 group for empty tables
+                
+                $currentRow = 4;
+                for ($gIndex = 0; $gIndex < $maxGroups; $gIndex++) {
+                    $sGroup = $studentGroups[$gIndex] ?? null;
+                    $mGroup = $managementGroups[$gIndex] ?? null;
+                    $sRows = ($sGroup && isset($sGroup['rows'])) ? $sGroup['rows'] : [];
+                    $mRows = ($mGroup && isset($mGroup['rows'])) ? $mGroup['rows'] : [];
+                    
+                    $sComments = [];
+                    foreach ($sRows as $r) {
+                        if (!empty($r['comments']['good_points']) || !empty($r['comments']['improvements'])) {
+                            $sComments[] = $r['comments'];
+                        }
+                    }
+                    
+                    $mComments = [];
+                    foreach ($mRows as $r) {
+                        if (!empty($r['comments']['good_points']) || !empty($r['comments']['improvements'])) {
+                            $mComments[] = $r['comments'];
+                        }
+                    }
+                    
+                    $maxDataRows = max(count($sRows), count($mRows), count($sComments), count($mComments));
+                    if ($gIndex === 0) {
+                        $maxDataRows = max($maxDataRows, count(($sGroup && isset($sGroup['questions'])) ? $sGroup['questions'] : []), count(($mGroup && isset($mGroup['questions'])) ? $mGroup['questions'] : []));
+                    }
+                    if ($maxDataRows === 0) {
+                        $maxDataRows = 1;
+                    }
+                    
+                    $startDataRow = $currentRow + 4;
+                    $currentRow = $startDataRow + $maxDataRows + 9;
+                }
+                
+                $t['student_avg_cell'] = 'D' . ($currentRow + 3);
+                $t['management_avg_cell'] = 'D' . ($currentRow + 4);
+
+                $convertedData = $analysisController->convertDataToArrays($data);
+                $teachersData[] = $convertedData;
+            }
+        }
+
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\TeacherRankingCombinedExport(
+                collect($rankedTeachersArray),
+                $teachersData,
+                $academicYearId ? AcademicYear::find($academicYearId)->name : '',
+                $semesterId ? Semester::find($semesterId)->name : '',
+                $facultyId ? Faculty::find($facultyId)->name : ''
+            ),
+            $filename
+        );
+    }
 }

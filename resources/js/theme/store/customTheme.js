@@ -1,9 +1,7 @@
 // resources/js/theme/store/customTheme.js
 import { reactive, watch } from 'vue';
-
 // User-customizable theme variables expanded for geometry and spacing
 export const customTheme = reactive({
-
   // Typography
   fontSize: 12,
   fontFamily: "'Kantumruy Pro', 'Kantumruy_Pro', sans-serif",
@@ -41,8 +39,9 @@ if (typeof document !== 'undefined') {
   document.documentElement.style.setProperty('--font-family', customTheme.fontFamily);
 }
 
+
 // Reset function
-export function resetCustomTheme() {
+export async function resetCustomTheme() {
   customTheme.fontSize = 12;
   customTheme.borderRadius = 10;
   customTheme.paddingLG = 24;

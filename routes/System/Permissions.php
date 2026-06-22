@@ -1,14 +1,18 @@
 <?php
-use Inertia\Inertia;
+
+use App\Http\Controllers\Permissions\PermissionController;
+use App\Http\Controllers\Permissions\RoleController;
+use App\Http\Controllers\Permissions\UserController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Permissions\{RoleController,PermissionController,UserController};
-Route::middleware(['auth', 'verified', 'role:Admin'])->group(function () {
+
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('roles', RoleController::class)->except(['create', 'edit', 'show']);
     Route::resource('permissions', PermissionController::class)->except(['create', 'edit', 'show']);
     Route::resource('users', UserController::class)->except(['create', 'edit']);
     Route::put('users/{user}/roles', [UserController::class, 'updateRoles'])->name('users.updateRoles');
     Route::post('users/{user}/verify-email', [UserController::class, 'verifyEmail'])->name('users.verifyEmail');
     Route::delete('users/{user}/login-history', [UserController::class, 'clearLoginHistory'])->name('users.clearLoginHistory');
+    Route::post('users/{user}/assign-profile', [UserController::class, 'assignProfile'])->name('users.assignProfile');
     Route::delete('activities/{activity}', [UserController::class, 'destroyActivity'])->name('activities.destroy');
     Route::get('system/activities', [\App\Http\Controllers\System\ActivityLogController::class, 'index'])->name('system.activities.index');
     Route::get('telegram-chats', [\App\Http\Controllers\Permissions\TelegramChatController::class, 'index'])->name('telegram-chats.index');
@@ -20,6 +24,3 @@ Route::middleware(['auth', 'verified', 'role:Admin'])->group(function () {
     Route::get('telegram-chats/send-bulk/progress/{batchId}', [\App\Http\Controllers\Permissions\TelegramChatController::class, 'getBulkProgress'])->name('telegram-chats.send-bulk-progress');
     Route::post('telegram-chats/send-bulk/cancel/{batchId}', [\App\Http\Controllers\Permissions\TelegramChatController::class, 'cancelBulkMessage'])->name('telegram-chats.send-bulk-cancel');
 });
-
-
-

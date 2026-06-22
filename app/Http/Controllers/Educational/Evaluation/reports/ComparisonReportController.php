@@ -25,13 +25,13 @@ public function comparison(Request $request)
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
 
-        // Fetch all faculties
+        // Fetch ALL faculties (so even those with no evaluations are shown)
         $authorizedFacultyId = $this->getAuthorizedFacultyId(null);
         $faculties = Faculty::when($authorizedFacultyId, function($q) use ($authorizedFacultyId) {
             return $q->where('id', $authorizedFacultyId);
         })->get();
 
-        // Calculate Average Scores per Faculty (បំបែកតាមប្រភេទអ្នកវាយតម្លៃ)
+        // Calculate Average Scores per Faculty (only those that have evaluations)
         $facultyStats = DB::table('evaluation_scores')
             ->join('evaluations', 'evaluation_scores.evaluation_id', '=', 'evaluations.id')
             ->join('evaluation_forms', 'evaluations.form_id', '=', 'evaluation_forms.id')
@@ -41,11 +41,8 @@ public function comparison(Request $request)
             ->select(
                 'faculties.id',
                 'faculties.name',
-                // គណនាមធ្យមភាគរបស់ Student ទុកឡែក
                 DB::raw("AVG(CASE WHEN evaluation_forms.evaluator_type = 'student' OR evaluation_forms.evaluator_type IS NULL THEN evaluation_scores.score END) as student_avg_score"),
-                // គណនាមធ្យមភាគរបស់ Management ទុកឡែក
                 DB::raw("AVG(CASE WHEN evaluation_forms.evaluator_type = 'management' THEN evaluation_scores.score END) as management_avg_score"),
-                
                 DB::raw('COUNT(DISTINCT evaluations.id) as response_count'),
                 DB::raw("COUNT(DISTINCT CASE WHEN evaluation_forms.evaluator_type = 'management' THEN evaluations.id END) as management_response_count"),
                 DB::raw("COUNT(DISTINCT CASE WHEN evaluation_forms.evaluator_type = 'student' OR evaluation_forms.evaluator_type IS NULL THEN evaluations.id END) as student_response_count"),
@@ -55,15 +52,14 @@ public function comparison(Request $request)
         if ($authorizedFacultyId) {
             $facultyStats->where('faculties.id', $authorizedFacultyId);
         }
-
         if ($academicYearId) {
             $facultyStats->where('evaluation_forms.academic_year_id', $academicYearId);
         }
         if ($semesterId) {
             $facultyStats->where('evaluation_forms.semester_id', $semesterId);
         }
-        
-        $results = $facultyStats->groupBy('faculties.id', 'faculties.name')->get();
+
+        $statsResult = $facultyStats->groupBy('faculties.id', 'faculties.name')->get()->keyBy('id');
 
         // Calculate limits per faculty
         $facultyLimitsQuery = DB::table('evaluation_forms')
@@ -90,23 +86,32 @@ public function comparison(Request $request)
 
         $facultyLimits = $facultyLimitsQuery->groupBy('faculties.id')->get()->keyBy('id');
 
-        // ដើរ Loop ដើម្បីបញ្ចូល Limit និងគណនា Weighted Average
-        $results = $results->map(function($item) use ($facultyLimits) {
-            $limits = $facultyLimits->get($item->id);
-            $item->student_limit = $limits ? (int)$limits->student_limit : 0;
-            $item->management_limit = $limits ? (int)$limits->management_limit : 0;
-            $item->total_limit = $limits ? (int)$limits->total_limit : 0;
+        // Build results from ALL faculties, merging in stats (faculties with no data still appear as 0)
+        $results = $faculties->map(function($faculty) use ($statsResult, $facultyLimits) {
+            $stat   = $statsResult->get($faculty->id);
+            $limits = $facultyLimits->get($faculty->id);
 
-            // ហៅមុខងារគណនាតាមមេគុណ (Weighted Average) ពី Model
-            $item->avg_score = EvaluationScore::calculateWeightedAverage(
-                $item->student_avg_score ?? 0,
-                $item->management_avg_score ?? 0
-            );
+            $studentAvg    = $stat ? (float)($stat->student_avg_score ?? 0) : 0;
+            $managementAvg = $stat ? (float)($stat->management_avg_score ?? 0) : 0;
+            $avgScore      = EvaluationScore::calculateWeightedAverage($studentAvg, $managementAvg);
 
-            return $item;
+            return (object)[
+                'id'                        => $faculty->id,
+                'name'                      => $faculty->name,
+                'student_avg_score'         => $studentAvg,
+                'management_avg_score'      => $managementAvg,
+                'avg_score'                 => $avgScore,
+                'response_count'            => $stat ? (int)$stat->response_count : 0,
+                'student_response_count'    => $stat ? (int)$stat->student_response_count : 0,
+                'management_response_count' => $stat ? (int)$stat->management_response_count : 0,
+                'total_points'              => $stat ? (float)$stat->total_points : 0,
+                'student_limit'             => $limits ? (int)$limits->student_limit : 0,
+                'management_limit'          => $limits ? (int)$limits->management_limit : 0,
+                'total_limit'               => $limits ? (int)$limits->total_limit : 0,
+            ];
         });
 
-        // តម្រៀបទិន្នន័យពីពិន្ទុខ្ពស់ទៅទាបឡើងវិញ ក្រោយពេលគណនារួច
+        // Sort by score descending
         $results = $results->sortByDesc('avg_score')->values();
 
         // Historical Trends
@@ -128,10 +133,10 @@ public function comparison(Request $request)
 
         return Inertia::render('Educational/Evaluation/Reports/Comparison', [
             'comparisonData' => $results,
-            'trends' => $trends,
-            'academicYears' => $academicYears,
-            'semesters' => $semesters,
-            'filters' => $request->only(['academic_year_id', 'semester_id']),
+            'trends'         => $trends,
+            'academicYears'  => $academicYears,
+            'semesters'      => $semesters,
+            'filters'        => $request->only(['academic_year_id', 'semester_id']),
         ]);
     }
 

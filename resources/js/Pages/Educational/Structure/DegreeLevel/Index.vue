@@ -1,5 +1,4 @@
 <template>
-    <AuthenticatedLayout :header-title="t('degree_levels')">
         <Programs />
         <PageHeader 
             :title="t('degree_levels')"
@@ -33,7 +32,8 @@
                         <template #icon><ControlOutlined /></template>
                     </a-button>
 
-                    <BtnActivity v-if="hasPermission('system.activitylogs.view')" @click="activityVisible = true" />
+                    <A_log :activities="activities" />
+
                 </a-space>
             </template>
         </PageHeader>
@@ -133,20 +133,7 @@
             </a-form>
         </a-modal>
 
-        <!-- Activity Log Drawer -->
-        <a-drawer
-            v-model:open="activityVisible"
-            :title="t('activity_log')"
-            placement="right"
-            :width="750"
-        >
-            <Deferred data="activities">
-                <template #fallback>
-                    <a-skeleton active :paragraph="{ rows: 4 }" />
-                </template>
-                <ActivityTimeline :activities="activities" />
-            </Deferred>
-        </a-drawer>
+    
 
         <!-- ── MODAL: Display Settings ── -->
         <a-modal
@@ -167,7 +154,6 @@
                 />
             </a-space>
         </a-modal>
-    </AuthenticatedLayout>
 </template>
 
 <script setup>
@@ -192,6 +178,7 @@
     import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
     import { Deferred } from '@inertiajs/vue3'
     import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
+    import A_log from '@/Pages/components/drawerActivity_log.vue'
 
     const props = defineProps({
         levels: Array,

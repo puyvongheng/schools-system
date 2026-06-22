@@ -51,6 +51,12 @@ return new class extends Migration {
             $table->timestamps();
         });
 
+        Schema::table('curriculum_subjects', function (Blueprint $table) {
+            $table->foreignId('teacher_id')->nullable()->constrained('teachers')->onDelete('set null');
+            $table->integer('credit')->default(0);
+            $table->integer('hours')->default(0);
+            $table->integer('sessions')->default(0);
+        });
     }
 
     public function down(): void

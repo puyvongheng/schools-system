@@ -1,16 +1,22 @@
 <script setup>
   import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick, provide, inject } from 'vue'
-    const isNested = inject('isNestedLayout', false)
-  provide('isNestedLayout', true)
+  //   const isNested = inject('isNestedLayout', false)
+  // provide('isNestedLayout', true)
+
+
+  import { Grid } from 'ant-design-vue'
+const screens = Grid.useBreakpoint()
 
   import { theme } from 'ant-design-vue'
+  import { useI18n } from 'vue-i18n'
+  import { usePage } from '@inertiajs/vue3'
+  import { message } from 'ant-design-vue'
   const { useToken } = theme
   const { token } = useToken()
-  import { useI18n } from 'vue-i18n'
-
   const { t, locale } = useI18n()
   const collapsed = ref(localStorage.getItem('sidebarCollapsed') === 'true')
   let collapseTimer = null
+
   const forceSaveSidebar = () => {
     if (collapseTimer) clearTimeout(collapseTimer)
     try {
@@ -31,65 +37,58 @@
     })
   }
 
+
+
   async function toggleCollapsed() {
     // Yield first to prioritize the click animation/feedback
     await yieldTask()
-    
     collapsed.value = !collapsed.value
     // Debounce to improve performance and avoid rapid localStorage writes
     if (collapseTimer) clearTimeout(collapseTimer)
     collapseTimer = setTimeout(forceSaveSidebar, 1000)
   }
 
-  import { usePage } from '@inertiajs/vue3'
-  import { message } from 'ant-design-vue'
+
 
   const page = usePage()
+  page.props.flash.success = null;
+watch(() => page.props.flash, (flash) => {
+  if (flash?.success) {
+    message.success(flash.success);
+    page.props.flash.success = null; // 💡 លុបចោលភ្លាមៗក្រោយបង្ហាញរួច ដើម្បីកុំឱ្យលោតលើកទី២
+  }
+  if (flash?.error) {
+    message.error(flash.error);
+    page.props.flash.error = null;
+  }
+  if (flash?.warning) {
+    message.warning(flash.warning);
+    page.props.flash.warning = null;
+  }
+  if (flash?.info) {
+    message.info(flash.info);
+    page.props.flash.info = null;
+  }
+}); // គន្លឹះគឺលុប { deep: true } ចេញពីត្រង់នេះបង
 
-  watch(() => page.props.flash, (flash) => {
-    if (flash?.success) message.success(flash.success)
-    if (flash?.error) message.error(flash.error)
-    if (flash?.warning) message.warning(flash.warning)
-    if (flash?.info) message.info(flash.info)
-  }, { deep: true })
+
   const showDrawer = ref(false)
-  const isMobile = ref(window.innerWidth < 768)
+  // const isMobile = ref(window.innerWidth < 768)
   const isOnline = ref(typeof window !== 'undefined' ? navigator.onLine : true)
   const serverError = ref(false)
   const serverErrorCode = ref(null)
-
   async function openDrawer() {
-    await yieldTask()
     showDrawer.value = true
   }
 
-  function onCollapse(c) {
-    collapsed.value = c
-  }
-
-  function handleResize() {
-    isMobile.value = window.innerWidth < 768
-    if (!isMobile.value) showDrawer.value = false
-  }
-
-
   const menuContainer = ref(null)
   const isFirstMount = ref(true)
-
-  // Track if it's the very first load to avoid flickering on every internal navigation
   if (window._isAuthedLayoutMounted === undefined) {
     window._isAuthedLayoutMounted = true
     isFirstMount.value = true
   } else {
     isFirstMount.value = false
   }
-
-  const isLoading = ref(isFirstMount.value)
-
-
-
-
-
   // Restore scroll position of the sidebar
   const restoreScroll = () => {
     const savedScroll = localStorage.getItem('sidebarScrollPos')
@@ -110,12 +109,10 @@
     }
   }
 
-  // Save scroll position of the sidebar with debouncing
   const saveScroll = () => {
     if (scrollTimer) clearTimeout(scrollTimer)
     scrollTimer = setTimeout(forceSaveScroll, 500)
   }
-
 
   // Close drawer on navigation
   import { router } from '@inertiajs/vue3'
@@ -125,30 +122,17 @@
     serverErrorCode.value = null
   })
 
-  // Detect server errors (500, 503, etc.) from Inertia responses
-  router.on('invalid', (event) => {
-    const status = event.detail?.response?.status
-    // Removed event.preventDefault() so Laravel error modal shows up
-    if (status >= 500) {
-      serverError.value = true
-      serverErrorCode.value = status
-    }
-  })
-
-  router.on('error', () => {
-    if (!navigator.onLine) return // already handled by isOnline
-    serverError.value = true
-  })
+  
 
   // Reliable watch for URL changes to close drawer
   watch(() => page.url, () => {
     showDrawer.value = false
   })
-
   const handleBeforeUnload = () => {
     forceSaveSidebar()
     forceSaveScroll()
   }
+
 
   // Multi-Window Sync
   const syncChannel = new BroadcastChannel('app_state_sync');
@@ -160,37 +144,26 @@
       localStorage.setItem('app-locale', event.data.locale);
     }
   };
-
   watch(locale, (newLocale) => {
     syncChannel.postMessage({ type: 'LOCALE_CHANGE', locale: newLocale });
   });
 
   const handleGlobalKeyDown = (e) => {
-    // Ctrl + B: Toggle Sidebar
     if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
       e.preventDefault();
       toggleCollapsed();
     }
   };
 
+
   onMounted(async () => {
     await nextTick()
     restoreScroll()
-    
-    if (isFirstMount.value) {
-      setTimeout(() => {
-        isLoading.value = false
-      }, 300) 
-    } else {
-      isLoading.value = false
-    }
-
-    window.addEventListener('resize', handleResize)
+    // window.addEventListener('resize', handleResize)
     window.addEventListener('beforeunload', handleBeforeUnload)
     window.addEventListener('keydown', handleGlobalKeyDown)
     window.addEventListener('online', () => isOnline.value = true)
     window.addEventListener('offline', () => isOnline.value = false)
-    
     // Command Palette Theme Toggle Listener
     window.addEventListener('toggle-theme-request', () => {
       const themeSwitch = document.querySelector('.ant-switch'); // Try to find the existing theme switch if any
@@ -207,44 +180,9 @@
       window.Echo.join('presence.online');
     }
 
-    // PWA Install Prompt Logic
-    const checkPWAStatus = () => {
-      const status = {
-        serviceWorker: 'serviceWorker' in navigator,
-        pushManager: 'PushManager' in window,
-        notification: 'Notification' in window ? Notification.permission : 'not supported',
-        isStandalone: window.matchMedia('(display-mode: standalone)').matches
-      };
-      let msg = `🛠 PWA Status:\n`;
-      msg += `• SW: ${status.serviceWorker ? '✅' : '❌'}\n`;
-      msg += `• Push: ${status.pushManager ? '✅' : '❌'}\n`;
-      msg += `• Notifications: ${status.notification}\n`;
-      msg += `• Installed: ${status.isStandalone ? '✅' : '❌'}`;
-      message.info({ content: msg, duration: 10, style: { whiteSpace: 'pre-wrap' } });
-      console.log('Diagnostic:', status);
-    };
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      // Prevent the mini-infobar from appearing on mobile
-      e.preventDefault();
-      // Stash the event so it can be triggered later.
-      deferredPrompt.value = e;
-      console.log('✅ PWA: Install Prompt is READY. You should see the Download button now.');
-    });
-
-    // Check if already installed
-    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
-      console.log('📱 PWA: App is already running as an INSTALLED app.');
-    }
-
-    window.addEventListener('appinstalled', () => {
-      deferredPrompt.value = null;
-      console.log('✅ PWA was installed');
-      message.success(t('msg_app_installed') || 'កម្មវិធីត្រូវបានដំឡើងរួចរាល់!');
-    });
-
 
   })
+
 
   onBeforeUnmount(() => {
     window.removeEventListener('resize', handleResize)
@@ -254,34 +192,16 @@
     window.removeEventListener('offline', () => isOnline.value = false)
   })
 
-  const deferredPrompt = ref(null);
+  // const deferredPrompt = ref(null);
 
-  const handleInstallApp = async () => {
-    if (!deferredPrompt.value) return;
-    deferredPrompt.value.prompt();
-    const { outcome } = await deferredPrompt.value.userChoice;
-    console.log(`User response to the install prompt: ${outcome}`);
-    deferredPrompt.value = null;
-  };
 
   // Components
   import Menu from './Common/Menu.vue'
   import Logout from './Common/Logout.vue'
-
   import hader from './logo/Sidebar_hader.vue'
   import Nav from './Partials/nav.vue'
-  import CommandPalette from '@/Pages/components/CommandPalette.vue'
 
-  // Props to control layout behavior
-  const props = defineProps({
-    nav_top_phone: { type: Boolean, default: true },   // Show top nav on mobile
-    nav_buttom_phone: { type: Boolean, default: false },
-    nav_top_desktop: { type: Boolean, default: true },  // Show top nav on desktop
-    headerTitle: { type: String, default: null },
-    show_sider_desktop: { type: Boolean, default: true }, 
-    })
 
-import {  DisconnectOutlined, DownloadOutlined } from '@ant-design/icons-vue';
 </script>
 
 <style scoped>
@@ -295,74 +215,30 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
 }
 
 
-.loading-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: white;
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 
-.loader-content {
-  text-align: center;
-}
-
-.spinner {
-  width: 40px;
-  height: 40px;
-  border: 4px solid #f3f3f3;
-  border-top: 4px solid #2d9bd9;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin: 0 auto 10px;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
 </style>
 
 <template>
+  
+
+
   <!-- <CommandPalette /> -->
-  <template v-if="isNested">
+  <!-- <template v-if="isNested">
     <slot />
   </template>
-
 
   
   <div v-else class="app-layout-container">
 
-    
-    <div v-if="isLoading" class="loading-overlay">
-       <div class="loader-content">
-         <div class="spinner"></div>
-         <p class="loading-text">Loading...</p>
-       </div>
-    </div>
+     -->
+  
 
-
-        <a-alert
-         v-if="!isOnline"
-        class="w-full top-0 position-fixed "
-      message="No connection"
-      description=" សូមពិនិត្យមើល Internet"
-      type="error"
-      closable
-      @close="onClose"
-    />
- 
-
-    <a-layout class="bg-transparent" style="height: 100vh;" v-if="$page.props.auth?.user">
+    <a-layout class="bg-transparent" style="height: 100vh;" v-if="$page.props.auth?.user"  
+>
 
       <!-- Desktop Sidebar -->
       <a-layout-sider 
-        v-if="!isMobile && props.show_sider_desktop" 
+        v-if="screens.lg" 
         v-model:collapsed="collapsed" 
         :width="260"
         :collapsed-width="70" 
@@ -376,25 +252,25 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
           @sidebar="toggleCollapsed"
           class="!p-0 !bg-transparent !border-none hover:!bg-transparent" 
         />
-
         <div ref="menuContainer" class="menu-container custom-scrollbar" @scroll="saveScroll">
           <Menu :collapsed="collapsed" @click="saveScroll" />
         </div> 
 
       </a-layout-sider>
 
+
       <!-- Mobile Drawer -->
       <a-drawer 
-        v-if="isMobile" 
+        v-if="!screens.lg" 
         placement="left" 
         :open="showDrawer" 
         @close="showDrawer = false" 
  width="min(80vw, 900px)"
-         class="glass-drawer " 
+         class="glass-drawer  bg-slate-50 dark:bg-[#141414] " 
         :header-style="{ display: 'none' }" 
         :body-style="{ padding: 0 }">
 
-        <div class="drawer-content ">
+        <div class="drawer-content  ">
           <hader :showToggle="false" />
           <div ref="menuContainer" class="menu-container custom-scrollbar" @scroll="saveScroll">
 
@@ -403,72 +279,31 @@ border-radius: v-bind('token.borderRadius + "px"') !important;
           <Logout />
 
             </div>
-
           </div>
         </div>
       </a-drawer>
 
       <!-- Main Body -->
-      <a-layout class="bg-transparent">
-        <!-- <Nav 
-          v-if="isMobile && props.nav_top_phone" 
-          :header-title="headerTitle" 
-          :isMobile="isMobile"
-          @toggle-drawer="openDrawer" 
-        /> -->
-
+      <a-layout class="bg-transparent  bg-slate-50 dark:bg-[#141414]">
+    
         <Nav 
-          v-if="props.nav_top_desktop" 
-          :header-title="headerTitle" :isMobile="isMobile"
+          :header-title="headerTitle" :isMobile="!screens.lg"
           @toggle-drawer="openDrawer" 
           @sidebar="toggleCollapsed" 
         >
-          <template #extra-actions>
-              <a-button 
-                v-if="deferredPrompt"
-                type="primary" 
-                size="small" 
-                shape="round"
-                class="!bg-green-600 !border-none !flex !items-center hover:scale-105 transition-transform"
-                @click="handleInstallApp"
-              >
-                <template #icon><DownloadOutlined /></template>
-                {{ t('install_app') || 'ដំឡើងកម្មវិធី' }}
-              </a-button>
-
-              <a-button 
-                type="text" 
-                size="small" 
-                class="!text-gray-400"
-                @click="checkPWAStatus"
-              >
-                <template #icon><ToolOutlined /></template>
-              </a-button>
-          </template>
+    
         </Nav>
 
-        <a-layout-content class="main-content-wrapper" :class="{ 'mobile-padding': isMobile }">
-
-          <div class="glass-content" :style="{ marginBottom: isMobile && props.nav_buttom_phone ? '200px' : '0' }">
-            
-              <div :key="$page.component" class="content-body custom-scrollbar">
-             
-<div
-  class="ambient-glow"
-  :style="{
-    background: token.colorPrimary,
-    opacity: 0.02
-  }"
-></div>
-
+        <a-layout-content class="main-content-wrapper " :class="{ 'mobile-padding': !screens.lg }">
+          <div class="glass-content" :style="{ marginBottom: !screens.lg? '200px' : '0' }">
+              <div  class="content-body custom-scrollbar ">
                 <slot  />
               </div>
-  
           </div>
         </a-layout-content>
       </a-layout>
     </a-layout>
-  </div>
+  <!-- </div> -->
 
 
 </template>

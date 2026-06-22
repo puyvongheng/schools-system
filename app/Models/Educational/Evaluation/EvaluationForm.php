@@ -45,6 +45,8 @@ class EvaluationForm extends Model
         'expires_at' => 'datetime',
     ];
 
+    protected $appends = ['slug'];
+
     public function category()
     {
         return $this->belongsTo(EvaluationCategory::class, 'category_id');
@@ -157,6 +159,26 @@ class EvaluationForm extends Model
         $identifier = $userId ?: session()->getId();
 
         // Count how many of these teachers the student has already evaluated for THIS form
+        $submittedCount = 0;
+        foreach ($teacherIds as $teacherId) {
+            $hash = Evaluation::generate_hash($identifier, $teacherId, $this->id, $this->academic_year_id);
+            if (Evaluation::where('hashed_student_token', $hash)->exists()) {
+                $submittedCount++;
+            }
+        }
+
+        return $submittedCount >= count($teacherIds);
+    }
+
+    public function isCompletedByManagement($userId, array $teacherIds)
+    {
+        if (empty($teacherIds)) {
+            return true;
+        }
+
+        $identifier = $userId ?: session()->getId();
+
+        // Count how many of these teachers the management has already evaluated for THIS form
         $submittedCount = 0;
         foreach ($teacherIds as $teacherId) {
             $hash = Evaluation::generate_hash($identifier, $teacherId, $this->id, $this->academic_year_id);

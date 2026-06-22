@@ -1,5 +1,4 @@
 <template>
-    <AuthenticatedLayout>
         <PageHeader
             :title="t('score_types_settings_title')"
         >
@@ -9,8 +8,9 @@
                       <!-- <PdfExporter :pdfUrl="exportPdfUrl">
                     <template #button-label><span>{{ t('pdf') }}</span></template>
                 </PdfExporter> -->
-                <BtnActivity @click="activityDrawer = true" v-if="hasPermission('system.activitylogs.view')" />
-            </template>
+                    <A_log :activities="activities" />
+
+                </template>
         </PageHeader>
 
                 <!-- Data Table -->
@@ -32,10 +32,10 @@
 
                         <!-- Action Buttons -->
                         <template v-if="column.dataIndex === 'actions'">
-                           <a-space v-if="hasPermission(['edit_scoressettings', 'delete_scoressettings'])">
-                                <BtnEdit v-if="hasPermission('edit_scoressettings')" @click="openEdit(record)" />
+                           <a-space v-if="hasPermission(['academic.scoressettings.edit', 'academic.scoressettings.delete'])">
+                                <BtnEdit v-if="hasPermission('academic.scoressettings.edit')" @click="openEdit(record)" />
 
-                                <a-popconfirm v-if="hasPermission('delete_scoressettings')" :title="t('msg_confirm_delete_score_type')" :ok-text="t('ok')" :cancel-text="t('cancel')"
+                                <a-popconfirm v-if="hasPermission('academic.scoressettings.delete')" :title="t('msg_confirm_delete_score_type')" :ok-text="t('ok')" :cancel-text="t('cancel')"
                                     @confirm="destroy(record.id)">
                                  
                                      <BtnDelete />
@@ -83,16 +83,6 @@
                 </a-form>
             </a-modal>
 
-            <!-- ACTIVITY LOG DRAWER -->
-            <a-drawer
-                :title="t('activity_log')"
-                placement="right"
-                width="min(100vw, 600px)"
-                v-model:open="activityDrawer"
-            >
-                <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
-            </a-drawer>
-    </AuthenticatedLayout>
 </template>
 
 <script setup>
@@ -117,6 +107,7 @@ import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
 import PdfExporter from '@/Pages/components/PdfExporter.vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
+    import A_log from '@/Pages/components/drawerActivity_log.vue'
 
 const { hasPermission } = usePermission();
 
@@ -138,7 +129,7 @@ const columns = computed(() => [
     { title: t('name'), dataIndex: "name" },
     { title: t('max_score'), dataIndex: "max_score", align: 'center' },
     { title: t('min_score') || 'Min Score', dataIndex: "min_score", align: 'center' },
-    ...(hasPermission(['edit_scoressettings', 'delete_scoressettings']) ? [{
+    ...(hasPermission(['academic.scoressettings.edit', 'academic.scoressettings.delete']) ? [{
         title: t('action'),
         dataIndex: "actions",
         align: 'center'

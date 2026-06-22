@@ -78,50 +78,6 @@ const slots = useSlots();
 </script>
 
 <template>
-    <!-- <Tooltip :title="tooltip" :color="tooltipColor" v-if="tooltip">
-        <Button
-            :type="type"
-            :size="size"
-            :danger="danger"
-            :loading="loading"
-            :disabled="disabled"
-            :shape="shape"
-            :ghost="ghost"
-            :block="block"
-            :class="buttonClass"
-            :style="color ? { backgroundColor: color, borderColor: color, color: 'white' } : {}"
-            @click="handleClick"
-        >
-            <template #icon v-if="slots.icon || iconName">
-                <slot name="icon">
-                    <component :is="iconName" v-if="iconName" />
-                </slot>
-            </template>
-            <slot>{{ text }}</slot>
-        </Button>
-    </Tooltip>
-    
-    <Button
-        v-else
-        :type="type"
-        :size="size"
-        :danger="danger"
-        :loading="loading"
-        :disabled="disabled"
-        :shape="shape"
-        :ghost="ghost"
-        :block="block"
-        :class="buttonClass"
-        :style="color ? { backgroundColor: color, borderColor: color, color: 'white' } : {}"
-        @click="handleClick"
-    >
-        <template #icon v-if="slots.icon || iconName">
-            <slot name="icon">
-                <component :is="iconName" v-if="iconName" />
-            </slot>
-        </template>
-        <slot>{{ text }}</slot>
-    </Button> -->
 
 
      <Button
@@ -164,7 +120,7 @@ const slots = useSlots();
     transform: scale(0.96);
 }
 
-/* Gradients */
+/* Gradients 
 .btn-gradient-primary {
     background: linear-gradient(135deg, #2d9bd9, #253982) !important;
     border: none !important;
@@ -201,6 +157,7 @@ const slots = useSlots();
     color: white !important;
 }
 
+*/
 .btn-premium.ant-btn-sm {
     padding: 0 8px;
 }

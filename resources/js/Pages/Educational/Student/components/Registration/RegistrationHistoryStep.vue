@@ -360,8 +360,6 @@
         <!-- Enrollment Detail Modal -->
         <a-modal v-model:open="enrollDetailVisible" title="ព័ត៌មានថ្នាក់សិក្សា" :footer="null" :width="detailWidth" centered>
             <div v-if="selectedEnroll" class="detail-container">
-
-
                 <div class="p-2 sm:p-4">
                     <a-table 
                         :data-source="[
@@ -408,9 +406,11 @@
                             </template>
                         </template>
                     </a-table>
+
                     
-                    <div class="mt-6 flex flex-col sm:flex-row justify-between gap-3 p-2 bg-gray-50 rounded-lg">
-                        <a-button type="primary" @click="goToCurriculum(selectedEnroll.curriculum_id)">
+                    <a-spece>
+
+                         <a-button type="primary" @click="goToCurriculum(selectedEnroll.curriculum_id)">
                             <template #icon><EyeOutlined /></template> មើលថ្នាក់
                         </a-button>
                         
@@ -419,7 +419,9 @@
                                 <template #icon><DeleteOutlined /></template> ដកថ្នាក់ចេញ
                             </a-button>
                         </a-popconfirm>
-                    </div>
+                    </a-spece>
+                 
+
                 </div>
             </div>
         </a-modal>
@@ -429,6 +431,8 @@
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { message } from 'ant-design-vue'
+    import { Head, useForm, router } from '@inertiajs/vue3'
+
 import axios from 'axios'
 import { 
     PlusOutlined, 
@@ -507,8 +511,6 @@ const historyColumns = [
         customCell: (record) => ({ rowSpan: record._span })
     }
 ]
-
-
 const paymentColumns = [
     { title: 'កាលបរិច្ឆេទ', dataIndex: 'payment_date', key: 'date', width: 120 },
     { title: 'ចំនួនទឹកប្រាក់', key: 'amount', width: 100 },
@@ -560,17 +562,14 @@ const availableClasses = ref([])
 const enrollForm = reactive({
     curriculum_id: null
 })
-
 const showRegDetail = (record) => {
     selectedRegDetail.value = record
     detailVisible.value = true
 }
-
 const showPaymentHistory = (record) => {
     selectedReg.value = record
     historyVisible.value = true
 }
-
 const savePayment = async (record) => {
     try {
         await axios.post(`/educational/api/payments/${record.id}`, {
@@ -612,6 +611,7 @@ const printAllInvoices = (record) => {
 const printInvoice = (paymentId) => {
     window.open(`/invoice/pdf?student_payment_id=${paymentId}`, '_blank')
 }
+
 
 const handleOpenEnroll = async (record) => {
     selectedRegEnroll.value = record
@@ -660,34 +660,54 @@ const showEnrollDetail = (en) => {
     enrollDetailVisible.value = true
 }
 
-const updateEnrollmentStatus = async (en) => {
-    try {
-        await axios.put(`/educational/student-enrollments/${en.id}/status`, { status: en.status })
-        message.success('បានប្តូរស្ថានភាពជោគជ័យ!')
-        emit('refresh')
-    } catch (e) {
-        message.error('បរាជ័យក្នុងការប្តូរស្ថានភាព')
-    }
+// const updateEnrollmentStatus0 = async (en) => {
+
+//     try {
+//         await axios.put(`/educational/student-enrollments/${en.id}/status`, { status: en.status })
+//         message.success('បានប្តូរស្ថានភាពជោគជ័យ!')
+//         emit('refresh')
+//     } catch (e) {
+//         message.error('បរាជ័យក្នុងការប្តូរស្ថានភាព')
+//     } 
+// }
+const updateEnrollmentStatus =(en) => {
+  router.delete(route('student.enrollments.status',en),
+        {
+         onFinish:  () =>    emit('refresh')
+        }
+    );
 }
 
 const handleRemoveEnroll = (reg, en) => {
     removeEnrollment(en.id)
 }
 
-const removeEnrollment = async (id) => {
-    try {
-        await axios.delete(`/educational/api/enrollments/${id}`)
-        message.success('បានដកចេញពីថ្នាក់រៀនរួចរាល់!')
-        enrollDetailVisible.value = false
-        emit('refresh')
-    } catch (e) {
-        message.error('បរាជ័យក្នុងការដកចេញ')
-    }
-}
+// const removeEnrollment0 = async (id) => {
+//     try {
+//         await axios.delete(`/student_enrollments/${id}`)
+//         message.success('បានដកចេញពីថ្នាក់រៀនរួចរាល់!')
+//         enrollDetailVisible.value = false
+//         emit('refresh')
+//     } catch (e) {
+//         message.error('បរាជ័យក្នុងការដកចេញ')
+//     }
+// }
+
+ const removeEnrollment = (id) => {
+        router.delete(route('student.enrollments.remove',id),
+        {
+         onFinish:  () =>        emit('refresh')
+        }
+    );
+ }
+
+
+
 
 const goToCurriculum = (id) => {
     window.location.href = `/educational/curriculums/${id}`
 }
+
 
 const updateReg = async (record) => {
     try {

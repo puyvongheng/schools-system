@@ -1,6 +1,5 @@
 
 <template>
-    <AuthenticatedLayout>
 
         <Programs/>
 
@@ -22,13 +21,16 @@
                         </a-button>
                     </a-popconfirm>
 
+                    
                     <BtnCreate @click="openModal()" v-if="hasPermission('academic.academic_years.create')" />
 
                     <!-- <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
                     </a-button> -->
 
-                    <BtnActivity v-if="hasPermission('system.activitylogs.view')" @click="activityDrawer = true" />
+                            <drawerActivity_log :activities="activities"/>
+
+
                 </a-space>
             </template>
         </PageHeader>
@@ -86,15 +88,15 @@
                 </template>
 
                 <template v-if="column.key === 'name_start'">
-                    <span class="font-bold text-blue-600">{{ record.name.split('-')[0] }}</span>
+                {{ record.name.split('-')[0] }}
                 </template>
 
                 <template v-if="column.key === 'name_end'">
-                    <span class="font-bold text-indigo-600">{{ record.name.split('-')[1] || '-' }}</span>
+                    {{ record.name.split('-')[1] || '-' }}
                 </template>
 
                 <template v-if="column.key === 'generations'">
-                    <a-tag color="cyan">{{ text }}</a-tag>
+                 {{ text }}
                 </template>
 
                 <template v-if="column.key === 'start_date'">
@@ -251,16 +253,11 @@
             </a-space>
         </a-modal>
 
-        <!-- ── DRAWER: Activity Log ── -->
-        <a-drawer
-            :title="t('ay_activity_log_title')"
-            placement="right"
- width="min(100vw, 900px)"            v-model:open="activityDrawer"
-        >
-            <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
-        </a-drawer>
 
-    </AuthenticatedLayout>
+    
+      
+        
+
 </template>
 
 
@@ -285,15 +282,12 @@
     import dayjs from 'dayjs'
 
     import Programs from '@/Pages/Educational/components/programs.vue'
-
-    import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
+    import drawerActivity_log from '@/Pages/components/drawerActivity_log.vue'
     import PdfExporter from '@/Pages/components/PdfExporter.vue'
-    import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
     import { usePermission } from '@/Pages/Permissions/usePermission';
     
     const { hasPermission } = usePermission();
     const { t } = useI18n()
-    const searchInput = ref(null)
 
     const columns = computed(() => [
         {
@@ -364,7 +358,6 @@
     const isLoading       = ref(false)
     const statusLoadingId = ref(null)
     const restoreLoadingId= ref(null)
-    const activityDrawer  = ref(false)
     const isDisplayModal  = ref(false)
 
     const trashedFilter = ref(props.filters?.trashed === 'true')

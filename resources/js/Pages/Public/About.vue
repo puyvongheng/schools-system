@@ -31,31 +31,18 @@
     <Master>
         <div class="relative min-h-screen overflow-hidden bg-white dark:bg-antdark transition-colors duration-300">
             
-            <!-- Ambient Background Effects -->
-            <div class="absolute inset-0 pointer-events-none overflow-hidden z-0">
-                <div class="absolute top-[30%] -right-48 w-[700px] h-[700px] rounded-full bg-[#2d9bd9]/10 blur-[120px] dark:bg-[#2d9bd9]/5"></div>
-                <div class="absolute top-[60%] -left-36 w-[500px] h-[500px] rounded-full bg-[#253982]/5 blur-[120px] dark:bg-[#253982]/3"></div>
-                <div class="absolute bottom-10 right-[10%] w-[400px] h-[400px] rounded-full bg-[#519B06]/5 blur-[120px] dark:bg-[#519B06]/3"></div>
-                
-                <div class="absolute inset-0 opacity-[0.03] dark:opacity-[0.06]" 
-                    style="background-image: radial-gradient(#2d9bd9 1px, transparent 1px); background-size: 56px 56px;">
-                </div>
-            </div>
+   
 
             <!-- HERO SECTION -->
             <section class="relative min-h-screen flex items-center overflow-hidden">
                 <!-- Background Media -->
-            
-
-                <div class="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-10 py-24">
+        
+                <div class="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-10 ">
                     <div class="max-w-4xl">
-                  
-                        
-                        <a-typography-title :level="1" class="!text-5xl sm:!text-7xl lg:!text-8xl !leading-[1.1] !mb-8">
+                        <a-typography-title :level="1">
                             <span v-html="t('about.hero_title')"></span>
-                            <em class="italic bg-gradient-to-r from-[#2d9bd9] to-[#253982] bg-clip-text text-transparent not-italic">
-                              <div class="p-3"> </div>
-                                {{ t('about.hero_title_em') }}</em><br />
+                            
+                                {{ t('about.hero_title_em') }}
                             <a-typography-text class=" !text-3xl sm:!text-4xl lg:!text-5xl">{{ t('about.hero_title_sub') }}</a-typography-text>
                         </a-typography-title>
                         
@@ -82,43 +69,17 @@
                     </div>
                 </div>
 
-                <!-- Scroll Indicator -->
-                <div class="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 hidden md:block">
-                    <div class="w-7 h-11 border-2 border-white/30 flex justify-center p-1" :style="{ borderRadius: token.borderRadiusLG + 'px' }">
-                        <div class="w-1.5 h-1.5 bg-white animate-[scroll-bounce_1.6s_infinite]" :style="{ borderRadius: token.borderRadius + 'px' }"></div>
-                    </div>
-                </div>
             </section>
-
-            <!-- STATS BAR -->
-            <div class="relative z-20 max-w-7xl mx-auto px-6 sm:px-10 -mt-14">
-                <div class="grid grid-cols-2 md:grid-cols-4 border backdrop-blur-xl shadow-2xl overflow-hidden bg-white/90 dark:bg-antdark/90 dark:border-slate-800" :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }">
-                    <div v-for="(stat, i) in stats" :key="i" 
-                        class="p-8 text-center transition-colors hover:bg-slate-50 dark:hover:bg-white/5 border-r last:border-r-0 dark:border-slate-800"
-                        :class="{'md:border-r': i < 3, 'border-b md:border-b-0': i < 2}">
-                        <div class="text-2xl mb-2 flex justify-center" :style="{ color: stat.color }">
-                            <component :is="stat.icon" />
-                        </div>
-                        <div class="text-3xl mb-1" :style="{ color: token.colorPrimary }">
-                            {{ stat.num }}
-                        </div>
-                        <a-typography-text class="!text-[11px] !text-slate-500 dark:!text-slate-400">
-                            {{ stat.label }}
-                        </a-typography-text>
-                    </div>
-                </div>
-            </div>
-
+       
             <!-- STORY SECTION -->
-            <section id="about-story" class="py-24 relative z-10">
+            <section id="about-story">
                 <div class="max-w-7xl mx-auto px-6 sm:px-10">
                     <div class="grid lg:grid-cols-2 gap-20 items-center">
                         
                         <!-- Visual Stack -->
                         <div class="relative">
                             <div class="overflow-hidden border dark:border-slate-800 shadow-2xl relative z-10 group" :style="{ borderRadius: token.borderRadiusLG * 3 + 'px' }">
-                                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQEan2MdKi7N57D2ZeaZ7Y3iUauNq99Tdopcw&s" alt="Story" class="w-full transition-transform duration-700 group-hover:scale-110" />
-                                <div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"></div>
+                                <img src="/img/logo/logo.png" />
                             </div>
                             
                             <!-- Year Badge -->
@@ -235,7 +196,7 @@
             </section>
 
             <!-- FACULTIES -->
-            <section class="py-24">
+            <!-- <section class="py-24">
                 <div class="max-w-7xl mx-auto px-6 sm:px-10">
                     <div class="text-center max-w-3xl mx-auto mb-16">
                         <div class="flex items-center justify-center gap-3 mb-4">
@@ -266,10 +227,10 @@
                         </div>
                     </div>
                 </div>
-            </section>
+            </section> -->
 
             <!-- ACCREDITATION STRIP -->
-            <section class="py-20 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/10 dark:to-purple-900/10">
+            <!-- <section class="py-20 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/10 dark:to-purple-900/10">
                 <div class="max-w-7xl mx-auto px-6 sm:px-10">
                     <div class="grid lg:grid-cols-2 gap-16 items-center">
                         <div>
@@ -293,7 +254,7 @@
                         </div>
                     </div>
                 </div>
-            </section>
+            </section> -->
 
         </div>
         <Footer />

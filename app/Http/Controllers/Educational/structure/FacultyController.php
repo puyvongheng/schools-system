@@ -16,10 +16,10 @@ class FacultyController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.structures.view', only: ['index', 'pdf']),
-            new Middleware('permission:academic.structures.create', only: ['create', 'store']),
-            new Middleware('permission:academic.structures.edit', only: ['edit', 'update']),
-            new Middleware('permission:academic.structures.delete', only: ['destroy', 'batchDestroy', 'restore']),
+            new Middleware('permission:academic.faculties.view', only: ['index', 'pdf']),
+            new Middleware('permission:academic.faculties.create', only: ['create', 'store']),
+            new Middleware('permission:academic.faculties.edit', only: ['edit', 'update']),
+            new Middleware('permission:academic.faculties.delete', only: ['destroy', 'batchDestroy', 'restore']),
         ];
     }
 

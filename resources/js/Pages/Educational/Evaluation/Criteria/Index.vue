@@ -1,16 +1,11 @@
 <template>
-  <div class="no-print">
     <CollaborationOverlay page-key="evaluation-criteria-index" />
     <PageHeader :title="t('evaluation_criteria_title')">
       <template #extra>
-
-             <BtnCreate   v-if="hasPermission('evaluations.evaluationcriteria.create')"  @click="openCreateModal"/>
-
-
+           <BtnCreate   v-if="hasPermission('evaluations.evaluationcriteria.create')"  @click="openCreateModal"/>
           <BtnCreate :text="t('manage_templates')" v-if="hasPermission('evaluations.evaluationcriteria.edit')" @click="openCategoryModal()"/>
-
         <!-- Export Dropdown -->
-          <PdfExporter 
+          <!-- <PdfExporter 
             :pdf-url="route('evaluation.criteria.export', { ...filterData, format: 'xlsx' })" 
             :show-drawer="false"
           >
@@ -22,7 +17,7 @@
             :show-drawer="true"
           >
             <template #button-label>Export PDF</template>
-          </PdfExporter>
+          </PdfExporter> -->
         <!-- <a-upload
           name="file"
           :show-upload-list="false"
@@ -36,8 +31,8 @@
         </a-upload> -->
 
    
+            <A_log :activities="activities" />
 
-        <BtnActivity @click="activityDrawer = true" v-if="hasPermission('system.activitylogs.view')" />
       </template>
     </PageHeader>
 
@@ -59,6 +54,10 @@
             </a-select>
           </a-form-item>
         </a-col>
+
+         <a-button v-if="filterData.category_id" @click="openCategoryModal(currentCategory)">
+                 <template #icon><EditOutlined /></template> {{ t('edit_template') }}
+               </a-button>
     
         <!-- <a-col>
           <a-form-item class="!mb-0">
@@ -178,25 +177,16 @@
         <a-form-item :label="t('template_name_label')" required :validate-status="categoryForm.errors.name ? 'error' : ''" :help="categoryForm.errors.name">
           <a-input v-model:value="categoryForm.name" :placeholder="t('example_template_name_placeholder')" />
         </a-form-item>
-        <a-form-item :label="t('description')">
+        <!-- <a-form-item :label="t('description')">
           <a-textarea v-model:value="categoryForm.description" :placeholder="t('additional_info_placeholder')" :rows="3" />
-        </a-form-item>
-        <a-form-item :label="t('status')">
+        </a-form-item> -->
+        <!-- <a-form-item :label="t('status')">
           <a-switch v-model:checked="categoryForm.is_active" />
-        </a-form-item>
+        </a-form-item> -->
       </a-form>
     </a-modal>
 
-    <!-- ACTIVITY LOG DRAWER -->
-    <a-drawer
-      :title="t('activity_log')"
-      placement="right"
-      width="min(100vw, 600px)"
-      v-model:open="activityDrawer"
-    >
-      <ActivityTimeline :activities="activities" :empty-text="t('no_activity_log')" />
-    </a-drawer>
-  </div>
+ 
 
   <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
   <PrintReportLayout
@@ -244,26 +234,15 @@ import { useI18n } from 'vue-i18n';
 import { useForm, router, Deferred } from '@inertiajs/vue3';
 import {
   EditOutlined,
-  DownloadOutlined,
-  FileExcelOutlined,
-  FileTextOutlined,
-  FilePdfOutlined,
-  UploadOutlined,
-  DownOutlined,
-  SettingOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-  DeleteOutlined,
-  PrinterOutlined
+
 } from '@ant-design/icons-vue';
 import { message } from 'ant-design-vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue';
 import PdfExporter from '@/Pages/components/PdfExporter.vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
-import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
-import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
 import PrintReportLayout from '../Reports/components/PrintReportLayout.vue';
+import A_log from '@/Pages/components/drawerActivity_log.vue'
 
 const { t } = useI18n();
 const { hasPermission } = usePermission();
@@ -276,17 +255,16 @@ const props = defineProps({
 });
 
 const columns = computed(() => [
-  { title: t('id'), dataIndex: 'id', key: 'id' },
-  { title: t('template_label'), dataIndex: ['category', 'name'], key: 'category' },
-  { title: t('sort_order'), dataIndex: 'sort_order', key: 'sort_order' },
+    { title: t('sort_order'), dataIndex: 'sort_order', key: 'sort_order' },
   { title: t('code_label'), dataIndex: 'code', key: 'code' },
+  // { title: t('id'), dataIndex: 'id', key: 'id' },
+  { title: t('template_label'), dataIndex: ['category', 'name'], key: 'category' },
   { title: t('question_label'), dataIndex: 'question', key: 'question' },
   { title: t('actions'), key: 'action' },
 ]);
 
 const modalVisible = ref(false);
 const editId = ref(null);
-const activityDrawer = ref(false);
 
 const filterData = reactive({
   category_id: props.filters.category_id ? parseInt(props.filters.category_id) : null,
@@ -340,7 +318,6 @@ const beforeImport = (file) => {
   
   router.post(route('evaluation.criteria.import'), formData, {
     onSuccess: () => {
-        message.success(t('import_success'));
     },
     onError: (errors) => {
         message.error(errors.file || t('import_failed'));
@@ -370,14 +347,12 @@ const submitForm = () => {
     form.put(route('evaluation.criteria.update', editId.value), {
       onSuccess: () => {
         modalVisible.value = false;
-        message.success(t('update_success_msg'));
       }
     });
   } else {
     form.post(route('evaluation.criteria.store'), {
       onSuccess: () => {
         modalVisible.value = false;
-        message.success(t('add_success_msg'));
         form.reset();
       }
     });
@@ -397,19 +372,18 @@ const openCategoryModal = (cat = null) => {
   categoryModalVisible.value = true;
 };
 
+
 const submitCategoryForm = () => {
   if (categoryForm.id) {
     categoryForm.put(route('evaluation.categories.update', categoryForm.id), {
       onSuccess: () => {
         categoryModalVisible.value = false;
-        message.success(t('template_update_success'));
       }
     });
   } else {
     categoryForm.post(route('evaluation.categories.store'), {
       onSuccess: () => {
         categoryModalVisible.value = false;
-        message.success(t('template_add_success'));
         categoryForm.reset();
       }
     });
@@ -421,10 +395,8 @@ const deleteCategory = (id) => {
     onSuccess: () => {
       categoryModalVisible.value = false;
       filterData.category_id = null;
-      message.success(t('template_delete_success'));
     },
     onError: (errors) => {
-      message.error(errors.message || t('template_delete_error'));
     }
   });
 };
@@ -442,7 +414,6 @@ const toggleStatus = (record, checked) => {
 const deleteCriteria = (id) => {
   form.delete(route('evaluation.criteria.destroy', id), {
     onSuccess: () => {
-      message.success(t('delete_success_msg'));
     }
   });
 };

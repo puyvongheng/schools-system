@@ -97,9 +97,7 @@
 
                     <!-- Header -->
                     <div class="header-row">
-
                         <a-space wrap>
-
                             <!-- User -->
                             <a-space>
 

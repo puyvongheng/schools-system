@@ -53,74 +53,25 @@ const avatarSrc = computed(() => {
         >
           <a-typography-title
             :level="1"
-            class="m-0"
           >
             {{ student?.user_information?.full_name }}
           </a-typography-title>
 
+                     {{ student?.code || 'NO-CODE' }}
+
   
-        </a-space>
-
-        <!-- Stats -->
-        <a-space
-          wrap
-          size="middle"
-        >
-          <!-- Student Code -->
-          <a-card size="small">
-            <a-space>
-              <SolutionOutlined />
-              <span>{{ student?.code || 'NO-CODE' }}</span>
-            </a-space>
-          </a-card>
-
-          <!-- Major -->
-          <a-card size="small">
-            <a-space>
-              <BankOutlined />
-
-              <a-typography-text ellipsis style="max-width: 220px">
-                {{
+                          <a-typography-text ellipsis style="max-width: 220px">
+             ជំនាញ​ :  {{
                   latestEnrollment?.curriculum
                     ?.major_degree_level?.major?.name ||
                   'Academic Program'
                 }}
               </a-typography-text>
-            </a-space>
-          </a-card>
 
-          <!-- Ranking -->
-          <a-card
-            v-if="ranking"
-            size="small"
-          >
-            <a-space>
-              <TrophyOutlined />
 
-              <span>
-                {{ ranking.rank }} / {{ ranking.total }}
-              </span>
-            </a-space>
-          </a-card>
-
-          <!-- Grade -->
-          <a-card
-            v-if="ranking"
-            size="small"
-          >
-            <a-space>
-              <a-statistic
-                :value="ranking.average_score"
-                :precision="2"
-                value-style="font-size:16px"
-              />
-
-              <a-tag color="processing">
-                {{ ranking.grade }}
-              </a-tag>
-            </a-space>
-          </a-card>
         </a-space>
+
+
       </a-col>
     </a-row>
 

@@ -17,12 +17,13 @@ class PaymentMethodController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:finance.payments.view', only: ['index']),
-            new Middleware('permission:finance.payments.create', only: ['store']),
-            new Middleware('permission:finance.payments.edit', only: ['update', 'updateStatus']),
-            new Middleware('permission:finance.payments.delete', only: ['destroy']),
+            new Middleware('role:Admin', only: ['index']),
+            new Middleware('role:Admin', only: ['store']),
+            new Middleware('role:Admin', only: ['update', 'updateStatus']),
+            new Middleware('role:Admin', only: ['destroy']),
         ];
     }
+
 
     public function index(Request $request)
     {

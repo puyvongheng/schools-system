@@ -85,7 +85,6 @@ const hoveredIndex = ref(null)
 </script>
 
 <template>
-    <AuthenticatedLayout :header-title="$t('teacher_portal')">
             <PageHeader :title="$t('dashboard')" >
                 <template #extra>
                       
@@ -115,89 +114,27 @@ const hoveredIndex = ref(null)
             </PageHeader>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                <!-- Main Column -->
                 <div class="lg:col-span-8 space-y-8">
                     <WelcomeSection :teacher="teacher" />
                     
-                    <!-- Performance Evaluation Analytics -->
-                   <a-card :bordered="false">
-                        <template #title>
-                            <a-space direction="vertical" size="small">
-                                <a-typography-title :level="4" style="margin:0">
-                                    {{ $t('performance_evaluation') }}
-                                </a-typography-title>
-
-                                <a-typography-text type="secondary">
-                                    Your instructional quality scores from student feedback
-                                </a-typography-text>
-                            </a-space>
-                        </template>
-
-                        <template #extra>
-                            <div style="text-align:right">
-                                <div class="text-uppercase text-secondary">
-                                    Selected Period Avg
-                                </div>
-
-                                <a-typography-title :level="3" style="margin:0;color:#1677ff">
-                                    {{ props.data.evaluationStats?.current_avg || 0 }}/5
-                                </a-typography-title>
+                    <!-- Management Evaluation Banner -->
+                    <div v-if="$props.data.isManagement && $props.data.managementEvaluationForm" class="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-[2rem] p-6 shadow-xl text-white">
+                        <div class="flex items-center justify-between gap-4 flex-wrap">
+                            <div>
+                                <h3 class="text-xl font-bold mb-1">{{ $t('management_evaluation') || 'ការវាយតម្លៃដោយថ្នាក់ដឹកនាំ' }}</h3>
+                                <p class="text-blue-100 text-sm m-0">
+                                    {{ $t('management_eval_desc') || 'សូមចូលរួមវាយតម្លៃសាស្ត្រាចារ្យក្នុងមហាវិទ្យាល័យរបស់អ្នក' }}
+                                </p>
                             </div>
-                        </template>
-
-                        <a-empty v-if="!props.data.evaluationStats?.history?.length"
-                            description="No evaluation history available yet." />
-
-                        <a-row v-else :gutter="[16, 16]">
-                            <a-col v-for="(hist, index) in props.data.evaluationStats.history" :key="index" :xs="24"
-                                :md="8">
-                                <a-card hoverable size="small">
-                                    <div class="flex justify-between">
-                                        <div>
-                                            <a-typography-text type="secondary">
-                                                {{ hist.academic_year }}
-                                            </a-typography-text>
-
-                                            <br>
-
-                                            <a-typography-text strong>
-                                                Semester {{ hist.semester }}
-                                            </a-typography-text>
-                                        </div>
-
-                                        <a-statistic :value="hist.avg_score" :precision="2" />
-                                    </div>
-
-                                    <a-progress :percent="(hist.avg_score / 5) * 100" :show-info="false"
-                                        status="active" />
-
-                                    <div style="
-                        display:flex;
-                        justify-content:space-between;
-                        align-items:center;
-                    ">
-                                        <a-typography-text type="secondary">
-                                            {{ hist.responses }} Responses
-                                        </a-typography-text>
-
-                                        <Link :href="route(
-                                            'dashboard.teachers.evaluation',
-                                            {
-                                                academic_year_id:
-                                                    hist.academic_year_id,
-                                                semester_id:
-                                                    hist.semester_id
-                                            }
-                                        )">
-                                            <a-button type="link">
-                                                {{ $t('view_details') }}
-                                            </a-button>
-                                        </Link>
-                                    </div>
-                                </a-card>
-                            </a-col>
-                        </a-row>
-                    </a-card>
+                            <div>
+                                <Link :href="`/evaluation/f/${$props.data.managementEvaluationForm.slug}`">
+                                    <a-button type="primary" size="large" class="!bg-white !text-indigo-600 hover:!bg-indigo-50 border-0 font-bold px-8 shadow-md">
+                                        {{ $props.data.needsEvaluation ? 'វាយតម្លៃឥឡូវនេះ' : 'មើលលទ្ធផល' }}
+                                    </a-button>
+                                </Link>
+                            </div>
+                        </div>
+                    </div>
 
 
                     <!-- Teaching Schedule -->
@@ -317,12 +254,96 @@ const hoveredIndex = ref(null)
                     </div>
 
 
+
                 </div>
 
                 <!-- Sidebar Column -->
                 <div class="lg:col-span-4 space-y-8">
+
+
+
+
+
+                              <!-- Performance Evaluation Analytics -->
+              
+
+  <a-typography-title :level="4" style="margin:0">
+                                    {{ $t('performance_evaluation') }}
+                                </a-typography-title>
+
+                        <!-- <template #extra>
+                            <div style="text-align:right">
+                                <div class="text-uppercase text-secondary">
+                                    Selected Period Avg
+                                </div>
+
+                                <a-typography-title :level="3" style="margin:0;color:#1677ff">
+                                    {{ props.data.evaluationStats?.current_avg || 0 }}/5
+                                </a-typography-title>
+                            </div>
+                        </template> -->
+
+                        <a-empty v-if="!props.data.evaluationStats?.history?.length"
+                            description="No evaluation history available yet." />
+
+                        <a-row v-else :gutter="[16, 16]">
+                            <a-col v-for="(hist, index) in props.data.evaluationStats.history" :key="index" :xs="24"
+                             >
+                              
+                                <a-card hoverable size="small">
+                                    <div class="flex justify-between">
+                                        <div>
+                                            <a-typography-text type="secondary">
+                                                {{ hist.academic_year }}
+                                            </a-typography-text>
+
+                                            <br>
+
+                                            <a-typography-text strong>
+                                                Semester {{ hist.semester }}
+                                            </a-typography-text>
+                                        </div>
+
+                                        <a-statistic :value="hist.avg_score" :precision="2" />
+                                    </div>
+
+                                    <a-progress :percent="(hist.avg_score / 5) * 100" :show-info="false"
+                                        status="active" />
+
+                                    <div style="
+                        display:flex;
+                        justify-content:space-between;
+                        align-items:center;
+                    ">
+                                        <a-typography-text type="secondary">
+                                            {{ hist.responses }} Responses
+                                        </a-typography-text>
+
+                                        <Link :href="route(
+                                            'dashboard.teachers.evaluation',
+                                            {
+                                                academic_year_id:
+                                                    hist.academic_year_id,
+                                                semester_id:
+                                                    hist.semester_id
+                                            }
+                                        )">
+                                            <a-button type="link">
+                                                {{ $t('view_details') }}
+                                            </a-button>
+                                        </Link>
+                                    </div>
+                                </a-card>
+                            </a-col>
+                        </a-row>
+
+
+
+
+
+
                     <!-- Quick Links -->
-                    <div class="space-y-4">
+                    <!-- <div class="space-y-4">
 
                         <ActionCard 
                             :title="$t('input_scores_action') || 'បញ្ចូលពិន្ទុ'"
@@ -336,64 +357,14 @@ const hoveredIndex = ref(null)
                             icon="UserOutlined"
                             href="/teacher-portal/students"
                         />
-                    </div>
+                    </div> -->
 
-                    <!-- Announcements -->
-                    <div class="bg-white dark:bg-antdark rounded-[2.8rem] p-8 shadow-2xl border-0 dark:border dark:border-slate-800">
-                        <div class="flex items-center gap-3 mb-8">
-                            <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center">
-                                <BellOutlined />
-                            </div>
-                            <h4 class="m-0 text-sm font-black uppercase tracking-widest text-slate-900 dark:text-white">{{ $t('notifications') }}</h4>
-                        </div>
-                        
-                        <div v-if="announcements.length === 0" class="py-16 text-center opacity-30">
-                            <a-empty />
-                        </div>
-                        <div v-else class="space-y-4">
-                            <div v-for="item in announcements" :key="item.id" 
-                                class="p-6 rounded-[1.8rem] bg-slate-50 dark:bg-white/2 border-2 border-transparent group cursor-pointer hover:border-primary/20 hover:bg-white transition-all shadow-sm hover:shadow-xl"
-                                @click="showDetail(item)">
-                                <div class="flex items-center justify-between mb-3">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-2 h-2 rounded-full" :class="item.type === 'global' ? 'bg-primary shadow-lg shadow-primary/50' : 'bg-amber-500'"></div>
-                                        <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">{{ formatDate(item.publish_date) }}</span>
-                                    </div>
-                                    <div class="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
-                                        <ArrowRightOutlined class="text-xs text-primary" />
-                                    </div>
-                                </div>
-                                <h5 class="text-xs font-bold text-slate-800 dark:text-slate-200 m-0 leading-relaxed line-clamp-2">{{ item.title }}</h5>
-                            </div>
-                        </div>
-                    </div>
+               
                 </div>
             </div>
 
             <!-- Announcement Modal -->
-            <a-modal v-model:open="detailVisible" :title="null" :footer="null" centered width="650px" class="premium-modal">
-                <div v-if="selectedAnnouncement" class="py-6 space-y-8">
-                    <img v-if="selectedAnnouncement.image" :src="`/storage/${selectedAnnouncement.image}`" class="w-full h-64 object-cover rounded-[2rem] shadow-xl" />
-                    <div class="space-y-6">
-                        <div class="flex items-center justify-between">
-                             <a-tag :color="selectedAnnouncement.type === 'global' ? 'blue' : 'orange'">
-                                {{ selectedAnnouncement.type === 'global' ? $t('general_news') : $t('internal_news') }}
-                            </a-tag>
-                            <div class="flex items-center gap-1">
-                                <a-typography-text type="secondary" class="!text-[10px]">
-                                    <ClockCircleOutlined /> {{ $t('published_at') }} {{ formatDate(selectedAnnouncement.publish_date) }}
-                                </a-typography-text>
-                            </div>
-                        </div>
-                         <a-typography-title :level="2" class="!text-2xl !text-slate-900 dark:!text-white !leading-tight !m-0">{{ selectedAnnouncement.title }}</a-typography-title>
-                        <div class="h-px bg-slate-100 dark:bg-slate-800"></div>
-                        <div class="text-sm text-slate-600 dark:text-slate-400 leading-loose whitespace-pre-wrap">
-                            {{ selectedAnnouncement.content }}
-                        </div>
-                    </div>
-                </div>
-            </a-modal>
-    </AuthenticatedLayout>
+        
 </template>
 
 

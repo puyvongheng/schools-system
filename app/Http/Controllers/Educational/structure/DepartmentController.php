@@ -18,13 +18,11 @@ class DepartmentController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.structures.view', only: ['index', 'pdf', 'departmentsByFaculty']),
-            new Middleware('permission:academic.structures.create', only: ['store']),
-            new Middleware('permission:academic.structures.edit', only: ['update']),
-            new Middleware('permission:academic.structures.delete', only: ['destroy', 'batchDestroy']),
-        ];
+            new Middleware('permission:academic.departments.view||permission:academic.faculties.view', only: ['index', 'pdf', 'departmentsByFaculty']),
+            new Middleware('permission:academic.departments.create||permission:academic.faculties.create', only: ['store']),
+            new Middleware('permission:academic.departments.edit||permission:academic.faculties.edit', only: ['update']),
+            new Middleware('permission:academic.departments.delete||permission:academic.faculties.delete', only: ['destroy', 'batchDestroy']), ];
     }
-    // List all departments
 
     public function index(Request $request)
     {

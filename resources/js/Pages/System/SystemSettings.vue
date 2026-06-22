@@ -1,5 +1,4 @@
 <template>
-  <AuthenticatedLayout :header-title="`/ ${t('System Settings')}`">
     <PageHeader :title="t('System Settings')" sub-title="Manage global application configuration and branding.">
         <template #extra>
              <Link :href="route('system.control')">
@@ -46,7 +45,6 @@
         </a-form-item>
       </a-form>
     </a-card>
-  </AuthenticatedLayout>
 </template>
 
 <script setup>

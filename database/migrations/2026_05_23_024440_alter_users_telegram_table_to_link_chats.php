@@ -13,20 +13,22 @@ return new class extends Migration
     {
         Schema::table('users_telegram', function (Blueprint $table) {
             // Drop old profile columns
-            if (Schema::hasColumn('users_telegram', 'telegram_id')) {
-                $table->dropColumn('telegram_id');
-            }
-            if (Schema::hasColumn('users_telegram', 'username')) {
-                $table->dropColumn('username');
-            }
-            if (Schema::hasColumn('users_telegram', 'first_name')) {
-                $table->dropColumn('first_name');
-            }
-            if (Schema::hasColumn('users_telegram', 'last_name')) {
-                $table->dropColumn('last_name');
-            }
-            if (Schema::hasColumn('users_telegram', 'photo_url')) {
-                $table->dropColumn('photo_url');
+            if (Illuminate\Support\Facades\DB::getDriverName() !== 'sqlite') {
+                if (Schema::hasColumn('users_telegram', 'telegram_id')) {
+                    $table->dropColumn('telegram_id');
+                }
+                if (Schema::hasColumn('users_telegram', 'username')) {
+                    $table->dropColumn('username');
+                }
+                if (Schema::hasColumn('users_telegram', 'first_name')) {
+                    $table->dropColumn('first_name');
+                }
+                if (Schema::hasColumn('users_telegram', 'last_name')) {
+                    $table->dropColumn('last_name');
+                }
+                if (Schema::hasColumn('users_telegram', 'photo_url')) {
+                    $table->dropColumn('photo_url');
+                }
             }
 
             // Add the new foreign key to telegram_chats

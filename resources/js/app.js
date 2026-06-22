@@ -13,32 +13,22 @@ import { i18n } from './plugins/i18n';
 import { ant_them, componentDefaults, componentSize } from './theme/store/theme';
 import { createHead } from '@vueuse/head'; // ✅ Import vueuse/head
 const head = createHead();
-
 // Initialize dark mode before app renders
 if (typeof window !== 'undefined') {
-  const isDark = localStorage.getItem('darkMode') === 'true';
-  if (isDark) {
-    document.documentElement.classList.add('dark');
-    document.documentElement.setAttribute('data-bs-theme', 'dark');
-    document.documentElement.style.colorScheme = 'dark';
-  } else {
-    document.documentElement.classList.remove('dark');
-    document.documentElement.setAttribute('data-bs-theme', 'light');
-    document.documentElement.style.colorScheme = 'light';
-  }
+    const isDark = localStorage.getItem('darkMode') === 'true';
+    if (isDark) {
+        document.documentElement.classList.add('dark');
+        document.documentElement.setAttribute('data-bs-theme', 'dark');
+        document.documentElement.style.colorScheme = 'dark';
+    } else {
+        document.documentElement.classList.remove('dark');
+        document.documentElement.setAttribute('data-bs-theme', 'light');
+        document.documentElement.style.colorScheme = 'light';
+    }
 }
 import './pwa';
-
-import NProgress from 'nprogress'; // make sure installed
-NProgress.configure({
-    minimum: 0.1,   // ចាប់ផ្តើមពី 10%
-    easing: 'ease', // smooth effect
-    speed: 500      // animation duration in ms
-});
-
 import { setupLocale } from './utils/i18nSetup';
 const { antdLocale } = setupLocale();
-
 import AuthenticatedLayout from './Layouts/AuthenticatedLayout.vue';
 import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
@@ -49,11 +39,9 @@ import BtnCancel from '@/Pages/components/buttons/BtnCancel.vue';
 import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
 import PdfExporter from '@/Pages/components/PdfExporter.vue';
 import TableSkeleton from '@/Pages/components/skeletons/TableSkeleton.vue';
-
 const appName = import.meta.env.VITE_APP_NAME;
 createInertiaApp({
     title: (title) => title ? `${title} - សាកលវិទ្យាល័យជាតិមានជ័យ (NMU)` : `NMU - National Meanchey University`,
-
     resolve: (name) => {
         const page = resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue'));
 
@@ -78,9 +66,7 @@ createInertiaApp({
         });
         return page;
     },
-
     setup({ el, App, props, plugin }) {
-
         const app = createApp({
 
             render: () =>
@@ -142,7 +128,7 @@ createInertiaApp({
         app.mount(el);
     },
     progress: {
-        color: '#00FF04FF', // you can later replace this with Antd token if needed
+        color: '#2987bb', // you can later replace this with Antd token if needed
 
     },
 });

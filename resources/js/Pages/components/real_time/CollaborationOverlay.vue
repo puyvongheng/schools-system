@@ -1,7 +1,8 @@
 <template>
     <!-- Active Users Avatars in Top Right -->
-    <div v-if="showUserList">
+      
       <a-avatar-group
+      v-if="activeUsers.length"
         :max-count="4"
         max-popover-trigger="click"
         :max-style="{ color: '#f56a00', backgroundColor: '#fde3cf', cursor: 'pointer' }"
@@ -19,34 +20,21 @@
           </a-avatar>
         </a-tooltip>
       </a-avatar-group>
-    </div>
-
-
-
-
 </template>
 
 <script setup>
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
-
 const props = defineProps({
   pageKey: {
     type: String,
     required: true
   },
-  showUserList: {
-    type: Boolean,
-    default: true
-  }
 });
-
 const page = usePage();
 const currentUser = computed(() => page.props.auth.user);
-
 const activeUsers = ref([]);
 let channel = null;
-
 const joinChannel = () => {
   if (!window.Echo || !props.pageKey) return;
   

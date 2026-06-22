@@ -18,11 +18,10 @@
         GiftOutlined, UsergroupAddOutlined,
         HistoryOutlined, PrinterOutlined
     } from '@ant-design/icons-vue';
-    import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
     import { usePermission } from '@/Pages/Permissions/usePermission';
-    import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
     import AvatarTable from '@/Pages/components/AvatarTable.vue'
     import PrintReportLayout from '../Evaluation/Reports/components/PrintReportLayout.vue'
+    import A_log from '@/Pages/components/drawerActivity_log.vue'
 
     const { hasPermission } = usePermission();
     const props = defineProps({
@@ -157,12 +156,18 @@ import BulkEnrollmentModal from './components/Bulk/BulkEnrollmentModal.vue'
 import BulkRegistrationModal from './components/Bulk/BulkRegistrationModal.vue'
 import LuckyDrawModal from './components/tools/LuckyDrawModal.vue'
 import GroupRandomizerModal from './components/tools/GroupRandomizerModal.vue'
+import Collapse from '@/Pages/components/Collapse.vue'
+import StudentUpgradeModal from './components/Bulk/StudentUpgradeModal.vue'
+import StudentImportModal from './components/Bulk/StudentImportModal.vue'
+
 const modalVisible = ref(false)
 const bulkEnrollModalVisible = ref(false)
 const bulkRegisterModalVisible = ref(false)
 const luckyDrawVisible = ref(false)
 const groupRandomizerVisible = ref(false)
 const activityVisible = ref(false)
+const importModalVisible = ref(false)
+const upgradeModalVisible = ref(false)
 
 const selectedStudentsObjects = computed(() => {
     return studentsList.value.filter(s => selectedRowKeys.value.includes(s.id));
@@ -557,7 +562,6 @@ const handlePrint = () => {
 
 
 <template>
-    <AuthenticatedLayout :header-title="t('manage_students')">
         <div class="no-print">
             <PageHeader :title="t('manage_students')" :sub-title="t('manage_students_desc')">
                 <template #extra>
@@ -566,15 +570,59 @@ const handlePrint = () => {
                         {{ t('advanced_filter') }}
                     </a-button>
 
+                    <a-button href="/students/export-template" target="_blank" v-if="hasPermission('academic.students.create')">
+                        <template #icon><FileTextOutlined /></template>
+                        {{ $t('export_template') || 'Export Template' }}
+                    </a-button>
+
+                    <a-button type="primary" style="background-color: #52c41a;" @click="importModalVisible = true" v-if="hasPermission('academic.students.create')">
+                        <template #icon><PlusOutlined /></template>
+                        {{ $t('import_excel') || 'Import Excel' }}
+                    </a-button>
+
                     <BtnCreate @click="openCreateModal" v-if="hasPermission('academic.students.create')" />
 
 
 
-                                <BtnActivity @click="activityVisible = true" v-if="hasPermission('system.activitylogs.view')" />
+                    <A_log :activities="activities" />
 
             </template>
             
         </PageHeader>
+
+        <Collapse>
+
+                <a-row :gutter="[16, 16]">
+                    <a-col :span="24">
+                            <a-checkbox :checked="filters.address_show_details === 1"
+                                @change="e => { filters.address_show_details = e.target.checked ? 1 : 0; applyFilter() }">
+                                 {{ t('address_label') }}
+                            </a-checkbox>
+                            <a-checkbox :checked="filters.mom_show_details === 1"
+                                @change="e => { filters.mom_show_details = e.target.checked ? 1 : 0; applyFilter() }">
+                                 {{ t('mother_label') }}
+                            </a-checkbox>
+                            <a-checkbox :checked="filters.dad_show_details === 1"
+                                @change="e => { filters.dad_show_details = e.target.checked ? 1 : 0; applyFilter() }">
+                                 {{ t('father_label') }}
+                            </a-checkbox>
+                            <a-checkbox :checked="filters.major_show_details === 1"
+                                @change="e => { filters.major_show_details = e.target.checked ? 1 : 0; applyFilter() }">
+                                 {{ t('major_label') }}
+                            </a-checkbox>
+                            <!-- <a-checkbox :checked="filters.scholarship_show_details === 1"
+                                @change="e => { filters.scholarship_show_details = e.target.checked ? 1 : 0; applyFilter() }">
+                                💰 {{ t('scholarship') }}
+                            </a-checkbox>
+                            <a-checkbox :checked="filters.debt_show_details === 1"
+                                @change="e => { filters.debt_show_details = e.target.checked ? 1 : 0; applyFilter() }">
+                                📊 {{ t('total_debt') }}
+                            </a-checkbox> -->
+                    </a-col>
+                </a-row>
+
+            
+        </Collapse>
         
         <StudentForm 
             v-model:open="modalVisible"
@@ -821,54 +869,41 @@ const handlePrint = () => {
                 <a-divider style="border-color: #722ed1; margin: 16px 0;" dashed orientation="left">
                     <span style="font-weight: 600;">👁️ {{ t('show_table_details') }}</span>
                 </a-divider>
+
+  
                 <a-row :gutter="[16, 16]">
                     <a-col :span="24">
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px;">
                             <a-checkbox :checked="filters.address_show_details === 1"
                                 @change="e => { filters.address_show_details = e.target.checked ? 1 : 0; applyFilter() }">
-                                🏠 {{ t('address_label') }}
+                                 {{ t('address_label') }}
                             </a-checkbox>
                             <a-checkbox :checked="filters.mom_show_details === 1"
                                 @change="e => { filters.mom_show_details = e.target.checked ? 1 : 0; applyFilter() }">
-                                👩 {{ t('mother_label') }}
+                                 {{ t('mother_label') }}
                             </a-checkbox>
                             <a-checkbox :checked="filters.dad_show_details === 1"
                                 @change="e => { filters.dad_show_details = e.target.checked ? 1 : 0; applyFilter() }">
-                                👨 {{ t('father_label') }}
+                                 {{ t('father_label') }}
                             </a-checkbox>
                             <a-checkbox :checked="filters.major_show_details === 1"
                                 @change="e => { filters.major_show_details = e.target.checked ? 1 : 0; applyFilter() }">
-                                📖 {{ t('major_label') }}
+                                 {{ t('major_label') }}
                             </a-checkbox>
-                            <a-checkbox :checked="filters.scholarship_show_details === 1"
+                              <!-- 
+                        <a-checkbox :checked="filters.scholarship_show_details === 1"
                                 @change="e => { filters.scholarship_show_details = e.target.checked ? 1 : 0; applyFilter() }">
-                                💰 {{ t('scholarship') }}
+                                 {{ t('scholarship') }}
                             </a-checkbox>
                             <a-checkbox :checked="filters.debt_show_details === 1"
                                 @change="e => { filters.debt_show_details = e.target.checked ? 1 : 0; applyFilter() }">
-                                📊 {{ t('total_debt') }}
+                                 {{ t('total_debt') }}
                             </a-checkbox>
-                        </div>
+                        -->
                     </a-col>
                 </a-row>
 
-                <!-- Pagination -->
-                <a-divider style="border-color: #eb2f96; margin: 16px 0;" dashed orientation="left">
-                    <span style="font-weight: 600;">📄 {{ t('pagination') }}</span>
-                </a-divider>
-                <a-row :gutter="[16, 16]">
-                    <a-col :xs="24" :sm="12" :md="12">
-                        <a-form-item :label="t('items_per_page')" :label-col="{ span: 24 }">
-                            <a-select v-model:value="filters.per_page" style="width: 100%">
-                                <a-select-option value="5">5 items</a-select-option>
-                                <a-select-option value="10">10 items</a-select-option>
-                                <a-select-option value="25">25 items</a-select-option>
-                                <a-select-option value="50">50 items</a-select-option>
-                                <a-select-option value="100">100 items</a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
-                </a-row>
+               
+           
             </a-form>
 
 
@@ -912,7 +947,7 @@ const handlePrint = () => {
              
 
 
-     <div v-if="selectedRowKeys.length > 0" class="mt-2">
+        <div v-if="selectedRowKeys.length > 0" class="mt-2">
             <a-space>
                 <a-button type="primary" size="small" @click="bulkRegisterModalVisible = true" v-if="hasPermission(['academic.students.create', 'academic.students.edit'])">
                     <template #icon><FileTextOutlined /></template>
@@ -922,6 +957,12 @@ const handlePrint = () => {
                     <template #icon><TeamOutlined /></template>
                     បញ្ចូលថ្នាក់ ({{ selectedRowKeys.length }})
                 </a-button>
+                
+                <a-button type="primary" style="background-color: #722ed1;" size="small" @click="upgradeModalVisible = true" v-if="hasPermission('academic.students.edit')">
+                    <template #icon><HistoryOutlined /></template>
+                    {{ $t('upgrade_student') || 'Upgrade/Promote' }} ({{ selectedRowKeys.length }})
+                </a-button>
+
                 <a-button type="dashed" size="small" @click="luckyDrawVisible = true" style="border-color: #ff9800; color: #ff9800;" v-if="hasPermission('academic.students.view')">
                     <template #icon><GiftOutlined /></template>
                     ចាប់ឆ្នោត (Draw)
@@ -1028,7 +1069,7 @@ const handlePrint = () => {
                 </span>
             </template>
 
-            <a-table-column :title="$t('avatar')" key="avatar">
+            <a-table-column :title="$t('avatar')" key="avatar" >
                <template #default="{ record }">
                    <AvatarTable 
                         :avatar="record.user_information?.avatar" 
@@ -1040,14 +1081,15 @@ const handlePrint = () => {
             </a-table-column>
 
 
-         <a-table-column :title="$t('id')" data-index="id" 
-    key="id" 
-    :sorter="true" 
-    :sort-order="filters.sort_field === 'id' ? filters.sort_order : null">
-                <template #default="{ record }">
-                   {{ record.id }}
-            </template>
-            </a-table-column>
+            <a-table-column :title="$t('id')" data-index="id" 
+        key="id" 
+        :sorter="true" 
+        :sort-order="filters.sort_field === 'id' ? filters.sort_order : null">
+                    <template #default="{ record }">
+                    {{ record.id }}
+                </template>
+                </a-table-column>
+
 
             <a-table-column :title="$t('academic_year')" key="academic_year" v-if="filters.academic_year_id">
                 <template #default="{ record }">
@@ -1060,6 +1102,7 @@ const handlePrint = () => {
                 </template>
             </a-table-column>
 
+            
           <a-table-column :title="$t('address')" key="address_show_details"
                 v-if="filters.address_show_details">
 
@@ -1223,6 +1266,10 @@ const handlePrint = () => {
                 <template #default="{ record }">{{ record.user_information.phone || 'N/A' }}</template>
             </a-table-column>
 
+            <a-table-column :title="$t('email')">
+                <template #default="{ record }">{{ record.user_information?.user?.email || record.user_information?.email || 'N/A' }}</template>
+            </a-table-column>
+
      
 
   
@@ -1295,24 +1342,25 @@ const handlePrint = () => {
             @success="() => { selectedRowKeys = []; applyFilter(); }"
         />
         
+        <StudentUpgradeModal
+            v-model:open="upgradeModalVisible"
+            :student-ids="selectedRowKeys"
+            :dropdowns="dropdowns"
+            @success="() => { selectedRowKeys = []; applyFilter(); }"
+        />
+
+        <StudentImportModal
+            v-model:open="importModalVisible"
+            @success="() => { applyFilter(); }"
+        />
+
         <LuckyDrawModal
             v-model:open="luckyDrawVisible"
             :students="selectedStudentsObjects"
         />
         <GroupRandomizerModal
             v-model:open="groupRandomizerVisible"
-            :students="selectedStudentsObjects"
-        />
-
-        <!-- Activity Log Drawer -->
-        <a-drawer
-            v-model:open="activityVisible"
-            :title="t('activity_log')"
-            placement="right"
-            :width="drawerWidth"
-        >
-            <ActivityTimeline :activities="activities" />
-        </a-drawer>
+            :students="selectedStudentsObjects"/>
         </div>
 
         <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
@@ -1368,7 +1416,6 @@ const handlePrint = () => {
                 </table>
             </div>
         </PrintReportLayout>
-    </AuthenticatedLayout>
 </template>
 
 

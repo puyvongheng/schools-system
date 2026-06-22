@@ -4,18 +4,19 @@
     $studentGroups = $data['studentMatrixGroups'] ?? [];
     $managementGroups = $data['managementMatrixGroups'] ?? [];
     $maxGroups = max(count($studentGroups), count($managementGroups));
+    $maxGroups = max($maxGroups, 1); // Ensure at least 1 group loop runs for empty tables
 
-    $maxSCols = 0;
+    $maxSCols = 2; // Default minimum 2 columns (ល.រ and ពិន្ទុ)
     foreach ($studentGroups as $g) {
-        $c = count($g['questions'] ?? []);
-        if ($c > 0 && $c + 2 > $maxSCols) {
+        $c = count($g && isset($g['questions']) ? $g['questions'] : []);
+        if ($c + 2 > $maxSCols) {
             $maxSCols = $c + 2;
         }
     }
-    $maxMCols = 0;
+    $maxMCols = 2; // Default minimum 2 columns
     foreach ($managementGroups as $g) {
-        $c = count($g['questions'] ?? []);
-        if ($c > 0 && $c + 2 > $maxMCols) {
+        $c = count($g && isset($g['questions']) ? $g['questions'] : []);
+        if ($c + 2 > $maxMCols) {
             $maxMCols = $c + 2;
         }
     }
@@ -55,14 +56,14 @@
             $sGroup = $studentGroups[$gIndex] ?? null;
             $mGroup = $managementGroups[$gIndex] ?? null;
 
-            $sQuestions = $sGroup['questions'] ?? [];
-            $mQuestions = $mGroup['questions'] ?? [];
+            $sQuestions = $sGroup && isset($sGroup['questions']) ? $sGroup['questions'] : [];
+            $mQuestions = $mGroup && isset($mGroup['questions']) ? $mGroup['questions'] : [];
 
             $sQCount = count($sQuestions);
             $mQCount = count($mQuestions);
 
-            $sRows = $sGroup['rows'] ?? [];
-            $mRows = $mGroup['rows'] ?? [];
+            $sRows = $sGroup && isset($sGroup['rows']) ? $sGroup['rows'] : [];
+            $mRows = $mGroup && isset($mGroup['rows']) ? $mGroup['rows'] : [];
 
             $totalStudentEvaluators += count($sRows);
             $totalManagementEvaluators += count($mRows);
@@ -150,56 +151,70 @@
         <tr>
             @if ($sCols > 0)
                 <td rowspan="2" style="background-color: #E2EFDA; vertical-align: middle; text-align: center;">
-                    <strong>ល.រ</strong></td>
+                    <strong>ល.រ</strong>
+                </td>
                 @if ($sQCount > 0)
                     <td colspan="{{ $sQCount }}" style="background-color: #E2EFDA; text-align: center;">
-                        <strong>លក្ខណៈវិនិច្ឆ័យ</strong></td>
+                        <strong>លក្ខណៈវិនិច្ឆ័យ</strong>
+                    </td>
                 @endif
                 @for ($c = $sQCount; $c < $sCols - 2; $c++)
                     <td rowspan="2" style="background-color: #E2EFDA;"></td>
                 @endfor
                 <td rowspan="2" style="background-color: #E2EFDA; vertical-align: middle; text-align: center;">
-                    <strong>ពិន្ទុ</strong></td>
+                    <strong>ពិន្ទុ</strong>
+                </td>
                 <td rowspan="2"></td>
             @endif
 
             @if ($mCols > 0)
                 <td rowspan="2" style="background-color: #E2EFDA; vertical-align: middle; text-align: center;">
-                    <strong>ល.រ</strong></td>
+                    <strong>ល.រ</strong>
+                </td>
                 @if ($mQCount > 0)
                     <td colspan="{{ $mQCount }}" style="background-color: #E2EFDA; text-align: center;">
-                        <strong>លក្ខណៈវិនិច្ឆ័យ</strong></td>
+                        <strong>លក្ខណៈវិនិច្ឆ័យ</strong>
+                    </td>
                 @endif
                 @for ($c = $mQCount; $c < $mCols - 2; $c++)
                     <td rowspan="2" style="background-color: #E2EFDA;"></td>
                 @endfor
                 <td rowspan="2" style="background-color: #E2EFDA; vertical-align: middle; text-align: center;">
-                    <strong>ពិន្ទុ</strong></td>
+                    <strong>ពិន្ទុ</strong>
+                </td>
                 <td rowspan="2"></td>
             @endif
 
             <td rowspan="2" style="background-color: #E2EFDA; vertical-align: middle; text-align: center;">
-                <strong>សូមរៀបរាប់ចំណុចល្អ</strong></td>
+                <strong>សូមរៀបរាប់ចំណុចល្អ</strong>
+            </td>
             <td rowspan="2" style="background-color: #E2EFDA; vertical-align: middle; text-align: center;">
-                <strong>សូមរៀបរាប់ចំណុចខ្វះខាត</strong></td>
+                <strong>សូមរៀបរាប់ចំណុចខ្វះខាត</strong>
+            </td>
             <td rowspan="2"></td>
 
             <td rowspan="2" style="background-color: #E2EFDA; vertical-align: middle; text-align: center;">
-                <strong>សូមរៀបរាប់ចំណុចល្អ</strong></td>
+                <strong>សូមរៀបរាប់ចំណុចល្អ</strong>
+            </td>
             <td rowspan="2" style="background-color: #E2EFDA; vertical-align: middle; text-align: center;">
-                <strong>សូមរៀបរាប់ចំណុចខ្វះខាត</strong></td>
+                <strong>សូមរៀបរាប់ចំណុចខ្វះខាត</strong>
+            </td>
             <td rowspan="2"></td>
 
             @if ($gIndex === 0)
                 <td rowspan="2" style="background-color: #E2EFDA; vertical-align: middle; text-align: center;">
-                    <strong>ល.រ</strong></td>
+                    <strong>ល.រ</strong>
+                </td>
                 <td rowspan="2" style="background-color: #E2EFDA; vertical-align: middle; text-align: center;">
-                    <strong>ខ្លឹមសារ</strong></td>
+                    <strong>ខ្លឹមសារ</strong>
+                </td>
                 <td rowspan="2"></td>
                 <td rowspan="2" style="background-color: #E2EFDA; vertical-align: middle; text-align: center;">
-                    <strong>ល.រ</strong></td>
+                    <strong>ល.រ</strong>
+                </td>
                 <td rowspan="2" style="background-color: #E2EFDA; vertical-align: middle; text-align: center;">
-                    <strong>ខ្លឹមសារ</strong></td>
+                    <strong>ខ្លឹមសារ</strong>
+                </td>
             @else
                 <td colspan="5" rowspan="2"></td>
             @endif
@@ -210,14 +225,16 @@
             @if ($sCols > 0)
                 @foreach ($sQuestions as $q)
                     <td style="background-color: #E2EFDA; text-align: center;">
-                        <strong>{{ $q['code'] ?? ($q->code ?? ($q['indexStr'] ?? '')) }}</strong></td>
+                        <strong>{{ $q['code'] ?? ($q->code ?? ($q['indexStr'] ?? '')) }}</strong>
+                    </td>
                 @endforeach
             @endif
 
             @if ($mCols > 0)
                 @foreach ($mQuestions as $q)
                     <td style="background-color: #E2EFDA; text-align: center;">
-                        <strong>{{ $q['code'] ?? ($q->code ?? ($q['indexStr'] ?? '')) }}</strong></td>
+                        <strong>{{ $q['code'] ?? ($q->code ?? ($q['indexStr'] ?? '')) }}</strong>
+                    </td>
                 @endforeach
             @endif
         </tr>
@@ -242,7 +259,9 @@
                             <td></td>
                         @endfor
                         @php $sEndSumCol = Coordinate::stringFromColumnIndex($t1StartCol + $sQCount); @endphp
-                        <td>{!! $sQCount > 0 ? "=IFERROR(AVERAGE({$sStartSumCol}{$currentDataRow}:{$sEndSumCol}{$currentDataRow}), 0)" : '' !!}</td>
+                        <td>{!! $sQCount > 0
+                            ? "=IFERROR(ROUND(AVERAGE({$sStartSumCol}{$currentDataRow}:{$sEndSumCol}{$currentDataRow}), 2), 0)"
+                            : '' !!}</td>
                     @else
                         @for ($c = 0; $c < $sCols; $c++)
                             <td></td>
@@ -267,7 +286,9 @@
                             <td></td>
                         @endfor
                         @php $mEndSumCol = Coordinate::stringFromColumnIndex($t2StartCol + $mQCount); @endphp
-                        <td>{!! $mQCount > 0 ? "=IFERROR(AVERAGE({$mStartSumCol}{$currentDataRow}:{$mEndSumCol}{$currentDataRow}), 0)" : '' !!}</td>
+                        <td>{!! $mQCount > 0
+                            ? "=IFERROR(ROUND(AVERAGE({$mStartSumCol}{$currentDataRow}:{$mEndSumCol}{$currentDataRow}), 2), 0)"
+                            : '' !!}</td>
                     @else
                         @for ($c = 0; $c < $mCols; $c++)
                             <td></td>
@@ -395,12 +416,14 @@
                 <td style="background-color: #C6E0B4;">មធ្យមភាគ</td>
                 @foreach ($sQuestions as $qIndex => $q)
                     @php $colStr = Coordinate::stringFromColumnIndex($t1StartCol + 1 + $qIndex); @endphp
-                    <td style="background-color: #C6E0B4;">{!! $hasSData ? "=IFERROR(AVERAGE({$colStr}{$startDataRow}:{$colStr}{$sDataEndRow}), 0)" : '0' !!}</td>
+                    <td style="background-color: #C6E0B4;">{!! $hasSData ? "=IFERROR(ROUND(AVERAGE({$colStr}{$startDataRow}:{$colStr}{$sDataEndRow}), 2), 0)" : '0' !!}</td>
                 @endforeach
                 @for ($c = $sQCount; $c < $sCols - 2; $c++)
                     <td style="background-color: #C6E0B4;"></td>
                 @endfor
-                <td style="background-color: #C6E0B4;">{!! $hasSData ? "=IFERROR(AVERAGE({$sTotalColStr}{$startDataRow}:{$sTotalColStr}{$sDataEndRow}), 0)" : '0' !!}</td>
+                <td style="background-color: #C6E0B4;">{!! $hasSData
+                    ? "=IFERROR(ROUND(AVERAGE({$sTotalColStr}{$startDataRow}:{$sTotalColStr}{$sDataEndRow}), 2), 0)"
+                    : '0' !!}</td>
                 <td></td>
             @endif
 
@@ -408,17 +431,18 @@
                 <td style="background-color: #C6E0B4;">មធ្យមភាគ</td>
                 @foreach ($mQuestions as $qIndex => $q)
                     @php $colStr = Coordinate::stringFromColumnIndex($t2StartCol + 1 + $qIndex); @endphp
-                    <td style="background-color: #C6E0B4;">{!! $hasMData ? "=IFERROR(AVERAGE({$colStr}{$startDataRow}:{$colStr}{$mDataEndRow}), 0)" : '0' !!}</td>
+                    <td style="background-color: #C6E0B4;">{!! $hasMData ? "=IFERROR(ROUND(AVERAGE({$colStr}{$startDataRow}:{$colStr}{$mDataEndRow}), 2), 0)" : '0' !!}</td>
                 @endforeach
                 @for ($c = $mQCount; $c < $mCols - 2; $c++)
                     <td style="background-color: #C6E0B4;"></td>
                 @endfor
-                <td style="background-color: #C6E0B4;">{!! $hasMData ? "=IFERROR(AVERAGE({$mTotalColStr}{$startDataRow}:{$mTotalColStr}{$mDataEndRow}), 0)" : '0' !!}</td>
+                <td style="background-color: #C6E0B4;">{!! $hasMData
+                    ? "=IFERROR(ROUND(AVERAGE({$mTotalColStr}{$startDataRow}:{$mTotalColStr}{$mDataEndRow}), 2), 0)"
+                    : '0' !!}</td>
                 <td></td>
             @endif
-
-            <td colspan="11"></td>
         </tr>
+
 
         <tr>
             <td colspan="{{ $totalCols }}"></td>
@@ -439,11 +463,15 @@
         $totalWeight = $wStudent + $wManagement;
 
         $studentFormula =
-            count($studentScoreRanges) > 0 ? '=IFERROR(AVERAGE(' . implode(',', $studentScoreRanges) . '), 0)' : '0';
+            count($studentScoreRanges) > 0
+                ? '=IFERROR(ROUND(AVERAGE(' . implode(',', $studentScoreRanges) . '), 2), 0)'
+                : '0';
+
         $managementFormula =
             count($managementScoreRanges) > 0
-                ? '=IFERROR(AVERAGE(' . implode(',', $managementScoreRanges) . '), 0)'
+                ? '=IFERROR(ROUND(AVERAGE(' . implode(',', $managementScoreRanges) . '), 2), 0)'
                 : '0';
+
     @endphp
 
     <tr>
@@ -471,8 +499,8 @@
 
     <tr>
         <td colspan="3"><strong>ពិន្ទុសរុបរួម (Weighted Average)</strong></td>
-        <td colspan="2"><strong>=IFERROR(((D{{ $studentAvgRow }} * {{ $wStudent }}) +
-                (D{{ $managementAvgRow }} * {{ $wManagement }})) / {{ $totalWeight }}, 0)</strong></td>
+        <td colspan="2"><strong>{!! "=IFERROR(ROUND(((D{$studentAvgRow} * {$wStudent}) + (D{$managementAvgRow} * {$wManagement})) / {$totalWeight}, 2), 0)" !!}</strong></td>
+
     </tr>
 
     <tr>

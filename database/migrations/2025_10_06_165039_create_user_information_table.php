@@ -41,7 +41,7 @@ return new class extends Migration {
         });
         Schema::create('academic_semesters', function (Blueprint $table) {
             $table->id();
-            $table->integer('name', 1)->comment('ឈ្មោះឆមាស (ប្ដូរទៅជាលេខ)');
+            $table->tinyInteger('name')->comment('ឈ្មោះឆមាស (ប្ដូរទៅជាលេខ)');
             $table->foreignId('academic_year_id')->constrained('academic_years')->onDelete('cascade')->comment('ឆ្នាំសិក្សា');
             $table->date('start_date')->nullable()->comment('ថ្ងៃ ខែ ឆ្នាំចាប់ផ្ដើម');
             $table->date('end_date')->nullable()->comment('ថ្ងៃ ខែ ឆ្នាំបញ្ចប់');
@@ -120,12 +120,7 @@ return new class extends Migration {
             // Unique constraint to prevent duplicate fee settings for the same major, level, year, and academic year
             $table->unique(['major_id', 'degree_level_id', 'academic_year_id', 'year_level'], 'tuition_fees_unique_constraint');
         });
-        Schema::table('curriculum_subjects', function (Blueprint $table) {
-            $table->foreignId('teacher_id')->nullable()->constrained('teachers')->onDelete('set null');
-            $table->integer('credit')->default(0);
-            $table->integer('hours')->default(0);
-            $table->integer('sessions')->default(0);
-        });
+
 
 
     }

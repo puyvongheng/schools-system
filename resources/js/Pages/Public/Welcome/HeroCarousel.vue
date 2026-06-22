@@ -8,7 +8,7 @@
         <br>
     <br>
 
-    <section class="relative w-full overflow-hidden bg-black">
+    <section class="relative w-full max-w-7xl mx-auto overflow-hidden ">
         <NmuCarousel 
             :items="filteredSlideshows"
             class="w-full"
@@ -18,10 +18,9 @@
                 <div class="relative w-full ">
                     <img 
                         :src="item.image" 
-                        class="w-full h-full object-cover"
+                        class="w-full h-full "
                         @error="handleImageError(item)"
                     />
-                    
                     <!-- Sophisticated Overlays -->
                     <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30"></div>
                 </div>

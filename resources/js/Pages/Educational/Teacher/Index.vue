@@ -1,6 +1,4 @@
 <template>
-    <AuthenticatedLayout :header-title="t('teachers')">
-        <div class="no-print">
             <!-- ── Compact Toolbar ── -->
             <PageHeader 
                 :title="t('teachers')" 
@@ -8,16 +6,29 @@
             >
                 <template #extra>
                     <a-space wrap class="mb-3 md:mb-0">
+                        <a-select 
+                            :value="filters.faculty_id ? Number(filters.faculty_id) : undefined" 
+                            :placeholder="t('faculty') || 'Select Faculty'" 
+                            style="width: 250px" 
+                            allowClear 
+                            show-search
+                            option-filter-prop="label"
+                            @change="v => go({ ...filters, faculty_id: v, page: 1 })"
+                        >
+                            <a-select-option v-for="f in faculties" :key="f.id" :value="f.id" :label="f.name">{{ f.name }}</a-select-option>
+                        </a-select>
+
                         <BtnCreate @click="openAddModal" :title="t('add_teacher')" v-if="hasPermission('academic.teachers.create')" />
             
-                        <a-button @click="isDisplayModal = true">
+                        <!-- <a-button @click="isDisplayModal = true">
                             <template #icon><ControlOutlined /></template>
-                        </a-button>
+                        </a-button> -->
 
                     
      
-                        <BtnActivity @click="activityDrawer = true" v-if="hasPermission('system.activitylogs.view')" />
-                    </a-space>
+                    <A_log :activities="activities" />
+
+                </a-space>
                 </template>
             </PageHeader>
 
@@ -98,6 +109,7 @@
                     v-if="column.key === 'name'"
                     :style="{ color: filtered ? '#108ee9' : undefined }"
                 />
+
                 <filter-outlined
                     v-else-if="['position', 'gender', 'department'].includes(column.key)"
                     :style="{ color: filtered ? '#108ee9' : undefined }"
@@ -119,6 +131,10 @@
 
                 <!-- Code -->
                 <template v-if="column.key === 'code'">
+                    <!-- <pre>
+                        {{record}}
+                    </pre> -->
+
                     <a-typography-text strong>{{ record.code }}</a-typography-text>
                 </template>
 
@@ -172,14 +188,21 @@
 
                 <!-- DOB -->
                 <template v-if="column.key === 'dob'">
-                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400">
                         {{ record.user_information?.dob ? dayjs(record.user_information.dob).format('DD/MM/YYYY') : '-' }}
-                    </span>
                 </template>
 
                 <!-- Position -->
                 <template v-if="column.key === 'position'">
-                    {{ t(record.position) }}
+{{                    record.position
+}}                    
+                </template>
+                
+                <!-- Faculty -->
+                <template v-if="column.key === 'faculty'">
+                    <a-tag v-if="record.department && record.department.faculty" color="purple" class="rounded-pill border-0">
+                        {{ record.department.faculty.name }}
+                    </a-tag>
+                    <span v-else class="text-muted small italic">N/A</span>
                 </template>
                 
                 <!-- Department -->
@@ -221,6 +244,14 @@
                     <div v-if="record.user_information?.phone">
                         {{ record.user_information.phone }}
                     </div>
+                </template>
+
+                <!-- Profession -->
+                <template v-if="column.key === 'profession'">
+                    <a-tag v-if="record.user_information?.profession" color="cyan" class="rounded-full border-0">
+                        {{ record.user_information.profession }}
+                    </a-tag>
+                    <span v-else class="text-slate-400 italic text-xs">—</span>
                 </template>
 
                 <!-- Actions -->
@@ -291,16 +322,7 @@
         </a-drawer>
         <a-drawer v-model:open="showAddressDrawer" width="600" title="Edit Teacher Address &amp; Location" destroy-on-close @close="selectedAddressUserInfoId = null" />
 
-        <!-- ── DRAWER: Activity Log ── -->
-        <a-drawer
-            :title="t('teachers_activity_log_title')"
-            placement="right"
-            :width="480"
-            v-model:open="activityDrawer"
-        >
-            <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
-        </a-drawer>
-
+       
         <!-- ── MODAL: Display Settings ── -->
         <a-modal
             :title="t('settings')"
@@ -335,55 +357,7 @@
                 />
             </a-space>
         </a-modal>
-        </div>
 
-        <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
-        <PrintReportLayout
-            title="បញ្ជីរាយនាមសាស្ត្រាចារ្យ និងបុគ្គលិកអប់រំ (Academic Faculty & Staff Directory)"
-            :sub-title="[
-                filters.gender ? `ភេទ៖ ${t(filters.gender)}` : '',
-                filters.position ? `តួនាទី៖ ${t(filters.position)}` : '',
-                filters.departments_id ? `ដេប៉ាតឺម៉ង់៖ ${selectedDepartmentName}` : ''
-            ].filter(Boolean).join(' | ')"
-            :department-name="''"
-        >
-            <div class="print-section mb-12">
-                <table class="print-table w-full">
-                    <thead>
-                        <tr>
-                            <th style="width: 50px;">ល.រ</th>
-                            <th style="width: 100px;">អត្តលេខ</th>
-                            <th>គោត្តនាម-នាមខ្លួន</th>
-                            <th style="width: 70px;">ភេទ</th>
-                            <th style="width: 120px;">ថ្ងៃខែឆ្នាំកំណើត</th>
-                            <th style="width: 150px;">តួនាទី/ឋានៈ</th>
-                            <th>ដេប៉ាតឺម៉ង់</th>
-                            <th>គណនីអ៊ីមែល</th>
-                            <th style="width: 120px;">លេខទូរស័ព្ទ</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="(teacher, index) in teachers.data" :key="teacher.id">
-                            <td class="text-center">{{ index + 1 }}</td>
-                            <td class="text-center font-bold">{{ teacher.code }}</td>
-                            <td class="font-bold">{{ teacher.user_information?.last_name }} {{ teacher.user_information?.first_name }}</td>
-                            <td class="text-center">{{ t(teacher.user_information?.gender) }}</td>
-                            <td class="text-center">
-                                {{ teacher.user_information?.dob ? dayjs(teacher.user_information.dob).format('DD/MM/YYYY') : '—' }}
-                            </td>
-                            <td class="text-center font-medium">{{ t(teacher.position) }}</td>
-                            <td class="text-center">{{ teacher.department ? teacher.department.name : '—' }}</td>
-                            <td>{{ teacher.user_information?.user?.email || '—' }}</td>
-                            <td class="text-center">{{ teacher.user_information?.phone || '—' }}</td>
-                        </tr>
-                        <tr v-if="teachers.data.length === 0">
-                            <td colspan="9" class="text-center py-4 text-slate-400">គ្មានទិន្នន័យ</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </PrintReportLayout>
-    </AuthenticatedLayout>
 </template>
 
 <script setup>
@@ -399,16 +373,14 @@ import {
     SearchOutlined,
     FilterOutlined,
     UserAddOutlined,
-    ClockCircleOutlined,
-    MoreOutlined,
-    ControlOutlined,
+  
     UndoOutlined,
-    PrinterOutlined,
 } from '@ant-design/icons-vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
 import PrintReportLayout from '../Evaluation/Reports/components/PrintReportLayout.vue';
 
 const { hasPermission } = usePermission();
+import A_log from '@/Pages/components/drawerActivity_log.vue'
 
 // Page components
 import TeacherFormModal    from './Partials/TeacherForm.vue';
@@ -416,8 +388,6 @@ import TeacherLoginModal   from './Partials/TeacherLoginModal.vue';
 import SubjectModal        from './Partials/SubjectModal.vue';
 import UserInformationForm from '@/Pages/Educational/UserInformation/Form.vue';
 import PdfExporter from '@/Pages/components/PdfExporter.vue';
-import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
-import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
 
 const { t } = useI18n();
 
@@ -436,11 +406,13 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    faculties: {
+        type: Array,
+        default: () => [],
+    },
 });
 
 const isLoading             = ref(false);
-const activityDrawer        = ref(false);
-const searchInput           = ref(null);
 const selectedRowKeys       = ref([]);
 const isModalOpen           = ref(false);
 const isDisplayModal       = ref(false);
@@ -497,6 +469,14 @@ const columns = computed(() => [
         filterMultiple: false,
     },
     {
+        title: t('faculty') || 'Faculty',
+        key: 'faculty',
+        sorter: true,
+        filters: props.faculties.map(f => ({ text: f.name, value: String(f.id) })),
+        filteredValue: props.filters.faculty_id ? [String(props.filters.faculty_id)] : null,
+        filterMultiple: false,
+    },
+    {
         title: t('department') || 'Department',
         key: 'department',
         sorter: true,
@@ -506,6 +486,7 @@ const columns = computed(() => [
     },
     { title: t('account_role'), key: 'role' },
     { title: t('contact'),      key: 'contact' },
+    { title: t('profession') || 'Profession', key: 'profession' },
     ...(trashedFilter.value ? [{
         title: t('expires_in'),
         key: 'expiry',
@@ -547,6 +528,7 @@ const getExportParams = () => {
     if (f.subject_id) params.append('subject_id', f.subject_id);
     if (f.gender)     params.append('gender',     f.gender);
     if (f.departments_id)  params.append('departments_id', f.departments_id);
+    if (f.faculty_id)      params.append('faculty_id', f.faculty_id);
     return params.toString();
 };
 const exportPdfUrl = computed(() => `/teachers/export/pdf?${getExportParams()}`);
@@ -557,7 +539,7 @@ const go = (params = {}) => {
     router.get('/teachers', params, {
         preserveState:  true,
         preserveScroll: true,
-        only:           ['teachers', 'stats', 'filters', 'departments'],
+        only:           ['teachers', 'stats', 'filters', 'departments', 'faculties'],
         onStart:  () => (isLoading.value = true),
         onFinish: () => (isLoading.value = false),
     });
@@ -591,6 +573,7 @@ const handleTableChange = (pagination, tableFilters, sorter) => {
         subject_id: tableFilters.subjects?.[0]  ?? null,
         gender:     tableFilters.gender?.[0]    ?? null,
         departments_id: tableFilters.department?.[0]   ?? null,
+        faculty_id: tableFilters.faculty?.[0] ?? null,
         sort_field: sorter.field ?? null,
         sort_order: sorter.order === 'ascend' ? 'asc' : sorter.order === 'descend' ? 'desc' : null,
     });
@@ -605,6 +588,7 @@ const refreshData = () => {
         subject_id: props.filters.subject_id,
         gender:     props.filters.gender,
         departments_id: props.filters.departments_id,
+        faculty_id: props.filters.faculty_id,
         trashed:    trashedFilter.value,
     });
 };
@@ -700,6 +684,37 @@ const handlePrint = () => {
 };
 </script>
 
+
+<!-- 
+update can change តូរនានទីគ្រុរ if not == teacher គាត់គីជា ថ្នាក់ដិននាំ
+and update 
+
+E:\laravel\laravel _vue\New folder\myapp\resources\js\Pages\teachers\DashboardTeacher.vue      can see  Evaluation form like student but itsee one form  if it not teacher and have   faculty_id it auto find form  faculty_id = teahder faculty_id  if teacher not  faculty_id   make get Department -id -> faculty_id    have faculty_id  got to find form no no form show panding form       if have show btn go to form and in form if excmapel teacher a have  in form     if teacher a go to form have self cannot input  score    but can you វាតតម្លែគ្រុរដទែលើលេងតែ ខ្លួន    and update auto create form management   for limit get form get teacher not តួនាទី =teacher and teacher have   faculty or 
+Department 
+
+
+
+, and update  E:\laravel\laravel _vue\New folder\myapp\resources\js\Pages\Educational\Student\Index.vue cna export xls form for admin can input data student and user  email and major ... and can import to system  no duplicate 
+
+
+
+and update can upset calss excapel me have enfroment yeaer 2025 2026  sumer 1 year 4 when me clik btn uupad studnet == up me to  enfroment yeaer 2025 2026  sumer 2 year 4
+
+clik agan == up to  
+
+update in colom tbale this add comom emial  cna see email if have 
+
+
+
+
+update E:\laravel\laravel _vue\New folder\myapp\resources\js\Pages\students\DashboardStudent.vue  excmaple me stuant  a  in 2025 2026 sumer 1 have 2 major make to show 2    desbord 
+
+
+
+
+
+
+-->
 
 
 

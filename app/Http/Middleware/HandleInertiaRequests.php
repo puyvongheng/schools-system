@@ -25,12 +25,7 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
 
-        // // ទាញយកព័ត៌មានបន្ថែមរបស់ User (ដូចជា រូបភាព, ឈ្មោះពិត, ស្ថានភាពសិស្ស/គ្រូ)
-        // if ($user) {
-        //     $user->load('userInformation');
-        //     $user->load(['teacher', 'student']);
-        // }
-
+   
         return [
             ...parent::share($request),
             'csrf_token' => csrf_token(),
@@ -69,7 +64,10 @@ class HandleInertiaRequests extends Middleware
                     'name' => $role->name,
                     'display_name' => $role->display_name,
                     'color' => $role->color,
+                    'level' => $role->level ?? 0,
                 ])->toArray() : [],
+                // Max level of current user's roles
+                'max_role_level' => $user ? ($user->roles->max('level') ?? 0) : 0,
             ],
 
             // បញ្ជូនសារដំណឹង (Flash Messages) ដូចជា success ឬ error

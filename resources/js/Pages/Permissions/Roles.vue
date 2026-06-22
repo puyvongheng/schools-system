@@ -1,18 +1,17 @@
 
 <template>
-    <AuthenticatedLayout :header-title="t('role_management')">
 
         <PageHeader
             :title="t('role')"
-            :sub-title="t('manage_roles_permissions')"
-        >
+            :sub-title="t('manage_roles_permissions')" >
             <template #extra>
-                <a-space v-if="hasPermission('system.monitor.edit')">
+                <a-space v-if="hasPermission('system.roles.create')">
                     <BtnCreate @click="openModal" />
-                    <BtnActivity @click="activityDrawer = true" />
+                    <A_log :activities="activities" />
                 </a-space>
             </template>
         </PageHeader>
+
 
             <a-table 
                 :dataSource="roles.data" 
@@ -63,23 +62,23 @@
                     <template v-if="column.key === 'name'">
                        <div class="flex items-center gap-2">
 
-                            <a-avatar :style="{ backgroundColor: record.color || '#1890ff' }" size="small">
-                                {{ record.name?.charAt(0).toUpperCase() }}
-                            </a-avatar>
+                                    <span
+                    class="inline-block w-2 h-2 rounded-full"
+                    :style="{ backgroundColor: record.color || '#1890ff' }"
+                />
 
                             <div class="flex flex-col">
-                                <span class="font-bold text-blue-600">{{ getLocalizedRoleName(record) }}</span>
+                                <span class="font-bold">{{ record.display_name }}</span>
+                                
                                 <small class="text-gray-500" style="font-size: 0.7rem;">ID: {{ text }}</small>
                             </div>
-
                         </div>
-
                     </template>
 
                     <template v-if="column.key === 'permissions'">
                         <div class="d-flex flex-wrap gap-1">
                             <template v-if="record.permissions && record.permissions.length">
-                                <a-tag v-for="perm in record.permissions.slice(0, 2)" :key="perm" 
+                                <a-tag v-for="perm in record.permissions.slice(0, 0)" :key="perm" 
                                     :color="getActionColor(perm)"
                                     class="rounded-pill" style="font-size: 0.7rem;">
                                     {{ getPermissionLabel(perm) }}
@@ -93,69 +92,65 @@
                     </template>
 
                     <template v-if="column.key === 'level'">
-                        <a-badge :count="text" :number-style="{ backgroundColor: '#d9d9d9' }" />
+                       
+                         <Level
+                    :level="text"
+                    class="inline-block"
+                />
                     </template>
 
                     <template v-if="column.key === 'default_route'">
-                        <a-tag v-if="text" color="orange" class="rounded-pill" style="font-size: 0.75rem;">
-                            <LinkOutlined class="me-1" /> {{ text }}
-                        </a-tag>
+                        <div v-if="text" >
+                             {{ text }}
+                    </div>
                         <span v-else class="text-muted small fst-italic" style="font-size: 0.75rem;">/dashboard</span>
                     </template>
 
                     <template v-if="column.key === 'action'">
-                        <a-space v-if="hasPermission('system.monitor.edit')">
-                            <BtnEdit @click="openModal(record)" />
-                            <a-popconfirm 
-                                v-if="!['Admin', 'Teacher', 'Student'].includes(record.name)"
-                                :title="t('msg_delete_role_confirm')" 
-                                @confirm="deleteRole(record.id)"
-                                :ok-text="t('yes')" :cancel-text="t('no')"
-                            >
-                                <BtnDelete />
-                            </a-popconfirm>
+                        <a-space v-if="hasPermission('system.roles.edit')">
+                            <template v-if="Number(record.level ?? 0) <= myMaxLevel || myMaxLevel >= 100">
+                                <BtnEdit @click="openModal(record)" />
+                                <a-popconfirm 
+                                    v-if="!['Admin', 'Teacher', 'Student'].includes(record.name)"
+                                    :title="t('msg_delete_role_confirm')" 
+                                    @confirm="deleteRole(record.id)"
+                                    :ok-text="t('yes')" :cancel-text="t('no')"
+                                >
+                                    <BtnDelete />
+                                </a-popconfirm>
+                            </template>
+                            <template v-else>
+                                <a-tooltip title="អ្នកមិនមានសិទ្ធិកែប្រែ Role ដែលមាន Level ធំជាងខ្លួនទេ">
+                                    <LockOutlined style="color: #ff4d4f; font-size: 16px;" />
+                                </a-tooltip>
+                            </template>
                         </a-space>
                     </template>
                 </template>
             </a-table>
 
-         <a-drawer v-model:open="modalVisible" @ok="submitForm"
-            :confirmLoading="form.processing" width="min(100vw)" centered>
-            <template #title>
-                <a-row type="flex" justify="space-between" align="middle" class="w-100">
-                    <a-col>
-                        <h4 class="mb-1 text-primary fw-bold">{{ form.id ? t('update_role') : t('create_new_role') }}</h4>
-                        <p class="mb-0 text-muted small fw-normal">{{ t('configure_role_metadata_and_permissions') || 'Configure role identification and access control levels.' }}</p>
-                    </a-col>
-                    <a-col>
-                        <a-card size="small" class="role-preview-card shadow-sm" :bodyStyle="{ padding: '12px' }">
-                            <a-space size="middle">
-                                <a-avatar :style="{ backgroundColor: form.color || '#1890ff' }" size="large" class="shadow-sm">
-                                    {{ form.name?.charAt(0).toUpperCase() || 'R' }}
-                                </a-avatar>
-                                <div class="d-flex flex-column">
-                                    <span class="fw-bold text-dark">{{ getLocalizedRoleName(form) || 'Role Preview' }}</span>
-                                    <a-tag :color="form.color" class="m-0 rounded-pill" style="font-size: 0.7rem;">LEVEL {{ form.level }}</a-tag>
-                                </div>
-                            </a-space>
-                        </a-card>
-                    </a-col>
-                </a-row>
-            </template>
 
-            <template #footer>
-                <div class="d-flex justify-content-end gap-2 px-3 py-2">
-                    <a-button size="large" @click="modalVisible = false">{{ t('cancel') || 'Cancel' }}</a-button>
+         <a-drawer v-model:open="modalVisible" @ok="submitForm"
+            :confirmLoading="form.processing"  :width=" 'min(100vw, 920px)' " centered>
+            <template #title>
+          {{ form.id ? t('update_role') : t('create_new_role') }}
+                 
+            </template>
+            
+           <template #extra>
+                        <a-space>
+                           <a-button size="large" @click="modalVisible = false">{{ t('cancel') || 'Cancel' }}</a-button>
                     <a-button type="primary" size="large" @click="submitForm" :loading="form.processing" class="px-5">
                         {{ form.id ? t('update') : t('create') }}
                     </a-button>
-                </div>
+                    </a-space>
             </template>
+            
 
+       
             <div class="px-4 pb-4">
+
                 <a-form layout="vertical">
-                    <a-row :gutter="32">
-                        <a-col :xs="24" :lg="8">
                             <div class="section-block mb-4">
                                 <h6 class="section-title mb-3"><IdcardOutlined class="me-2 text-primary"/>{{ t('role_identity') || 'Role Identity' }}</h6>
                                 
@@ -184,7 +179,14 @@
                                 </a-row>
 
                                 <a-form-item :label="t('level') || 'Hierarchy Level'">
-                                    <a-input-number v-model:value="form.level" :min="0" style="width: 100%" size="large" />
+                                    <a-input-number 
+                                        v-model:value="form.level" 
+                                        :min="0" 
+                                        :max="myMaxLevel"
+                                        style="width: 100%" 
+                                        size="large" 
+                                    />
+                                    <small class="text-muted">អ្នកអាចកំណត់ Level ត្រឹមអតិបរមា: {{ myMaxLevel }} (Your Max Level)</small>
                                 </a-form-item>
 
                                 <a-form-item :label="t('default_route') || 'Default Route'">
@@ -193,9 +195,8 @@
                                     </a-input>
                                 </a-form-item>
                             </div>
-                        </a-col>
+                    
 
-                        <a-col :xs="24" :lg="16">
                             <div class="section-block">
                                 <!-- <div class="d-flex align-items-center justify-content-between mb-3">
                                     <h6 class="section-title mb-0"><LockOutlined class="me-2 text-primary"/>{{ t('permissions_assignment') }}</h6>
@@ -221,6 +222,17 @@
                                 </div>
 
                                     <template v-if="activeModule && filteredGroupedPermissions[activeModule]">
+
+                                        <!-- Warning banner when Admin edits SYSTEM module -->
+                                        <a-alert
+                                            v-if="isAdminRole && activeModule === 'system'"
+                                            type="warning"
+                                            show-icon
+                                            class="mb-3"
+                                            message="ការពារប្រព័ន្ធ (System Protected)"
+                                            description="សិទ្ធ SYSTEM មិនអាចដកចេញពី Admin បានទេ ដើម្បីការពារមិនឱ្យប្រព័ន្ធខូច។ (System permissions are locked for Admin to prevent system lockout.)"
+                                        />
+
                                         <a-row :gutter="[16, 16]">
 
                                             <a-col v-for="(actions, resource) in filteredGroupedPermissions[activeModule]" :key="resource" :xs="24" :sm="12" :md="12" :lg="6">
@@ -229,14 +241,20 @@
 
                                                     <template #title>
                                                         {{ getLocalizedModule(resource) }}
-                                                            <a-switch size="small" :checked="isAllSelected(actions)" @change="(checked) => toggleAllInGroup(checked, actions)" />
+                                                            <a-switch 
+                                                                size="small" 
+                                                                :checked="isAllSelected(actions)" 
+                                                                @change="(checked) => toggleAllInGroup(checked, actions)"
+                                                                :disabled="isAdminRole && activeModule === 'system'"
+                                                            />
                                                       
                                                     </template>
 
                                                   <a-space direction="vertical" class="w-full">
                                                    <a-checkbox v-for="perm in actions" :key="perm.name"
                                                         :checked="form.permissions.includes(perm.name)"
-                                                        @change="(e) => togglePermission(e.target.checked, perm.name)">
+                                                        @change="(e) => togglePermission(e.target.checked, perm.name)"
+                                                        :disabled="isAdminRole && activeModule === 'system'">
                                                         <a-tag :color="getActionColor(perm.name)"
                                                             class="pointer-events-none">
                                                             {{ getLocalizedAction(perm) }}
@@ -252,57 +270,39 @@
                                         <a-empty :description="t('no_permissions_found') || 'No permissions found matching your search.'" />
                                     </div>
                             </div>
-                        </a-col>
-                    </a-row>
+                  
                 </a-form>
+         
+       
+         
             </div>
         </a-drawer>
 
-        <!-- ── DRAWER: Activity Log ── -->
-        <a-drawer
-            :title="t('activity_log_roles')"
-            placement="right"
- width="min(100vw, 900px)"
-             v-model:open="activityDrawer"
-        >
-            <ActivityTimeline :activities="activities" :empty-text="t('msg_no_activity_recorded')" />
-        </a-drawer>
 
-    </AuthenticatedLayout>
+     
 </template>
 
 <script setup>
     import { ref, computed } from 'vue';
     import { useForm, router } from '@inertiajs/vue3';
-    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
     import PageHeader from '@/Pages/components/PageHeader.vue'
-    import { message } from 'ant-design-vue';
     import { useI18n } from 'vue-i18n';
     import { 
         LinkOutlined,
         TagOutlined,
         FontSizeOutlined,
-        SmileOutlined,
-        UserOutlined,
-        ReadOutlined,
-        TeamOutlined,
         IdcardOutlined,
-        BankOutlined,
-        StarOutlined,
-        ThunderboltOutlined,
-        GlobalOutlined,
-        SafetyCertificateOutlined,
-        LockOutlined
+           LockOutlined
     } from '@ant-design/icons-vue';
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
-    import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
-    import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
     import { usePermission } from '@/Pages/Permissions/usePermission';
-
+    import A_log from '@/Pages/components/drawerActivity_log.vue';
+    import Level from '@/Pages/Permissions/level.vue'
     const { hasPermission } = usePermission();
-
+    const page = usePage();
+    const myMaxLevel = computed(() => Number(page.props.auth?.max_role_level ?? 0));
     const props = defineProps({
         roles: Object,
         filters: Object,
@@ -312,10 +312,12 @@
 
     const { t, locale } = useI18n();
     const modalVisible = ref(false);
-    const activityDrawer = ref(false);
-    const searchInput = ref(null);
+
     const permissionSearch = ref('');
     const activeModule = ref(null);
+
+    // True when editing the Admin role — used to lock SYSTEM permissions
+    const isAdminRole = computed(() => form.name === 'Admin' || form.name === 'Administrator');
 
     const columns = computed(() => [
         {
@@ -344,12 +346,13 @@
             dataIndex: 'default_route',
             key: 'default_route',
         },
-        ...(hasPermission('system.monitor.edit') ? [{
+        ...(hasPermission('system.roles.edit') ? [{
             title: t('actions'),
             key: 'action',
             align: 'center',
         }] : []),
     ]);
+    
 
     const paginationConfig = computed(() => ({
         total: props.roles.total,
@@ -422,6 +425,7 @@
         return 'default';
     };
 
+
     const getPermissionLabel = (permName) => {
         const p = props.allPermissions.find(p => p.name === permName);
         if (!p) return permName;
@@ -430,7 +434,6 @@
         if (isKh) {
             return p.display_name || permName;
         }
-
         // English localization
         const parts = permName.split('.');
         const resourceKey = parts[1] || '';
@@ -466,36 +469,14 @@
         return translated !== actionKey ? translated : actionKey.charAt(0).toUpperCase() + actionKey.slice(1).replace(/_/g, ' ');
     };
 
-    const getLocalizedRoleName = (record) => {
-        if (!record) return '';
-        const isKh = locale.value === 'km' || locale.value === 'kh';
-        
-        // Try translation key role_Admin etc.
-        const key = `role_${record.name}`;
-        const translated = t(key);
-        if (translated !== key) return translated;
-
-        // Special handling for the seeder's "Khmer (English)" format
-        if (record.display_name && record.display_name.includes(' (')) {
-            const parts = record.display_name.split(' (');
-            const khName = parts[0];
-            const enName = parts[1].replace(')', '');
-            return isKh ? khName : enName;
-        }
-
-        return record.display_name || record.name;
-    };
 
     const filteredGroupedPermissions = computed(() => {
         if (!permissionSearch.value) return groupedPermissions.value;
-        
         const search = permissionSearch.value.toLowerCase();
         const filtered = {};
-        
         Object.entries(groupedPermissions.value).forEach(([moduleName, resources]) => {
             const filteredResources = {};
             let hasMatch = false;
-
             Object.entries(resources).forEach(([resourceName, actions]) => {
                 const matchedActions = actions.filter(a => 
                     a.name.toLowerCase().includes(search) || 
@@ -508,20 +489,16 @@
                     hasMatch = true;
                 }
             });
-
             if (moduleName.toLowerCase().includes(search) || hasMatch) {
                 filtered[moduleName] = hasMatch ? filteredResources : resources;
             }
         });
-        
         return filtered;
     });
-
     const selectAllPermissions = () => {
         form.permissions = props.allPermissions.map(p => p.name);
     };
 
-    // Helper: Check if all permissions in a group are selected
     const isAllSelected = (actions) => {
         return actions.every(perm => form.permissions.includes(perm.name));
     };
@@ -576,14 +553,12 @@
         form[method](action, {
             onSuccess: () => {
                 modalVisible.value = false;
-                message.success(t(form.id ? 'msg_role_updated_successfully' : 'msg_role_created_successfully'));
             }
         });
     };
 
     const deleteRole = (id) => {
         router.delete(route('roles.destroy', id), {
-            onSuccess: () => message.success(t('msg_role_deleted_successfully'))
         });
     };
 

@@ -35,24 +35,22 @@
 
     <Master>
         <div class="relative min-h-screen overflow-hidden bg-white dark:bg-antdark transition-colors duration-300">
-            
-            <!-- Ambient Grid -->
-            <div class="absolute inset-0 z-0 pointer-events-none opacity-[0.035] dark:opacity-[0.06]" 
-                style="background-image: linear-gradient(#2d9bd9 1px, transparent 1px), linear-gradient(90deg, #2d9bd9 1px, transparent 1px); background-size: 52px 52px;">
-            </div>
+     
 
             <!-- HERO HEADER -->
             <section class="relative z-10 pt-32 pb-24 text-center">
                 <div class="max-w-3xl mx-auto px-6">
                
-                    <a-typography-title :level="1" class="!text-5xl sm:!text-7xl !leading-tight !mb-6 dark:!text-white">
+                    <a-typography-title :level="1">
                         {{ t('contact.hero_title') }}
-                        <em class="italic bg-gradient-to-r from-[#2d9bd9] to-[#253982] bg-clip-text text-transparent not-italic ml-2">{{ t('contact.hero_title_em') }}</em>
+{{ t('contact.hero_title_em') }}
                     </a-typography-title>
+
                     <a-typography-paragraph class="text-lg sm:text-xl text-slate-500 dark:text-slate-400 leading-relaxed mb-10">
                         {{ t('contact.hero_sub_1') }}<br class="hidden sm:block" />
                         {{ t('contact.hero_sub_2') }}
                     </a-typography-paragraph>
+
 
                     <!-- Quick stat pills -->
                     <div class="flex justify-center flex-wrap gap-3">

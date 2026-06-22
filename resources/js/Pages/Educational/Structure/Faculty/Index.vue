@@ -1,6 +1,5 @@
 
 <template>
-    <AuthenticatedLayout :header-title="t('faculties')">
         <Programs />
         <PageHeader 
             :title="t('faculties')" 
@@ -8,7 +7,7 @@
             <template #extra>
                 <a-space>
                     <a-popconfirm
-                        v-if="selectedRowKeys.length > 0 && hasPermission('academic.structures.delete')"
+                        v-if="selectedRowKeys.length > 0 && hasPermission('academic.faculties.delete')"
                         :title="t('delete_multiple_confirm')"
                         @confirm="deleteMultiple"
                     >
@@ -18,13 +17,14 @@
                         </a-button>
                     </a-popconfirm>
 
-                    <BtnCreate @click="openModal" v-if="hasPermission('academic.structures.create')" />
+                    <BtnCreate @click="openModal" v-if="hasPermission('academic.faculties.create')" />
                     
                     <!-- <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
                     </a-button> -->
 
-                    <BtnActivity v-if="hasPermission('system.activitylogs.view')" @click="activityDrawer = true" />
+                    <A_log :activities="activities" />
+
                 </a-space>
             </template>
         </PageHeader>
@@ -106,15 +106,15 @@
                 </template>
 
                 <template v-if="column.key === 'actions'">
-                    <a-space v-if="hasPermission(['academic.structures.edit', 'academic.structures.delete'])">
+                    <a-space v-if="hasPermission(['academic.faculties.edit', 'academic.faculties.delete'])">
                         <template v-if="record.deleted_at">
-                            <a-tooltip :title="t('restore')" v-if="hasPermission('academic.structures.delete')">
+                            <a-tooltip :title="t('restore')" v-if="hasPermission('academic.faculties.delete')">
                                 <a-button type="primary" size="small" @click="restore(record.id)" :loading="restoreLoadingId === record.id">
                                     <template #icon><UndoOutlined /></template>
                                 </a-button>
                             </a-tooltip>
                             <a-popconfirm
-                                v-if="hasPermission('academic.structures.delete')"
+                                v-if="hasPermission('academic.faculties.delete')"
                                 :title="t('delete_permanent_msg')"
                                 @confirm="destroy(record.id)"
                             >
@@ -122,8 +122,8 @@
                             </a-popconfirm>
                         </template>
                         <template v-else>
-                            <BtnEdit @click="editFaculty(record)" v-if="hasPermission('academic.structures.edit')" />
-                            <BtnDelete @click="destroy(record.id)" v-if="hasPermission('academic.structures.delete')" />
+                            <BtnEdit @click="editFaculty(record)" v-if="hasPermission('academic.faculties.edit')" />
+                            <BtnDelete @click="destroy(record.id)" v-if="hasPermission('academic.faculties.delete')" />
                         </template>
                     </a-space>
                 </template>
@@ -159,18 +159,7 @@
                 />
             </a-space>
         </a-modal>
-        <!-- ── DRAWER: Activity Log ── -->
-        <a-drawer
-            :title="t('faculties_activity_log_title')"
-            placement="right" width="min(100vw, 900px)"   v-model:visible="activityDrawer"  >
-            <Deferred data="activities">
-                <template #fallback>
-                    <a-skeleton active :paragraph="{ rows: 4 }" />
-                </template>
-                <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
-            </Deferred>
-        </a-drawer>
-    </AuthenticatedLayout>
+     
 </template>
 
 <script setup>
@@ -182,6 +171,8 @@ import PageHeader from '@/Pages/components/PageHeader.vue'
 import { router } from '@inertiajs/vue3'
 import { message, Modal } from 'ant-design-vue'
     import { useI18n } from 'vue-i18n'
+        import A_log from '@/Pages/components/drawerActivity_log.vue'
+
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
     import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
@@ -233,7 +224,7 @@ import { message, Modal } from 'ant-design-vue'
             title: t('expires_in'),
             key: 'expiry',
         }] : []),
-        ...(hasPermission(['academic.structures.edit', 'academic.structures.delete']) ? [{
+        ...(hasPermission(['academic.faculties.edit', 'academic.faculties.delete']) ? [{
             title: t('actions'),
             key: 'actions',
         }] : []),

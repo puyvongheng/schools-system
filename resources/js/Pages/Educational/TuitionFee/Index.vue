@@ -1,5 +1,4 @@
 <template>
-    <AuthenticatedLayout>
 
         <Programs/>
         <PageHeader 
@@ -19,7 +18,7 @@
                         </a-button>
                     </a-popconfirm>
 
-                    <BtnCreate @click="openCreate" v-if="hasPermission('academic.tuitionfees.create')"/>
+                    <BtnCreate @click="openCreate" v-if="hasPermission('academic.tuitionfees.view')"/>
                     <!-- <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
                     </a-button> -->
@@ -27,6 +26,7 @@
                 </a-space>
             </template>
         </PageHeader>
+
 
         <!-- 🔍 Filter Section -->
             <a-form layout="vertical">
@@ -186,17 +186,17 @@
                 </template>
             </a-table-column>
 
-            <a-table-column title="សកម្មភាព" key="actions" v-if="hasPermission(['view_tuitionfees', 'edit_tuitionfees', 'delete_tuitionfees'])">
+            <a-table-column title="សកម្មភាព" key="actions" v-if="hasPermission(['academic.tuitionfees.view', 'academic.tuitionfees.delete'])">
                 <template #default="{ record }">
                     <a-space>
                         <template v-if="record.deleted_at">
-                            <a-tooltip :title="t('restore')" v-if="hasPermission('delete_tuitionfees')">
+                            <a-tooltip :title="t('restore')" v-if="hasPermission('academic.tuitionfees.delete')">
                                 <a-button type="primary" size="small" @click="restore(record.id)" :loading="restoreLoadingId === record.id">
                                     <template #icon><UndoOutlined /></template>
                                 </a-button>
                             </a-tooltip>
                             <a-popconfirm
-                                v-if="hasPermission('delete_tuitionfees')"
+                                v-if="hasPermission('academic.tuitionfees.delete')"
                                 :title="t('delete_permanent_msg')"
                                 @confirm="deleteFee(record.id)"
                             >
@@ -204,11 +204,11 @@
                             </a-popconfirm>
                         </template>
                         <template v-else>
-                            <Link :href="route('educational.structure.tuition-fees.show', record.id)" v-if="hasPermission('view_tuitionfees')">
+                            <Link :href="route('educational.structure.tuition-fees.show', record.id)" v-if="hasPermission('academic.tuitionfees.view')">
                                 <BtnView/>
                             </Link>
-                            <BtnEdit @click="editFee(record)" v-if="hasPermission('edit_tuitionfees')"/>
-                            <a-popconfirm v-if="hasPermission('delete_tuitionfees')" title="តើអ្នកពិតជាចង់លុបទិន្នន័យនេះមែនទេ?" ok-text="បាទ/ចាស" cancel-text="ទេ" @confirm="deleteFee(record.id)">
+                            <BtnEdit @click="editFee(record)" v-if="hasPermission('academic.tuitionfees.edit')"/>
+                            <a-popconfirm v-if="hasPermission('academic.tuitionfees.delete')" title="តើអ្នកពិតជាចង់លុបទិន្នន័យនេះមែនទេ?" ok-text="បាទ/ចាស" cancel-text="ទេ" @confirm="deleteFee(record.id)">
                                 <BtnDelete/>
                             </a-popconfirm>
                         </template>
@@ -345,7 +345,6 @@
                 />
             </a-space>
         </a-modal>
-    </AuthenticatedLayout>
 
 </template>
 
@@ -376,6 +375,8 @@ import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
 import PdfExporter from '@/Pages/components/PdfExporter.vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
+    import A_log from '@/Pages/components/drawerActivity_log.vue'
+
 import axios from 'axios';
 
 const { hasPermission } = usePermission();
@@ -617,14 +618,12 @@ const submitForm = () => {
         form.put(route('educational.structure.tuition-fees.update', editId.value), {
             onSuccess: () => {
                 showModal.value = false;
-                message.success('បានធ្វើបច្ចុប្បន្នភាពជោគជ័យ ✅');
             },
         });
     } else {
         form.post(route('educational.structure.tuition-fees.store'), {
             onSuccess: () => {
                 showModal.value = false;
-                message.success('បានរក្សាទុកទិន្នន័យជោគជ័យ ✅');
             },
         });
     }
@@ -632,9 +631,9 @@ const submitForm = () => {
 
 const deleteFee = (id) => {
     router.delete(route('educational.structure.tuition-fees.destroy', id), {
-        onSuccess: () => message.success('បានលុបទិន្នន័យជោគជ័យ ✅'),
     });
 };
+
 
 const restore = (id) => {
     restoreLoadingId.value = id

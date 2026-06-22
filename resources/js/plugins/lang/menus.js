@@ -1,17 +1,17 @@
 export default {
 
 
-     // 🏷️ Brand & School Management
+  // 🏷️ Brand & School Management
   brands: { en: 'Brands', km: 'ម៉ាក' },
   brand_management: { en: 'Brand Management', km: 'គ្រប់គ្រងម៉ាក' },
   schools: { en: 'Schools', km: 'សាខាសាលា' },
   school: { en: 'School', km: 'សាលា' },
   school_branch: { en: 'School Branch', km: 'សាខារបស់សាលា' },
-    manage_school: { en: 'Manage School', km: 'គ្រប់គ្រងសាលា' },
-  
+  manage_school: { en: 'Manage School', km: 'គ្រប់គ្រងសាលា' },
 
 
-     // 🛒 Shop
+
+  // 🛒 Shop
   // 🛒 Shop
   shop: { en: 'Shop', km: 'ហាង' },
   products_page: { en: 'Products', km: 'ផលិតផល' },
@@ -27,8 +27,8 @@ export default {
 
 
 
-  
-    // 🔐 Permissions & Roles
+
+  // 🔐 Permissions & Roles
   management_permissions: { en: 'Management & Permissions', km: 'គ្រប់គ្រង និង សិទ្ធិ' },
   permissions: { en: 'Permissions', km: 'សិទ្ធិ' },
   roles: { en: 'Roles', km: 'តួនាទី' },
@@ -38,15 +38,15 @@ export default {
   sessionspage: { en: 'Sessions', km: 'សម័យ' },
   my_sessionspage: { en: 'My Sessions', km: 'សម័យរបស់ខ្ញុំ' },
   // 🎨 Theme / UI
-    custom_theme: { en: 'Custom Theme', km: 'រចនាបថផ្ទាល់ខ្លួន' },
-  
-    
-base_layout: { en: 'Base Layout', km: 'ប្លង់មូលដ្ឋាន' },
+  custom_theme: { en: 'Custom Theme', km: 'រចនាបថផ្ទាល់ខ្លួន' },
 
-students: { en: 'Students', km: 'សិស្ស' },
-applicants: { en: 'Applicants', km: 'បេក្ខជន' },
-scholarships: { en: 'Scholarships', km: 'អាហារូបករណ៍' },
-studentpayments: { en: 'Student Payments', km: 'ការបង់ប្រាក់សិស្ស' },
+
+  base_layout: { en: 'Base Layout', km: 'ប្លង់មូលដ្ឋាន' },
+
+  students: { en: 'Students', km: 'សិស្ស' },
+  applicants: { en: 'Applicants', km: 'បេក្ខជន' },
+  scholarships: { en: 'Scholarships', km: 'អាហារូបករណ៍' },
+  studentpayments: { en: 'Student Payments', km: 'ការបង់ប្រាក់សិស្ស' },
 
   teachers: { en: 'Teachers', km: 'គ្រូ' },
   teacher_list: { en: 'Teacher List', km: 'បញ្ជីគ្រូ' },
@@ -64,7 +64,7 @@ studentpayments: { en: 'Student Payments', km: 'ការបង់ប្រា�
   departments: { en: 'Departments', km: 'នាយកដ្ឋាន' },
   majors: { en: 'Majors', km: 'ជំនាញ' },
   courses: { en: 'Courses', km: 'មុខវិជ្ជា' },
-    // 🆕 NEW — Score Module
+  // 🆕 NEW — Score Module
   score: { en: 'Score', km: 'ពិន្ទុ' },
   score_dashboard: { en: 'Score Dashboard', km: 'ទំព័រដើមពិន្ទុ' },
   score_types: { en: 'Score Types', km: 'ប្រភេទពិន្ទុ' },
@@ -118,7 +118,7 @@ studentpayments: { en: 'Student Payments', km: 'ការបង់ប្រា�
   expenses: { en: 'Expense Management', km: 'គ្រប់គ្រងការចំណាយ' },
   evaluation: { en: 'Teacher Evaluation', km: 'ការវាយតម្លៃគ្រូ' },
   evaluation_list: { en: 'Evaluation List', km: 'បញ្ជីការវាយតម្លៃ' },
-  criteria_management: { en: 'Criteria Management', km: 'គ្រប់គ្រងលក្ខខណ្ឌ' },
+  criteria_management: { en: 'Criteria', km: 'លក្ខណៈវិនិច្ឆ័យ' },
   form_builder: { en: 'Form Builder', km: 'បង្កើតទម្រង់' },
   public_form: { en: 'Public Evaluation Form', km: 'ទម្រង់វាយតម្លៃសាធារណៈ' },
   my_students: { en: 'My Students', km: 'សិស្សរបស់ខ្ញុំ' },

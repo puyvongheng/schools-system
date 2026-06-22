@@ -16,6 +16,8 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
 import AvatarTable from '@/Pages/components/AvatarTable.vue'
+    import A_log from '@/Pages/components/drawerActivity_log.vue'
+
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
 import PrintReportLayout from '../Evaluation/Reports/components/PrintReportLayout.vue'
@@ -323,7 +325,6 @@ const handlePrint = () => {
 </script>
 
 <template>
-    <AuthenticatedLayout :header-title="t('student_grading')">
         <div class="no-print">
             <PageHeader :title="t('student_grading')">
                 <template #subTitle>
@@ -640,7 +641,6 @@ const handlePrint = () => {
         </table>
       </div>
     </PrintReportLayout>
-  </AuthenticatedLayout>
 </template>
 
 <style scoped>

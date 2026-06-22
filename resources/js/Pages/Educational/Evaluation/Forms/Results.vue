@@ -9,30 +9,85 @@
      {{ form.description }}
     </template>
     <template #extra>
+      <a-space wrap>
+        <Btn block gradient="primary" :icon-name="CopyOutlined" @click="copyUrl" :text="t('copy_link')" />
 
+        <a-tooltip :title="isParticipationLow ? t('export_participation_warning') : ''">
+          <a-dropdown :disabled="isParticipationLow">
+            <template #overlay>
+              <a-menu>
+                <a-menu-item key="xlsx" @click="handleExport('xlsx')">
+                  <FileExcelOutlined /> {{ t('download_excel') }}
+                </a-menu-item>
+                <a-menu-item key="csv" @click="handleExport('csv')">
+                  <FileTextOutlined /> {{ t('download_csv') }}
+                </a-menu-item>
+              </a-menu>
+            </template>
+            <Btn :disabled="isParticipationLow" :icon-name="DownloadOutlined" :text="t('export_results')" />
+          </a-dropdown>
+        </a-tooltip>
 
-      <Btn block gradient="primary" :icon-name="CopyOutlined" @click="copyUrl" :text="t('copy_link')" />
-
-
-      
-          <a-tooltip :title="isParticipationLow ? t('export_participation_warning') : ''">
-           
-            <a-dropdown :disabled="isParticipationLow">
-              <template #overlay>
-                <a-menu>
-                  <a-menu-item key="xlsx" @click="handleExport('xlsx')">
-                    <FileExcelOutlined /> {{ t('download_excel') }}
-                  </a-menu-item>
-                  <a-menu-item key="csv" @click="handleExport('csv')">
-                    <FileTextOutlined /> {{ t('download_csv') }}
-                  </a-menu-item>
-                </a-menu>
-              </template>
-              <Btn :disabled="isParticipationLow" :icon-name="DownloadOutlined" :text="t('export_results')" />
-            </a-dropdown>
-          </a-tooltip>
+        <!-- ═══ DEV: Fake Data Buttons ═══ -->
+        <a-dropdown       :disabled="fakeLoading">
+          <template #overlay>
+            <a-menu>
+              <a-menu-item key="generate" @click="showFakeConfirm = true">
+                <ThunderboltOutlined class="text-amber-500" />
+                <span class="ml-1 text-amber-600 font-semibold">បំពេញទិន្នន័យក្លែងក្លាយ (Fill Fake Data)</span>
+              </a-menu-item>
+              <a-menu-item key="clear" @click="showClearConfirm = true">
+                <DeleteOutlined class="text-red-500" />
+                <span class="ml-1 text-red-500 font-semibold">លុបការវាយតម្លៃទាំងអស់ (Clear All)</span>
+              </a-menu-item>
+            </a-menu>
+          </template>
+          <a-button danger ghost size="small" class="!rounded-xl">
+            <ThunderboltOutlined /> DEV Tools
+          </a-button>
+        </a-dropdown>
+      </a-space>
     </template>
   </PageHeader>
+
+  <!-- Fake Generate Confirm Modal -->
+  <a-modal
+    v-model:open="showFakeConfirm"
+    title="⚡ បំពេញទិន្នន័យក្លែងក្លាយ (Fake Data)"
+    ok-text="បំពេញ (Generate)"
+    cancel-text="មិនធ្វើ"
+    ok-type="primary"
+    :confirm-loading="fakeLoading"
+    @ok="handleFakeGenerate"
+    @cancel="showFakeConfirm = false"
+  >
+    <a-alert type="warning" show-icon class="mb-4">
+      <template #message>ប្រើសម្រាប់ Testing តែប៉ុណ្ណោះ!</template>
+      <template #description>ប្រព័ន្ធនឹងបំពេញការវាយតម្លៃក្លែងក្លាយដោយស្វ័យប្រវត្ត ចំនួន <strong>{{ form.response_limit || 10 }} ការ</strong> ក្នុងមួយគ្រូ (ដល់ student_limit)។ ពិន្ទុត្រូវបានជ្រើសរើសដោយចៃដន្យ។</template>
+    </a-alert>
+    <a-descriptions :column="1" size="small">
+      <a-descriptions-item label="Form">{{ form.title }}</a-descriptions-item>
+      <a-descriptions-item label="គ្រូ (Teachers)">{{ form.teachers?.length || 0 }}</a-descriptions-item>
+      <a-descriptions-item label="ដែនកំណត់ (Limit)">{{ form.response_limit || 'មិនកំណត់' }}</a-descriptions-item>
+    </a-descriptions>
+  </a-modal>
+
+  <!-- Clear Confirm Modal -->
+  <a-modal
+    v-model:open="showClearConfirm"
+    title="🗑 លុបការវាយតម្លៃទាំងអស់"
+    ok-text="លុបទាំងអស់"
+    cancel-text="មិនធ្វើ"
+    ok-type="danger"
+    :confirm-loading="clearLoading"
+    @ok="handleFakeClear"
+    @cancel="showClearConfirm = false"
+  >
+    <a-alert type="error" show-icon class="mb-4">
+      <template #message>ប្រតិបត្តិការនេះមិនអាចដកការធ្វើ (Irreversible)!</template>
+      <template #description>ការវាយតម្លៃ <strong>ទាំងអស់</strong> ក្នុង Form "{{ form.title }}" នឹងត្រូវបានលុបចោលទាំងស្រុង។</template>
+    </a-alert>
+  </a-modal>
 
     <a-row :gutter="[24, 24]">
       <!-- Left Column: Form Details & Link -->
@@ -40,6 +95,9 @@
         <div class="space-y-6 sticky top-6">
           <!-- Form Info Card -->
           
+
+
+
 
 
 
@@ -276,7 +334,7 @@
 
                         <div class="mt-2 flex items-center gap-2">
                  
-                                   <a-progress 
+                          <a-progress 
                             :percent="(parseFloat(record.scores_avg_score || 0) / (form.settings?.max_score || 5)) * 100" 
                             :steps="form.settings?.max_score || 5" 
                             size="small" 
@@ -538,7 +596,9 @@ import {
   UserOutlined,
   FileDoneOutlined,
   TeamOutlined,
-  BarChartOutlined
+  BarChartOutlined,
+  ThunderboltOutlined,
+  DeleteOutlined
 } from '@ant-design/icons-vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import Btn from '@/Pages/components/buttons/Btn.vue';
@@ -558,6 +618,43 @@ const filterForm = ref({
   sort_order: props.filters?.sort_order || 'desc',
   id: props.filters?.id || null
 });
+
+// ─── Fake Data state ──────────────────────────────────────────────────
+const showFakeConfirm  = ref(false);
+const showClearConfirm = ref(false);
+const fakeLoading      = ref(false);
+const clearLoading     = ref(false);
+
+
+
+const handleFakeGenerate = () => {
+  fakeLoading.value = true;
+  router.post(
+    route('evaluation.forms.fake-generate', props.form.id),
+    {},
+    {
+      preserveScroll: true,
+      onSuccess: () => { showFakeConfirm.value = false;},
+      onError:   (e) => { message.error(t('error') + ' ' + (e.message || '')); },
+      onFinish:  () => { fakeLoading.value = false; }
+    }
+  );
+};
+
+
+
+const handleFakeClear = () => {
+  clearLoading.value = true;
+  router.delete(
+    route('evaluation.forms.fake-clear', props.form.id),
+    {
+      preserveScroll: true,
+      onSuccess: () => { showClearConfirm.value = false; },
+      onError:   (e) => { message.error('មានការខុស់! ' + (e.message || '')); },
+      onFinish:  () => { clearLoading.value = false; }
+    }
+  );
+};
 
 const columns = computed(() => [
   { title: t('teachers'), key: 'teacher' },
@@ -713,7 +810,6 @@ const chartSeries = computed(() => {
       byTeacher[key][label].push(parseFloat(s.score || 0));
     });
   });
-
   return Object.entries(byTeacher).map(([name, criteriaMap]) => ({
     name,
     data: criteriaLabels.value.map(label => {
@@ -723,6 +819,7 @@ const chartSeries = computed(() => {
     })
   }));
 });
+
 
 const chartOptions = computed(() => {
   const dark = isDarkMode.value;
@@ -778,6 +875,7 @@ const chartOptions = computed(() => {
   };
 });
 // ─────────────────────────────────────────────────────────────────────────────
+
 
 // Real-time updates
 onMounted(() => {

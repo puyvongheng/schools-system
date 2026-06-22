@@ -8,20 +8,6 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
 import StudentWelcomeCard from './components/StudentWelcomeCard.vue'
 import { theme } from 'ant-design-vue'
-import {
-    BookOutlined,
-    FileTextOutlined,
-    RightOutlined,
-    ExclamationCircleOutlined,
-    UserOutlined,
-    ClockCircleOutlined,
-    EnvironmentOutlined,
-    CheckCircleOutlined,
-    CalendarOutlined,
-    FilterOutlined,
-    ArrowRightOutlined
-} from '@ant-design/icons-vue'
-import VueApexCharts from 'vue3-apexcharts'
 import dayjs from 'dayjs'
 import Btn from '@/Pages/components/buttons/Btn.vue'
 
@@ -172,12 +158,12 @@ const translateDay = (dayEn) => {
 </script>
 
 <template>
-    <AuthenticatedLayout :header-title="$t('student_portal')">
 
-            <PageHeader :title="$t('dashboard')" :sub-title="$t('student_dashboard_desc')">
+            <PageHeader :title="$t('dashboard')" >
                 <template #extra>
                   <a-select 
-                                v-model:value="selectedYearId" 
+                    style="width: 180px;"
+                                 v-model:value="selectedYearId" 
                                 placeholder="Academic Year"
                                 @change="handleYearChange"
                             >
@@ -188,18 +174,20 @@ const translateDay = (dayEn) => {
                        
 
                             <a-select 
+                            style="width: 140px;"
                                 v-model:value="selectedSemesterId" 
                                 placeholder="Semester"
                                 :disabled="!selectedYearId"
                                 @change="handleSemesterChange"
                             >
                                 <a-select-option v-for="s in availableSemesters" :key="s.id" :value="s.id">
-                                    {{ s.name }} (Year {{ s.year_level }})
+                                    {{ s.name }} 
                                 </a-select-option>
                             </a-select>
                   
                 </template>
             </PageHeader>
+
 
             <Deferred data="data">
                 <template #fallback>
@@ -209,333 +197,139 @@ const translateDay = (dayEn) => {
                 </template>
                 <div>
 
-                    <!-- <pre>{{ $props.data }}</pre> -->
+                 
+            <div v-for="(enr, index) in $props.data.enrollmentsData" :key="enr.enrollment.id" class="mb-12 border-b pb-8 last:border-0 last:mb-0 last:pb-0">
+                <div class="mb-6">
+                    <a-typography-title :level="4" class="!m-0">
+                        <span class="text-blue-600 dark:text-blue-400">
+                            {{ enr.enrollment.curriculum?.majorDegreeLevel?.major?.name || 'Unknown Major' }}
+                        </span>
+                        <span class="text-gray-500 text-sm ml-2 font-normal">
+                            (Year {{ enr.enrollment.curriculum?.year_level }} - {{ enr.enrollment.curriculum?.studyShift?.name }})
+                        </span>
+                    </a-typography-title>
+                </div>
 
-          
-                  
-                    
-            <!-- Payment Alert -->
-   <!-- <transition name="fade-slide" >
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                    <!-- Left Column -->
+                    <div class="lg:col-span-8 space-y-8">
+                        <StudentWelcomeCard 
+                            :student="student" 
+                            :latestEnrollment="enr.enrollment"
+                            :ranking="enr.ranking"
+                            :options="options"
+                        />
+                    </div>
 
-
-
-
-  <a-alert
-    v-if="latestEnrollment && !latestEnrollment.payments?.length"
-         type="warning"
-                   show-icon
-                   class="!rounded-2xl"
-
-  
-  >
-
-    <template #message>
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-            <div class="flex items-center gap-2 mb-1">
-                {{ $t('payment_incomplete') || 'Action Required: Payment' }}
-
-              <a-tag color="warning">
-                PENDING
-              </a-tag>
-
-          </div>
-     
-        <Btn
-          routeName="student.myRegister"
-          :text="$t('pay_now') || 'Complete Payment'"
-          gradient="warning"
-        />
-      </div>
-    </template>
-                       <template #description>
-                           {{
-                $t('payment_alert_desc') ||
-                'Your enrollment is pending final payment verification.'
-              }}
-                                           </template>
-
-
-  </a-alert>
-</transition> -->
-
-
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                <!-- Left Column -->
-                <div class="lg:col-span-8 space-y-8">
-                    <StudentWelcomeCard 
-                        :student="student" 
-                        :latestEnrollment="latestEnrollment"
-                        :ranking="ranking"
-                        :options="options"
-                    />
-
-                    <!-- Timetable Section
-                    <div class="bg-white dark:bg-antdark rounded-[2.8rem] shadow-2xl border-0 dark:border dark:border-slate-800 overflow-hidden transition-all duration-500 hover:shadow-primary/5">
-                        <div class="p-8 md:p-10 border-b dark:border-slate-800 flex flex-wrap items-center justify-between gap-6 bg-slate-50/30 dark:bg-white/2">
-                            <div class="flex items-center gap-4">
-                                <div class="w-12 h-12 rounded-2xl flex items-center justify-center bg-primary/10 text-primary shadow-inner"
-                                    :style="{ backgroundColor: token.colorPrimary + '15', color: token.colorPrimary }">
-                                    <ClockCircleOutlined v-if="viewType === 'list'" class="text-xl" />
-                                    <CalendarOutlined v-else class="text-xl" />
-                                </div>
-                                <div>
-                                    <h3 class="!text-xl font-black !text-slate-900 dark:!text-white !m-0 tracking-tight">
-                                        {{ viewType === 'list' ? $t('timetable') : 'Academic Calendar' }}
-                                    </h3>
-                                    <p class="m-0 text-slate-400 text-xs font-medium">{{ viewType === 'list' ? 'Your upcoming classes and schedule' : 'Full academic monthly overview' }}</p>
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-4">
-                                <a-radio-group v-model:value="viewType" button-style="solid" size="middle" class="premium-segmented-control">
-                                    <a-radio-button value="list">{{ $t('list') || 'List' }}</a-radio-button>
-                                    <a-radio-button value="calendar">Calendar</a-radio-button>
-                                </a-radio-group>
-                                
-                                <Btn 
-                                    routeName="student.myTimetable"
-                                    gradient="primary"
-                                    class="!px-6 !py-2.5 !rounded-2xl !text-[11px] shadow-xl shadow-primary/20 hover:scale-105 transition-transform"
-                                    :text="$t('my_timetable')"
-                                />
-                            </div>
-                        </div>
-
-                        <div class="p-8 md:p-10">
-                            <div v-if="viewType === 'calendar'" class="calendar-premium-wrapper">
-                                <a-calendar v-model:value="calendarValue" class="custom-premium-calendar">
-                                    <template #dateCellRender="{ current }">
-                                        <div class="h-full w-full cursor-pointer group" @click="showDayDetail(current)">
-                                             <div v-for="item in getListData(current)" :key="item.content" 
-                                                class="text-[9px] font-bold truncate bg-primary/10 text-primary px-2 py-1 rounded-lg mb-1 border border-primary/20 transition-all hover:bg-primary hover:text-white"
-                                                :style="{ backgroundColor: token.colorPrimary + '10', color: token.colorPrimary, borderColor: token.colorPrimary + '20' }"
-                                                @click.stop="showClassDetail(item.originalItem)">
-                                                {{ item.content }}
-                                            </div>
-                                        </div>
+                    <!-- Right Column -->
+                    <div class="lg:col-span-4 space-y-8">
+                        <!-- Academic Results -->
+                        <div class="dark:bg-antdark border-0 dark:border dark:border-slate-800">
+                            
+                            <div class="mb-4">
+                                <a-typography-title :level="5" class="!m-0 mb-3">មុខវិជ្ជា រៀន</a-typography-title>
+                                <a-alert 
+                                    v-if="enr.hide_scores" 
+                                    type="info" 
+                                    show-icon 
+                                    class="!rounded-lg !text-[11px]"
+                                >
+                                    <template #message>
+                                        ចំណាំ៖ លោកអ្នកអាចមើលពិន្ទុបាន លុះត្រាតែពិន្ទុចេញគ្រប់មុខវិជ្ជា និងបានវាយតម្លៃគ្រូរួចរាល់។
                                     </template>
-                                </a-calendar>
+                                </a-alert>
                             </div>
-
-                            <div v-else class="space-y-6">
-                                <div class="flex items-center justify-between mb-2">
-                                    <span class="text-xs font-black text-slate-400 uppercase tracking-widest">{{ showAllTimetable ? 'Full Schedule' : 'Today & Tomorrow' }}</span>
-                                    <a-button type="link" size="small" @click="showAllTimetable = !showAllTimetable" class="!text-[10px] !font-bold !uppercase !tracking-wider">
-                                        {{ showAllTimetable ? $t('show_less') : $t('show_all') }}
-                                    </a-button>
-                                </div>
-                                
-                                <div v-if="sortedTimetables.length === 0" class="py-24 text-center">
-                                    <a-empty :description="$t('no_schedule_found')" />
-                                </div>
-                                
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div v-for="(item, idx) in sortedTimetables" :key="idx" 
-                                        @click="showClassDetail(item)"
-                                        class="group flex flex-col p-6 rounded-[2rem] cursor-pointer transition-all duration-500 border-2 hover:translate-y-[-4px]"
-                                        :class="[item.time_slot.session_day === todayStr 
-                                            ? 'bg-primary/5 border-primary/20 shadow-2xl shadow-primary/10' 
-                                            : 'bg-slate-50 dark:bg-white/2 border-slate-100 dark:border-white/5 hover:border-slate-200'
-                                        ]">
-                                        <div class="flex items-start justify-between mb-4">
-                                            <div class="flex flex-col">
-                                                <a-tag :color="item.time_slot.session_day === todayStr ? 'processing' : 'default'" class="m-0 rounded-lg !px-3 !py-0.5 !border-none font-black text-[9px] w-fit mb-2">
-                                                    {{ translateDay(item.time_slot.session_day) }}
+                            
+                            <div v-if="!enr.all_subjects || enr.all_subjects.length === 0" class="py-16 text-center opacity-30">
+                                <a-empty />
+                            </div>
+                            
+                            <div class="space-y-3">
+                                <div v-for="sub in enr.all_subjects" :key="sub.id" 
+                                    class="flex items-center gap-4 p-4 border-0 transition-all cursor-default">
+                                    <div class="w-14 h-14 shrink-0 relative flex items-center justify-center">
+                                        <a-progress 
+                                            type="circle" 
+                                            :percent="sub.score !== null ? sub.score : (sub.has_score ? 100 : 0)" 
+                                            :size="50"
+                                            :stroke-color="sub.score !== null ? (sub.color === 'success' ? '#10b981' : (sub.color === 'error' ? '#ef4444' : '#3b82f6')) : (sub.has_score ? '#10b981' : '#cbd5e1')"
+                                            :format="() => sub.score !== null ? `${sub.score}%` : (sub.has_score ? 'មានពិន្ទុ' : 'Pending')"
+                                        />
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <a-typography-text strong class="!text-[11px] !text-slate-800 dark:!text-slate-200 !line-clamp-1 !leading-tight">{{ sub.name }}</a-typography-text>
+                                        <div class="flex items-center gap-2 mt-1.5">
+                                            <a-tag v-if="sub.grade" class="m-0 !px-2 !py-0 !rounded-md !text-[9px] !border-none font-black"
+                                                :color="sub.color === 'success' ? 'success' : (sub.color === 'error' ? 'error' : 'default')">
+                                                {{ sub.grade }}
+                                            </a-tag>
+                                            <template v-if="sub.score !== null">
+                                                <a-typography-text type="secondary" class="!text-[9px] !font-medium">{{ sub.score }}%</a-typography-text>
+                                            </template>
+                                            <template v-else>
+                                                <a-tag :color="sub.has_score ? 'success' : 'default'" class="m-0 !px-2 !py-0 !rounded-md !text-[9px] !border-none font-medium">
+                                                    {{ sub.has_score ? 'មានពិន្ទុ' : 'Pending' }}
                                                 </a-tag>
-                                                <span class="text-sm font-black text-slate-900 dark:text-white group-hover:text-primary transition-colors leading-snug">{{ item.subject?.name }}</span>
-                                            </div>
-                                            <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 flex items-center justify-center shadow-sm group-hover:shadow-md transition-all">
-                                                <BookOutlined class="text-slate-400 group-hover:text-primary" />
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="mt-auto space-y-3 pt-4 border-t border-slate-200/50 dark:border-white/5">
-                                            <div class="flex items-center justify-between">
-                                                <div class="flex items-center gap-2">
-                                                    <ClockCircleOutlined class="text-slate-400 text-xs" />
-                                                    <span class="text-[11px] font-bold text-slate-500">{{ item.time_slot.session_time_start }} - {{ item.time_slot.session_time_end }}</span>
-                                                </div>
-                                                <div class="flex items-center gap-2">
-                                                    <EnvironmentOutlined class="text-slate-400 text-xs" />
-                                                    <span class="text-[11px] font-bold text-slate-500">{{ item.room?.name }}</span>
-                                                </div>
-                                            </div>
-                                            <div class="flex items-center gap-2">
-                                                <a-avatar size="small" class="bg-primary/10 !text-primary !text-[10px] font-bold">
-                                                    {{ (item.teacher?.full_name || 'T').charAt(0) }}
-                                                </a-avatar>
-                                                <span class="text-[10px] font-medium text-slate-400 truncate">{{ item.teacher?.full_name }}</span>
-                                            </div>
+                                            </template>
                                         </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    </div>
-                     -->
 
-                </div>
+                            <template v-if="enr.show_evaluation_button">
+                                <div v-if="enr.disable_evaluation_button" class="mt-4">
+                                    <a-alert 
+                                        type="warning" 
+                                        show-icon 
+                                        class="!rounded-lg !text-[11px] mb-3"
+                                    >
+                                        <template #message>
+                                            សូមរងចាំពិន្ទុគ្រូគ្រប់មុខទើបអាចវាយតម្លៃបាន បើសិនជាគ្រូណាដែលឲ្យពិន្ទុយឺតអ្នកអាចដាក់ពិន្ទុឲ្យគាត់ទាបបាន។
+                                        </template>
+                                    </a-alert>
+                                    <Btn block disabled>
+                                        ទៅកាន់ទំព័រវាយតម្លៃ
+                                    </Btn>
+                                </div>
+                                <Link v-else :href="`/evaluation/f/${enr.evaluation_slug}`">
+                                    <Btn block >
+                                        ទៅកាន់ទំព័រវាយតម្លៃ
+                                    </Btn>
+                                </Link>
+                            </template>
+                            <template v-else-if="enr.no_evaluation_form">
+                                <div class="mt-4">
+                                    <a-alert 
+                                        type="info" 
+                                        show-icon 
+                                        class="!rounded-lg !text-[11px] mb-3"
+                                    >
+                                        <template #message>
+                                            សូមរងចាំទម្រង់វាយតម្លៃគ្រូបង្រៀនពីសាលាជាមុនសិន ទើបលោកអ្នកអាចមើលពិន្ទុបាន។
+                                        </template>
+                                    </a-alert>
+                                </div>
+                            </template>
 
-                <!-- Right Column -->
-                <div class="lg:col-span-4 space-y-8">
-                    <!-- Academic Results -->
-                    <div class="dark:bg-antdark border-0 dark:border dark:border-slate-800">
-                        
-                    
-                        
-                        <div v-if="subjects.length === 0" class="py-16 text-center opacity-30">
-                            <a-empty />
                         </div>
-                        
-                        <div class="space-y-3">
-                            <div v-for="sub in subjects" :key="sub.id" 
-                                class="flex items-center gap-4 p-4   border-0 hover:bg-slate-100 transition-all cursor-default">
-                                <div class="w-14 h-14 shrink-0 relative flex items-center justify-center">
-                                    <VueApexCharts 
-                                        type="radialBar" 
-                                        height="90" 
-                                        :options="{
-                                            chart: { sparkline: { enabled: true } },
-                                            colors: [sub.color === 'success' ? '#10b981' : (sub.color === 'error' ? '#ef4444' : '#3b82f6')],
-                                            plotOptions: {
-                                                radialBar: {
-                                                    hollow: { size: '45%' },
-                                                    dataLabels: {
-                                                        name: { show: false },
-                                                        value: { 
-                                                            offsetY: 4, 
-                                                            fontSize: '10px', 
-                                                            fontWeight: '900', 
-                                                            color: isDarkMode ? '#fff' : '#1e293b',
-                                                            formatter: (val) => val === 0 && !sub.score ? '-' : val 
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }" :series="[sub.score || 0]" 
-                                    />
-                                    
-                                </div>
-                                <div class="flex-1 min-w-0">
-                                    <a-typography-text strong class="!text-[11px] !text-slate-800 dark:!text-slate-200 !line-clamp-1 !leading-tight">{{ sub.name }}</a-typography-text>
-                                    <div class="flex items-center gap-2 mt-1.5">
-                                        <a-tag v-if="sub.grade" class="m-0 !px-2 !py-0 !rounded-md !text-[9px] !border-none font-black"
-                                            :color="sub.color === 'success' ? 'success' : (sub.color === 'error' ? 'error' : 'default')">
-                                            {{ sub.grade }}
-                                        </a-tag>
-                                        <a-typography-text type="secondary" class="!text-[9px] !font-medium">{{ sub.score ? sub.score + '%' : 'Pending' }}</a-typography-text>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+
                     </div>
 
-                    <!-- Announcements -->
-                    <!-- <div class="bg-white dark:bg-antdark rounded-[2.8rem] p-8 shadow-2xl border-0 dark:border dark:border-slate-800">
-                        <div class="flex items-center gap-3 mb-8">
-                            <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center">
-                                <FileTextOutlined />
-                            </div>
-                            <a-typography-text strong class="!m-0 !text-sm !uppercase !tracking-widest !text-slate-900 dark:!text-white">{{ $t('latest_announcements') }}</a-typography-text>
-                        </div>
-                        
-                        <div v-if="announcements.length === 0" class="py-16 text-center opacity-30">
-                            <a-empty />
-                        </div>
-
-                        <div class="space-y-4">
-                            <div v-for="ann in announcements" :key="ann.id" 
-                                class="p-6 rounded-[1.8rem] bg-slate-50 dark:bg-white/2 border-2 border-transparent group cursor-pointer hover:border-primary/20 hover:bg-white transition-all shadow-sm hover:shadow-xl"
-                                @click="showDetail(ann)">
-                                <div class="flex items-center justify-between mb-3">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-2 h-2 rounded-full" :class="ann.type === 'global' ? 'bg-primary shadow-lg shadow-primary/50' : 'bg-amber-500'"></div>
-                                        <a-typography-text type="secondary" class="!text-[10px] !font-black !uppercase !tracking-widest">{{ formatDate(ann.publish_date).text }}</a-typography-text>
-                                    </div>
-                                    <div class="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
-                                        <ArrowRightOutlined class="text-xs text-primary" />
-                                    </div>
-                                </div>
-                                <a-typography-text strong class="!text-xs !text-slate-800 dark:!text-slate-200 !m-0 !leading-relaxed !line-clamp-2">{{ ann.title }}</a-typography-text>
-                            </div>
-                        </div>
-                    </div> -->
                 </div>
-
             </div>
+
+            <div v-if="!$props.data.enrollmentsData || $props.data.enrollmentsData.length === 0" class="py-12 text-center">
+                <a-empty description="No enrollments found for this semester." />
+            </div>
+
             </div>
 
 
             <br>
 
            <br>
-            <Link :href="`/evaluation/f/${$props.data.evaluation_slug}`">
-                <Btn block >
-                    ទៅកាន់ទំព័រវាយតម្លៃ
-                </Btn>
-            </Link>
-
+         
             </Deferred>
 
-            <!-- Announcement Modal -->
-            <!-- <a-modal v-model:open="detailVisible" :footer="null" centered width="600px" class="premium-modal">
-                <div v-if="selectedAnnouncement" class="py-6 space-y-8">
-                    <img v-if="selectedAnnouncement.image" :src="`/storage/${selectedAnnouncement.image}`" class="w-full h-64 object-cover rounded-[2rem] shadow-xl" />
-                    <div class="space-y-6">
-                        <div class="flex items-center justify-between">
-                            <a-tag class="!px-3 !py-1 !rounded-full !bg-primary/10 !text-primary !text-[10px] !border-none"
-                                :style="{ backgroundColor: token.colorPrimary + '15', color: token.colorPrimary }">
-                                {{ formatDate(selectedAnnouncement.publish_date).text }}
-                            </a-tag>
-                        </div>
-                        <a-typography-title :level="2" class="!text-2xl !text-slate-900 dark:!text-white !leading-tight !m-0">{{ selectedAnnouncement.title }}</a-typography-title>
-                        <div class="h-px bg-slate-100 dark:bg-slate-800"></div>
-                        <a-typography-paragraph type="secondary" class="!text-sm !leading-loose !whitespace-pre-wrap">{{ selectedAnnouncement.content }}</a-typography-paragraph>
-                    </div>
-                </div>
-            </a-modal>
-  -->
-            <!-- Class Detail Modal -->
-            <!-- <a-modal v-model:open="classDetailVisible" :title="$t('class_detail') || 'ព័ត៌មានលម្អិតនៃកម្មវិធីសិក្សា'" :footer="null" centered width="500px" class="premium-modal">
-                <div v-if="selectedClass" class="py-6 space-y-8">
-                    <div class="flex flex-col items-center gap-4 text-center">
-                        <div class="w-20 h-20 rounded-[2rem] bg-primary text-white flex items-center justify-center text-3xl shadow-xl shadow-primary/30"
-                            :style="{ background: token.colorPrimary }">
-                            <BookOutlined />
-                        </div>
-                        <a-typography-title :level="3" class="!text-xl !text-slate-900 dark:!text-white !m-0">{{ selectedClass.subject?.name }}</a-typography-title>
-                    </div>
-                    <div class="space-y-3">
-                        <div v-for="item in [
-                            { icon: UserOutlined, label: $t('teacher'), value: selectedClass.teacher?.user_information?.full_name || selectedClass.teacher?.full_name, highlight: true },
-                            { icon: EnvironmentOutlined, label: $t('room'), value: selectedClass.room?.name, tag: 'blue' },
-                            { icon: CalendarOutlined, label: $t('day'), value: translateDay(selectedClass.time_slot?.session_day) },
-                            { icon: ClockCircleOutlined, label: $t('time'), value: `${selectedClass.time_slot?.session_time_start} - ${selectedClass.time_slot?.session_time_end}` }
-                        ]" :key="item.label" 
-                            class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border dark:border-slate-800">
-                            <div class="flex items-center gap-3">
-                                <component :is="item.icon" class="text-slate-400" />
-                                <a-typography-text type="secondary" class="!text-xs !block">{{ item.label }}</a-typography-text>
-                            </div>
-                            <div class="text-xs">
-                                <a-tag v-if="item.tag" class="!px-2.5 !py-1 !rounded-full !bg-blue-500/10 !text-blue-500 !text-[10px] !border-none">{{ item.value }}</a-tag>
-                                <a-typography-text v-else class="!text-xs !block" :class="item.highlight ? '!text-primary' : '!text-slate-900 dark:!text-white'" :style="item.highlight ? { color: token.colorPrimary } : {}">{{ item.value }}</a-typography-text>
-                            </div>
-                        </div>
-                    </div>
-
-                    <Btn @click="classDetailVisible = false"
-                        gradient="primary"
-                        class="!w-full !py-6 !rounded-2xl !text-sm shadow-xl shadow-primary/30"
-                        :text="$t('close') || 'បិទ'"
-                    />
-                </div>
-            </a-modal> -->
-    </AuthenticatedLayout>
 </template>
 
-<script>
-export default {
-    name: 'DashboardStudent'
-}
-</script>

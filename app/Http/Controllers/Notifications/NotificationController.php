@@ -11,29 +11,17 @@ class NotificationController extends Controller
     /** Cache TTL in seconds (5 minutes). */
     private const CACHE_TTL = 300;
 
-    // ─── Helpers ─────────────────────────────────────────────────────────────
-
-    /**
-     * Forget the cached notification list for the given (or current) user.
-     */
     private function forgetCache(int $userId = null): void
     {
         Cache::forget(Notification::cacheKey($userId ?? Auth::id()));
     }
 
-    // ─── API Endpoints ────────────────────────────────────────────────────────
 
-    /**
-     * GET /api/notifications
-     * Returns the latest 10 notifications for the authenticated user.
-     * Result is cached for CACHE_TTL seconds per user.
-     */
     public function index()
     {
         try {
             $userId   = Auth::id();
             $cacheKey = Notification::cacheKey($userId);
-
             $items = Cache::remember($cacheKey, self::CACHE_TTL, function () use ($userId) {
                 return UserNotification::with('notification')
                     ->has('notification')
@@ -55,8 +43,9 @@ class NotificationController extends Controller
                         ];
                     });
             });
-
+echo'hhhhhhhhhhhhhhh';
             return response()->json($items);
+
         } catch (\Exception $e) {
             Log::error('❌ NotificationController@index failed', [
                 'user'  => Auth::id(),
@@ -64,7 +53,6 @@ class NotificationController extends Controller
                 'line'  => $e->getLine(),
                 'file'  => $e->getFile(),
             ]);
-
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to load notifications',
@@ -208,7 +196,6 @@ class NotificationController extends Controller
             $query = UserNotification::with('notification')
                 ->has('notification')
                 ->where('user_id', $userId);
-
             // 🔍 Full-text search
             if ($request->filled('search')) {
                 $s = $request->search;
@@ -219,12 +206,12 @@ class NotificationController extends Controller
             }
 
             // 🔍 Expiry date filter
-            if ($request->filled('expires_before')) {
-                $query->whereHas(
-                    'notification',
-                    fn ($q) => $q->where('expires_at', '<=', $request->expires_before)
-                );
-            }
+            // if ($request->filled('expires_before')) {
+            //     $query->whereHas(
+            //         'notification',
+            //         fn ($q) => $q->where('expires_at', '<=', $request->expires_before)
+            //     );
+            // }
 
             // 🔍 Read / Unread filter
             if ($request->filled('status')) {

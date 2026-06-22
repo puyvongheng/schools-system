@@ -10,17 +10,44 @@
 
       <!-- DROPDOWN -->
       <template #overlay>
-        <div class="backdrop-blur-xl bg-white/80 dark:bg-antdark/80 rounded-2xl p-1.5 shadow-2xl border border-white/40 dark:border-white/10 w-[280px] overflow-hidden mt-2">
-          <a-menu class="!border-none !p-1" mode="vertical" :selectedKeys="[]">
-            <div class="p-2 rounded-xl mb-1">
-              <AvatarInfo />
+        
+
+        <div
+         class="backdrop-blur-xl bg-white/80 dark:bg-antdark/80 rounded-2xl p-1.5 shadow-2xl border border-white/40 dark:border-white/10 w-[280px] overflow-hidden mt-2">
+         
+
+                       <AvatarInfo />
+
+                         <div class="p-2 flex">
+                       <Locale/>
+                       <Theme/>
+
+                         <Link href="/theme/custom" >
+                            <Btn 
+            >
+            custom
+            </Btn>
+            </Link>
+
+                                   </div>
+
+   <div class="p-2">
+              <Logout />
             </div>
 
+         
+        
+
+
+            
+
+         <!-- <a-menu class="!border-none !p-1" mode="vertical" :selectedKeys="[]">
+  
             <a-menu-item-group :title="t('theme')">
               <UserMenuItem 
                 key="light" 
                 @click="toggleTheme(false)" 
-                :title="'☀️ ' + t('light')" 
+                :title=" t('light')" 
                 gradient="bg-gradient-to-br from-amber-400 to-orange-500"
                 :icon-name="BulbOutlined"
                 :active="!isDarkMode"
@@ -29,14 +56,13 @@
               <UserMenuItem 
                 key="dark" 
                 @click="toggleTheme(true)" 
-                :title="'🌙 ' + t('dark')" 
+                :title=" t('dark')" 
                 gradient="bg-gradient-to-br from-indigo-500 to-purple-600"
                 :icon-name="BulbOutlined"
                 :active="isDarkMode"
               />
             </a-menu-item-group>
 
-            <!-- LANGUAGE -->
             <a-menu-item-group :title="t('language')">
               <UserMenuItem 
                 @click="switchLocale('en')" 
@@ -49,6 +75,7 @@
               <UserMenuItem 
                 @click="switchLocale('km')" 
                 title="ភាសាខ្មែរ" 
+                class=" rounded"
                 gradient="bg-gradient-to-br from-red-400 to-red-600"
                 image-src="/img/icons/cambodia-circle-flag.webp"
                 :active="currentLocale === 'km'"
@@ -57,7 +84,7 @@
             
 
             
-                        <a-menu-item-group >
+                  <a-menu-item-group >
 
             <UserMenuItem 
               @click="visit('/evaluation/report-issue')" 
@@ -73,12 +100,9 @@
             </a-menu-item-group>
 
 
-            <div class="h-px bg-gray-100 dark:bg-gray-800 my-2 mx-1"></div>
 
-            <div class="p-2">
-              <Logout />
-            </div>
-          </a-menu>
+         
+          </a-menu> -->
         </div>
       </template>
     </a-dropdown>
@@ -90,13 +114,18 @@ import { useI18n } from 'vue-i18n'
 import { usePage, router } from '@inertiajs/vue3'
 import { isDarkMode } from '../../theme/store/theme'
 import AvatarInfo from './name_email_profile.vue'
+import Locale from './Locale.vue'
+import Theme from './Theme.vue'
 import Logout from './Logout.vue'
 import UserMenuItem from './UserMenuItem.vue'
+import { Link } from "@inertiajs/vue3";
+
 import {
    BulbOutlined, 
  BugOutlined,
  RightOutlined,
 } from "@ant-design/icons-vue"
+import Btn from '@/Pages/components/buttons/Btn.vue'
 const { t, locale } = useI18n()
 const page = usePage()
 const currentLocale = ref(locale.value)

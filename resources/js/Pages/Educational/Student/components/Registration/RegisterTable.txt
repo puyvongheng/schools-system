@@ -352,6 +352,7 @@
         try {
             await axios.put(`/student-payments/${id}/verify`, { verify_status: status })
             setTimeout(loadingMsg, 0)
+            
             message.success('Payment status updated successfully')
         } catch (error) {
             setTimeout(loadingMsg, 0)

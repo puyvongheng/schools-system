@@ -5,60 +5,31 @@
         class="responsive-header"
         style="padding: 0 0 24px 0;"
     >
-
         <template #breadcrumb v-if="$slots.breadcrumb">
             <slot name="breadcrumb" />
         </template>
+
+
         <template #title v-if="$slots.title || title">
-
-          
-
-    <div
-  style="
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    width: 100%;
-  "
->
-  <!-- Back Button -->
-  <div
-    v-if="!screens.md"
- 
-  >
-    <BtnBack  style="margin-right: 5px;"/>
-  </div>
-
-  <!-- Title -->
-  <a-typography-title :level="5" class="header-title-primary" style="margin: 0;">
-    <slot name="title">{{ title }}</slot>
-  </a-typography-title>
-
-
-</div>
-
-
-
+            <div
+                class="flex items-center w-full relative"
+                :class="[ !screens.lg ? 'justify-start gap-2' : 'justify-start gap-2' ]"
+            >
+                <div v-if="!screens.lg">
+                    <BtnBack style="margin-right: 5px;"/>
+                </div>
+                <a-typography-title :level="5" class="header-title-primary" style="margin: 0; white-space: nowrap;">
+                    <slot name="title">{{ title }}</slot>
+                </a-typography-title>
+            </div>
         </template>
         <template #subTitle v-if="$slots.subTitle || subTitle">
             <slot name="subTitle">{{ subTitle }}</slot>
         </template>
         <template #extra v-if="$slots.extra">
-            <a-space :size="[8,8]" wrap>
-
-                   <template v-if="!screens.md">
-        <!-- <BtnBack /> -->
-        <slot name="extra" />
-      </template>
-
-      <!-- Desktop -->
-      <template v-else>
-        <slot name="extra" />
-        <BtnBack />
-      </template>
-      
-
+            <a-space :size="[8,8]" wrap class="responsive-space">
+                <slot name="extra" />
+                <BtnBack v-if="screens.lg" />
             </a-space>
         </template>
     </a-page-header>
@@ -71,7 +42,6 @@ import { Grid } from 'ant-design-vue'
 
 const { useBreakpoint } = Grid
 const screens = useBreakpoint()
-
 
 defineProps({
     title: {
@@ -86,30 +56,26 @@ defineProps({
 </script>
 
 <style scoped>
-/* បង្ខំឲ្យអក្សរ Title ចេញពណ៌ Primary របស់ Ant Design */
-.header-title-text {
-    color: var(--ant-primary-color, #1677ff); /* ប្រើ CSS Variable របស់ Ant Design ជំនាន់ថ្មី */
-    font-weight: 600;
-}
 
-
-@media (max-width: 576px) {
+/* 💡 ប្តូរពី 576px ទៅ 992px ដើម្បីគ្របដណ្តប់ទាំងទូរស័ព្ទ និង Tablet */
+@media (max-width: 992px) {
     .responsive-header :deep(.ant-page-header-heading) {
-        flex-direction: column;
-        align-items: flex-start;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 12px;
+    }
+    .responsive-header :deep(.ant-page-header-heading-left) {
+        width: 100%;
     }
     .responsive-header :deep(.ant-page-header-heading-extra) {
-        margin-top: 16px;
+        margin-inline-start: 0 !important;
+        margin-top: 8px;
         width: 100%;
     }
-    .responsive-header :deep(.ant-page-header-heading-extra .ant-space) {
+    .responsive-space {
         width: 100%;
+        display: flex;
+        flex-wrap: wrap;
     }
 }
 </style>
-
-
-
-
-
-

@@ -157,9 +157,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <AuthenticatedLayout
-    :header-title="t('student_scores')"
-  >
+
     <a-space
       direction="vertical"
       :size="24"
@@ -434,7 +432,6 @@ onMounted(() => {
         </a-table>
       </a-card>
     </a-space>
-  </AuthenticatedLayout>
 </template>
 
 <style scoped>

@@ -57,10 +57,7 @@ class NotificationService
     public static function toUsers($users): self
     {
         $self = new self();
-        $self->targets = $users instanceof \Illuminate\Support\Collection
-            ? $users->all()
-            : (array) $users;
-
+        $self->targets = $users instanceof \Illuminate\Support\Collection ? $users->all() : (array) $users;
         $self->eventType = "broadcast";
         return $self;
     }
@@ -109,79 +106,8 @@ class NotificationService
         return $this;
     }
 
-    public function icon(string $emoji): self
-    {
-        $this->icon = $emoji;
-        return $this;
-    }
+ 
 
-    public function tags(array $tags): self
-    {
-        $this->tags = $tags;
-        return $this;
-    }
-
-    public function meta(array $meta): self
-    {
-        $this->meta = $meta;
-        return $this;
-    }
-
-
-    public function category(string $cat): self
-    {
-        $this->category = $cat;
-        return $this;
-    }
-
-    public function priority(int $level): self
-    {
-        $this->priority = $level;
-        return $this;
-    }
-
-    public function expiresAt(int $timestamp): self
-    {
-        $this->expiresAt = $timestamp;
-        return $this;
-    }
-
-    public function urgent(bool $flag = true): self
-    {
-        $this->urgent = $flag;
-        return $this;
-    }
-
-    public function silent(bool $flag = true): self
-    {
-        $this->silent = $flag;
-        return $this;
-    }
-
-    public function delay(int $seconds): self
-    {
-        $this->delaySeconds = $seconds;
-        return $this;
-    }
-
-
-    /* Message styles */
-    public function success(?string $msg = null): self
-    {
-        return $this->icon("✅")->message($msg ?? $this->message);
-    }
-    public function error(?string $msg = null): self
-    {
-        return $this->icon("❌")->message($msg ?? $this->message);
-    }
-    public function warning(?string $msg = null): self
-    {
-        return $this->icon("⚠️")->message($msg ?? $this->message);
-    }
-    public function info(?string $msg = null): self
-    {
-        return $this->icon("ℹ️")->message($msg ?? $this->message);
-    }
 
 
 
@@ -194,21 +120,7 @@ class NotificationService
         $this->url = $url;
         return $this;
     }
-    public function avatar(string $avatarUrl): self
-    {
-        $this->avatar = $avatarUrl;
-        return $this;
-    }
-    public function actions(array $actions): self
-    {
-        $this->actions = $actions;
-        return $this;
-    }
-    public function noIntro(): self
-    {
-        $this->personalize = false;
-        return $this;
-    }
+
 
 
     /* ============================================================
@@ -222,6 +134,7 @@ class NotificationService
             ['label' => 'Remove', 'action' => 'remove', 'type' => 'default'],
         ];
     }
+
 
     private function buildPayload(User $user): array
     {
@@ -247,9 +160,6 @@ class NotificationService
     }
 
 
-    /* ============================================================
-     *  SEND
-     * ============================================================ */
 
     public function send(): int
     {
@@ -262,7 +172,7 @@ class NotificationService
             'title' => $this->title,
             'message' => ($this->icon ? $this->icon . " " : "") . $this->message,
             'url' => $this->url,
-            'expires_at' => $this->expiresAt ? now()->addSeconds($this->expiresAt) : null,
+            // 'expires_at' => $this->expiresAt ? now()->addSeconds($this->expiresAt) : null,
         ]);
 
 

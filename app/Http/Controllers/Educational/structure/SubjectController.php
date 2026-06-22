@@ -18,10 +18,10 @@ class SubjectController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.structures.view', only: ['index', 'pdf']),
-            new Middleware('permission:academic.structures.create', only: ['store', 'assignTeachers']),
-            new Middleware('permission:academic.structures.edit', only: ['update']),
-            new Middleware('permission:academic.structures.delete', only: ['destroy', 'batchDestroy']),
+            new Middleware('permission:academic.subjects.view', only: ['index', 'pdf']),
+            new Middleware('permission:academic.subjects.create', only: ['store', 'assignTeachers']),
+            new Middleware('permission:academic.subjects.edit', only: ['update']),
+            new Middleware('permission:academic.subjects.delete', only: ['destroy', 'batchDestroy']),
         ];
     }
 
@@ -54,8 +54,39 @@ class SubjectController extends Controller implements HasMiddleware
         }
 
         $user = \Illuminate\Support\Facades\Auth::user();
-        $faculties = ($user && $user->hasRole('Teacher') && $user->teacher) ? Faculty::getMyFaculty($user->teacher->id) : Faculty::get();
 
+        // $user_faculies_id = $user->faculty_id;
+        // $teacher_department_id = $user->teachers->departments_id;
+
+        // 💡 Logic ថ្មីសម្រាប់ទាញយក Faculty ទៅតាមសិទ្ធិ និងតួនាទីរបស់ User
+        // 💡 Logic ថ្មីសម្រាប់ទាញយក Faculty ទៅតាមសិទ្ធិ និងតួនាទីរបស់ User
+        if ($user && $user->can('system.users.bypass_faculty_filter')) {
+            // 1. ប្រសិនបើមានសិទ្ធិ Bypass គឺអាចមើលឃើញមហាវិទ្យាល័យទាំងអស់
+            $faculties = Faculty::get();
+
+        } elseif ($user && $user->hasRole('Teacher') && $user->teachers && $user->teachers->isNotEmpty()) {
+            // 2. ប្រសិនបើជាគ្រូ (Teacher)
+            $teacher = $user->teachers->first();
+
+            if ($teacher && $teacher->departments) {
+                $facultyId = $teacher->departments->faculty_id;
+                $faculties = Faculty::where('id', $facultyId)->get();
+            } else {
+                $faculties = Faculty::get();
+            }
+
+        } elseif ($user && $user->faculty_id) {
+            // 3. ប្រសិនបើមិនមែនជាគ្រូ ប៉ុន្តែមាន faculty_id ផ្ទាល់ខ្លួន
+            $faculties = Faculty::where('id', $user->faculty_id)->get();
+
+        } else {
+            // 4. ករណីផ្សេងពីនេះ (Fallback)
+            $faculties = Faculty::get();
+        }
+
+        // if (!$user->hasPermissionTo($permission))
+
+        // $faculties = ($user && $user->hasRole('Teacher') && $user->teacher) ? Faculty::getMyFaculty($user->teacher->id) : Faculty::get();
         try {
             return Inertia::render('Educational/Structure/Subject/Index', [
                 'subjects' => $subjects,
@@ -73,6 +104,26 @@ class SubjectController extends Controller implements HasMiddleware
     private function filterSubjects(Request $request)
     {
         $query = Subject::with(['faculty', 'teachers.userInformation']);
+
+        $user = \Illuminate\Support\Facades\Auth::user();
+
+        // 💡 1. ពិនិត្យមើលកម្រិតសិទ្ធិមហាវិទ្យាល័យរបស់ User សិន (Scope Data Access)
+        if ($user && ! $user->can('system.users.bypass_faculty_filter')) {
+
+            if ($user->hasRole('Teacher') && $user->teachers && $user->teachers->isNotEmpty()) {
+                // បើជាគ្រូ ឱ្យឃើញតែមុខវិជ្ជាណាដែលស្ថិតក្នុង Faculty នៃដេប៉ាតឺម៉ង់របស់គាត់
+                $teacher = $user->teachers->first();
+                if ($teacher && $teacher->departments) {
+                    $query->where('faculty_id', $teacher->departments->faculty_id);
+                }
+            } elseif ($user->faculty_id) {
+                // បើមិនមែនជាគ្រូ ប៉ុន្តែមាន faculty_id ផ្ទាល់ខ្លួន ឱ្យឃើញតែក្នុង Faculty របស់គាត់
+                $query->where('faculty_id', $user->faculty_id);
+            } else {
+                // ករណីផ្សេងពីនេះ (បើគ្មានសិទ្ធិអ្វីសោះ ហើយគ្មាន faculty_id មិនឱ្យឃើញទិន្នន័យ ឬចងលក្ខខណ្ឌណាមួយ)
+                $query->whereNull('faculty_id');
+            }
+        }
 
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {

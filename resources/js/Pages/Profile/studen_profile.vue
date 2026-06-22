@@ -68,11 +68,17 @@
 
             <a-col v-if="student" :xs="24" :sm="12" :lg="8">
                 <a-form-item :label="t('generation') || 'ជំនាន់'">
-                    <a-input :value="student?.generation?.name" readonly />
+                    <a-input :value="student?.academic_year.generations" readonly />
                 </a-form-item>
             </a-col>
         </a-row>
 
+
+sssssssswwwwwwwwwwwwwwwwwwwwwwwwwww
+        <pre>
+                    {{ student }}
+
+        </pre>
         <a-row :gutter="16">
             <a-col v-if="userInfo?.birth_address" :span="24">
                 <a-form-item label="Birth Address">

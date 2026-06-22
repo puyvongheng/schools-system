@@ -1,6 +1,21 @@
 <template>
     <a-drawer v-model:open="isOpen" :title="form.id ? t('edit_teacher') : t('add_new_teacher')" width="min(100vw, 900px)"
         @ok="handleSubmit" :confirmLoading="form.processing" @cancel="handleCancel" destroy-on-close>
+     
+        
+  <template #extra>
+                    <a-space>
+                        <Btn @click="handleCancel" :text="t('cancel')" />
+                        <Btn 
+                            type="primary" 
+                            :loading="form.processing" 
+                            @click="handleSubmit"
+                            :text="form.id ? t('update') : t('save')"
+                            :gradient="form.id ? 'primary' : 'success'"
+                        />
+                    </a-space>
+                </template>
+        
         
         <a-tabs v-model:activeKey="activeTab">
             <!-- ─────── Tab: Personal ─────── -->
@@ -99,7 +114,16 @@
 
                                 <a-col :xs="24" :md="24">
                                     <a-form-item :label="t('profession')" v-bind="validate('profession')">
-                                        <a-input v-model:value="form.profession" />
+                                        <a-select
+                                            v-model:value="professionValues"
+                                            mode="tags"
+                                            style="width: 100%"
+                                            :token-separators="[',', '|']"
+                                            :placeholder="t('profession') + ' (ជ្រើស ឬបញ្ចូលថ្មី)'"
+                                            :options="professionOptions"
+                                            :max-tag-count="1"
+                                            @change="handleProfessionChange"
+                                        />
                                     </a-form-item>
                                 </a-col>
                             </a-row>
@@ -142,23 +166,12 @@
             </a-tab-pane>
         </a-tabs>
 
-        <template #footer>
-            <div class="flex justify-end gap-3">
-                <Btn @click="handleCancel" :text="t('cancel')" />
-                <Btn 
-                    type="primary" 
-                    :loading="form.processing" 
-                    @click="handleSubmit"
-                    :text="form.id ? t('update') : t('save')"
-                    :gradient="form.id ? 'primary' : 'success'"
-                />
-            </div>
-        </template>
+  
     </a-drawer>
 </template>
 
 <script setup>
-import { ref, watch } from 'vue';
+import { ref, watch, computed } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { message } from 'ant-design-vue';
 import { useI18n } from 'vue-i18n';
@@ -181,6 +194,38 @@ const emit = defineEmits(['update:open', 'success']);
 
 const isOpen   = ref(false);
 const activeTab = ref('personal');
+
+// Profession options — predefined list + allow custom
+const professionOptions = [
+    { value: 'គ្រូបង្រៀន (Teacher)' },
+    { value: 'សាស្ត្រាចារ្យ (Lecturer)' },
+    { value: 'ប្រធានដេប៉ាតឺម៉ង់ (Head of Department)' },
+    { value: 'នាយករង (Vice Principal)' },
+    { value: 'នាយក (Principal)' },
+    { value: 'អ្នកស្រាវជ្រាវ (Researcher)' },
+    { value: 'វិស្វករ (Engineer)' },
+    { value: 'គណនេយ្យករ (Accountant)' },
+    { value: 'វេជ្ជបណ្ឌិត (Doctor)' },
+    { value: 'មេធាវី (Lawyer)' },
+];
+
+// Bridge: form.profession is a single string; a-select mode="tags" uses array
+const professionValues = computed({
+    get() {
+        return form.profession ? [form.profession] : [];
+    },
+    set(val) {
+        // Take only the last entered value
+        form.profession = val.length > 0 ? val[val.length - 1] : '';
+    },
+});
+
+const handleProfessionChange = (val) => {
+    // Keep only 1 value — the most recent
+    if (val.length > 1) {
+        professionValues.value = [val[val.length - 1]];
+    }
+};
 
 const form = useForm({
     id: null,
@@ -336,7 +381,7 @@ const handleSubmit = () => {
         })).post(url, {
             forceFormData: true,
             onSuccess: () => {
-                message.success(t('msg_op_success'));
+            
                 isOpen.value = false;
                 emit('success');
             },
@@ -345,7 +390,6 @@ const handleSubmit = () => {
     } else {
         form.post(url, {
             onSuccess: () => {
-                message.success(t('msg_op_success'));
                 isOpen.value = false;
                 emit('success');
             },

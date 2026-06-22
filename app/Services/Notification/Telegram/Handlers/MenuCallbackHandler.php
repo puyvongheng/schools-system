@@ -7,7 +7,6 @@ use App\Models\UserInformation\UserInformation;
 use App\Models\User;
 use App\Models\Educational\Leave\StudentLeaveRequest;
 use App\Models\Educational\Leave\LeaveApproval;
-use App\Models\Content\Announcement;
 use App\Models\Educational\Timetable\Timetable;
 use Illuminate\Support\Facades\Http;
 
@@ -139,35 +138,7 @@ class MenuCallbackHandler
         }
 
         if ($data == 'menu_announcement') {
-            $announcements = Announcement::active()
-                ->latest('publish_date')
-                ->take(3)
-                ->get();
-
-            if ($announcements->isEmpty()) {
-                TelegramService::sendMessage("📭 មិនមានការប្រកាសថ្មីៗនៅឡើយទេ។", $chatId);
-            } else {
-                foreach ($announcements as $ann) {
-                    $msg = "📢 <b>{$ann->title}</b>\n";
-                    $msg .= "📅 {$ann->publish_date->format('d-M-Y')}\n\n";
-                    $msg .= strip_tags($ann->content);
-
-                    if ($ann->image) {
-                        if (filter_var($ann->image, FILTER_VALIDATE_URL)) {
-                            TelegramService::sendPhoto($ann->image, $msg, $chatId);
-                        } else {
-                            $localPath = storage_path('app/public/' . $ann->image);
-                            if (file_exists($localPath)) {
-                                TelegramService::sendPhotoLocal($localPath, $msg, $chatId);
-                            } else {
-                                TelegramService::sendMessage($msg, $chatId);
-                            }
-                        }
-                    } else {
-                        TelegramService::sendMessage($msg, $chatId);
-                    }
-                }
-            }
+            TelegramService::sendMessage("📭 មិនមានការប្រកាសថ្មីៗនៅឡើយទេ។", $chatId);
             TelegramService::answerCallbackQuery($callbackQuery['id']);
             return;
         }

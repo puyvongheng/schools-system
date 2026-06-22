@@ -16,7 +16,7 @@
     <meta name="twitter:description" :content="`ឆ្នាំសិក្សា៖ ${d.academic_year?.name} | ឆមាស៖ ${d.semester?.name}`" />
   </Head>
 
-  
+
       
 <div class="min-h-screen items-center justify-center p-2 md:p-8 bg-slate-50 dark:bg-[#141414]">
 
@@ -34,12 +34,12 @@
           @finish="onFinish"
         />
 
-        <div class="mb-8 " v-if="!d.hasAlreadySubmitted">
+        <div class="mb-8 " v-if="!d.hasAlreadySubmitted && currentStep > 0">
           <a-steps
-            :current="currentStep"
+            :current="currentStep - 1"
             type="navigation"
             :items="stepItems"
-            @change="handleStepChange"
+            @change="(s) => handleStepChange(s + 1)"
           />
         </div>
 
@@ -56,9 +56,8 @@
 
             <!-- LEFT SIDEBAR: Info & Progress -->
             <div class="lg:col-span-4 lg:sticky lg:top-4 space-y-6">
-              
-              <!-- Teacher Card -->
-              <EvaluationTeacher :teacher="currentTeacher" />
+             <!-- Teacher Card -->
+              <EvaluationTeacher :teacher="currentTeacher" :type="d.evaluator_type"  :academic_year_id="d.academic_year_id" :semester_id="d.semester_id" />
 
 
                 <!-- <div class="flex items-center justify-between mb-2">
@@ -185,13 +184,13 @@
         </a-form>
 
            <!-- Success Modal -->
-    <EvaluationSuccess 
+    <!-- <EvaluationSuccess 
       v-model:visible="showSuccess"
       :teachers="d.teachers"
       :settings="d.settings"
       :getPersonalAvg="getPersonalAvg"
       @finish="finishSession"
-    />
+    /> -->
 
      
       </div>
@@ -237,15 +236,8 @@ const currentTeacher = computed(() => d.value.teachers?.[currentStep.value - 1] 
 
 const stepItems = computed(() => {
   const items = [];
-  
-  // Overview Step
-  items.push({
-    title: 'ព័ត៌មានទូទៅ',
-    subTitle: 'Overview',
-    status: currentStep.value === 0 ? 'process' : (currentStep.value > 0 ? 'finish' : 'wait')
-  });
 
-  // Teacher Steps
+  // Teacher Steps only (no Overview step)
   if (d.value.teachers) {
     d.value.teachers.forEach((t, idx) => {
       const stepIdx = idx + 1;
@@ -255,10 +247,9 @@ const stepItems = computed(() => {
       } else if (currentStep.value > stepIdx) {
         stepStatus = isTeacherComplete(t.id) ? 'finish' : 'error';
       }
-      
+
       items.push({
         title: t.name || 'គ្រូបង្រៀន',
-        subTitle: `Teacher ${stepIdx}`,
         status: stepStatus,
       });
     });
@@ -268,7 +259,6 @@ const stepItems = computed(() => {
   const finalStepIdx = (d.value.teachers?.length || 0) + 1;
   items.push({
     title: 'បញ្ជូន',
-    subTitle: 'Submit',
     status: currentStep.value === finalStepIdx ? 'process' : (currentStep.value > finalStepIdx ? 'finish' : 'wait')
   });
 

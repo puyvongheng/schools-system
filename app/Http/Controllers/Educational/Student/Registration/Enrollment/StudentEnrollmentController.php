@@ -3,11 +3,12 @@
 namespace App\Http\Controllers\Educational\Student\Registration\Enrollment;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\Educational\Student\{StudentEnrollment, StudentPayment, StudentRegistration};
 use App\Models\Educational\Curriculum\Curriculum;
+use App\Models\Educational\Student\StudentEnrollment;
+use App\Models\Educational\Student\StudentPayment;
+use App\Models\Educational\Student\StudentRegistration;
 use Carbon\Carbon;
-
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
@@ -21,6 +22,7 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
             new Middleware('permission:academic.registrations.delete', only: ['removeEnrollment']),
         ];
     }
+
     public function showEnrollment($id)
     {
         try {
@@ -39,7 +41,7 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
                     'balance',
                     'payment_status',
                     'payment_method_id',
-                    'payment_date'
+                    'payment_date',
                 ]);
 
             $lastPayment = $payments->first();
@@ -90,13 +92,13 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
                                 : null,
                         ];
                     }),
-                ]
+                ],
             ]);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'រកមិនឃើញព័ត៌មានវគ្គសិក្សា',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ], 404);
         }
     }
@@ -147,7 +149,7 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
                     if ($newSemester->name <= $latestEnrollment->sem_name) {
                         return response()->json([
                             'success' => false,
-                            'message' => "សិស្សធ្លាប់មានប្រវត្តិចុះឈ្មោះក្នុង \"{$latestEnrollment->sem_name}\" រួចហើយ។ សម្រាប់ការចុះឈ្មោះថ្មី ត្រូវតែជាឆមាសដែលខ្ពស់ជាងនេះ (ដូចជា ឆមាសបន្ទាប់ ឬ Summer)។ ❌"
+                            'message' => "សិស្សធ្លាប់មានប្រវត្តិចុះឈ្មោះក្នុង \"{$latestEnrollment->sem_name}\" រួចហើយ។ សម្រាប់ការចុះឈ្មោះថ្មី ត្រូវតែជាឆមាសដែលខ្ពស់ជាងនេះ (ដូចជា ឆមាសបន្ទាប់ ឬ Summer)។ ❌",
                         ], 400);
                     }
                 }
@@ -157,7 +159,7 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
             $enrollment = StudentEnrollment::updateOrCreate(
                 [
                     'student_id' => $reg->student_id,
-                    'curriculum_id' => $cur->id
+                    'curriculum_id' => $cur->id,
                 ],
                 [
                     'student_registration_id' => $reg->id,
@@ -173,14 +175,35 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
         }
     }
 
+    public function updateStatus($en)
+    {
+        try {
+
+        } catch (\Throwable $e) {
+
+            return back()->with(
+                'error',
+                $e->getMessage()
+            );
+
+        }
+    }
+
     public function removeEnrollment($id)
     {
         try {
-            $enrollment = StudentEnrollment::findOrFail($id);
-            $enrollment->delete();
-            return response()->json(['success' => true, 'message' => 'បានដកសិស្សចេញពីថ្នាក់ជោគជ័យ']);
-        } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            StudentEnrollment::deleteEnrollment($id);
+
+            return back()->with(
+                'success',
+                'Enrollment deleted successfully'
+            );
+        } catch (\Throwable $e) {
+            return back()->with(
+                'error',
+                $e->getMessage()
+            );
+
         }
     }
 }

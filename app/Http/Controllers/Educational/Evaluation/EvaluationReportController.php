@@ -4,33 +4,28 @@ namespace App\Http\Controllers\Educational\Evaluation;
 
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Evaluation\EvaluationReport;
+use App\Services\PdfService;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use App\Services\PdfService;
-
+use Inertia\Inertia;
 
 class EvaluationReportController extends Controller implements HasMiddleware
 {
-
-
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:evaluations.evaluationreports.view', only: ['index', 'export']),
-            new Middleware('permission:evaluations.evaluationreports.edit', only: ['updateStatus']),
-            new Middleware('permission:evaluations.evaluationreports.delete', only: ['destroy']),
+            new Middleware('permission:evaluations.evaluationreports.reports', only: ['index', 'export']),
+            new Middleware('permission:evaluations.evaluationreports.reports', only: ['updateStatus']),
+            new Middleware('permission:evaluations.evaluationreports.reports', only: ['destroy']),
             new Middleware('auth', only: ['publicCreate', 'store']),
         ];
     }
+
     public function index(Request $request)
     {
 
-
-
-        $getReports = function() use ($request) {
+        $getReports = function () use ($request) {
             $query = EvaluationReport::with(['user.userInformation']);
 
             if ($request->status) {
@@ -64,7 +59,7 @@ class EvaluationReportController extends Controller implements HasMiddleware
         }
 
         return Inertia::render('Educational/Evaluation/Reports/PublicCreate', [
-            'myReports' => $myReports
+            'myReports' => $myReports,
         ]);
     }
 
@@ -98,7 +93,7 @@ class EvaluationReportController extends Controller implements HasMiddleware
 
                 if ($adminTelegramChatIds->isNotEmpty()) {
                     $chatIds = \App\Models\UserInformation\TelegramChat::whereIn('id', $adminTelegramChatIds)->pluck('chat_id')->toArray();
-                    
+
                     $user = auth()->user();
                     $userName = $user->userInformation->full_name ?? $user->name ?? $user->email;
 
@@ -111,16 +106,16 @@ class EvaluationReportController extends Controller implements HasMiddleware
                                 ->subtitle("By: {$userName}")
                                 ->kv('Category', $request->category)
                                 ->kv('Priority', $request->priority)
-                                ->message("<b>Title:</b> {$request->title}\n\n<b>Description:</b>\n" . (strlen($request->description) > 300 ? substr($request->description, 0, 300) . '...' : $request->description))
+                                ->message("<b>Title:</b> {$request->title}\n\n<b>Description:</b>\n".(strlen($request->description) > 300 ? substr($request->description, 0, 300).'...' : $request->description))
                                 ->buttons([
-                                    ['text' => '🔍 View Reports', 'url' => route('evaluation.reports.index')]
+                                    ['text' => '🔍 View Reports', 'url' => route('evaluation.reports.index')],
                                 ])
                                 ->footer('Report Management System')
                         );
                     }
                 }
             } catch (\Exception $notifyEx) {
-                \Log::error("Failed to send Telegram notification for issue report: " . $notifyEx->getMessage());
+                \Log::error('Failed to send Telegram notification for issue report: '.$notifyEx->getMessage());
             }
 
             return back()->with('success', 'របាយការណ៍របស់អ្នកត្រូវបានបញ្ជូនដោយជោគជ័យ។ (Report submitted successfully)');
@@ -147,13 +142,14 @@ class EvaluationReportController extends Controller implements HasMiddleware
     public function destroy(EvaluationReport $report)
     {
         $report->delete();
+
         return back()->with('success', 'របាយការណ៍ត្រូវបានលុប។ (Report deleted)');
     }
 
     public function export(Request $request)
     {
         $format = $request->format ?? 'xlsx';
-        $filename = 'evaluation_issues_' . date('Y-m-d_His');
+        $filename = 'evaluation_issues_'.date('Y-m-d_His');
 
         $query = EvaluationReport::with(['user.userInformation']);
 
@@ -176,12 +172,13 @@ class EvaluationReportController extends Controller implements HasMiddleware
             $mpdf = PdfService::createMpdf(['format' => 'A4-L']);
             $mpdf->SetTitle('របាយការណ៍បញ្ហា និងមតិកែលម្អ');
             $mpdf->WriteHTML($html);
-            return $mpdf->Output($filename . '.pdf', 'I');
+
+            return $mpdf->Output($filename.'.pdf', 'I');
         }
 
         return \Maatwebsite\Excel\Facades\Excel::download(
-            new \App\Exports\EvaluationIssueExport($reports), 
-            $filename . '.' . $format,
+            new \App\Exports\EvaluationIssueExport($reports),
+            $filename.'.'.$format,
             $format === 'csv' ? \Maatwebsite\Excel\Excel::CSV : \Maatwebsite\Excel\Excel::XLSX
         );
     }

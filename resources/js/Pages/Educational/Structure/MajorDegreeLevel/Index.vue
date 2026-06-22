@@ -4,7 +4,6 @@
 </style>
 
 <template>
-    <AuthenticatedLayout :header-title="t('major_degree_levels')">
         <Programs />
 
 
@@ -19,7 +18,7 @@
             <template #extra>
                 <a-space>
                     <a-popconfirm
-                        v-if="selectedRowKeys.length > 0 && hasPermission('academic.structures.delete')"
+                        v-if="selectedRowKeys.length > 0 && hasPermission('academic.degreelevels.delete')"
                         :title="t('delete_multiple_confirm')"
                         @confirm="deleteMultiple"
                     >
@@ -29,13 +28,14 @@
                         </a-button>
                     </a-popconfirm>
 
-                    <BtnCreate v-if="hasPermission('academic.structures.create')" @click="openModal" />
+                    <BtnCreate v-if="hasPermission('academic.degreelevels.create')" @click="openModal" />
                     
                     <!-- <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
                     </a-button> -->
 
-                    <BtnActivity v-if="hasPermission('system.activitylogs.view')" @click="activityDrawer = true" />
+                    <A_log :activities="activities" />
+
                 </a-space>
             </template>
         </PageHeader>
@@ -209,9 +209,9 @@
                 </template>
 
                 <template v-if="column.key === 'actions'">
-                    <a-space v-if="hasPermission(['academic.structures.edit', 'academic.structures.delete'])">
-                        <BtnEdit @click="editRecord(record)" v-if="hasPermission('academic.structures.edit')" />
-                        <a-popconfirm v-if="hasPermission('academic.structures.delete')" :title="t('delete_mdl_msg')" :ok-text="t('yes')" :cancel-text="t('no')"
+                    <a-space v-if="hasPermission(['academic.degreelevels.edit', 'academic.degreelevels.delete'])">
+                        <BtnEdit @click="editRecord(record)" v-if="hasPermission('academic.degreelevels.edit')" />
+                        <a-popconfirm v-if="hasPermission('academic.degreelevels.delete')" :title="t('delete_mdl_msg')" :ok-text="t('yes')" :cancel-text="t('no')"
                             @confirm="deleteRecord(record.id)">
                             <BtnDelete />
                         </a-popconfirm>
@@ -273,20 +273,7 @@
             </a-form>
         </a-modal>
 
-        <!-- ── DRAWER: Activity Log ── -->
-        <a-drawer
-            :title="t('major_degree_levels_activity_log_title')"
-            placement="right"
-            :width="480"
-            v-model:open="activityDrawer"
-        >
-            <Deferred data="activities">
-                <template #fallback>
-                    <a-skeleton active :paragraph="{ rows: 4 }" />
-                </template>
-                <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
-            </Deferred>
-        </a-drawer>
+   
 
         <!-- ── MODAL: Display Settings ── -->
         <a-modal
@@ -307,7 +294,6 @@
                 />
             </a-space>
         </a-modal>
-    </AuthenticatedLayout>
 </template>
 
 <script setup>
@@ -335,6 +321,7 @@
     import { Deferred } from '@inertiajs/vue3'
     import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
     import { usePermission } from '@/Pages/Permissions/usePermission'
+    import A_log from '@/Pages/components/drawerActivity_log.vue'
 
     const { hasPermission } = usePermission()
 
@@ -387,7 +374,7 @@
             filteredValue: props.filters?.department_id ? [parseInt(props.filters.department_id)] : [],
         },
         
-        ...(hasPermission(['academic.structures.edit', 'academic.structures.delete']) ? [{
+        ...(hasPermission(['academic.degreelevels.edit', 'academic.degreelevels.delete']) ? [{
             title: t('actions'),
             key: 'actions',
         }] : []),

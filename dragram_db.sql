@@ -60,21 +60,6 @@ CREATE TABLE `addresses` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=23 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- -----------------------------------------------------
--- Table structure for `announcements`
--- -----------------------------------------------------
-CREATE TABLE `announcements` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `title` varchar(255) NOT NULL COMMENT 'ចំណងជើងដំណឹង',
-  `content` text NOT NULL COMMENT 'ខ្លឹមសារដំណឹង',
-  `image` varchar(255) DEFAULT NULL COMMENT 'រូបភាពដំណឹង (path ឬ filename)',
-  `type` enum('global','group') NOT NULL DEFAULT 'global' COMMENT 'global=សិស្សទាំងអស់, group=ក្រុមជាក់លាក់',
-  `publish_date` date DEFAULT NULL,
-  `is_active` tinyint(1) NOT NULL DEFAULT 1,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------
 -- Table structure for `applicant_details`

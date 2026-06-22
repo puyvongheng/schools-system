@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, computed } from 'vue'
+import { reactive, computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { router, Deferred } from '@inertiajs/vue3'
 import { theme } from 'ant-design-vue'
@@ -8,8 +8,13 @@ import AvatarTable from '@/Pages/components/AvatarTable.vue'
 import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
 import PrintReportLayout from './components/PrintReportLayout.vue'
-import {ReloadOutlined, CalendarOutlined, SolutionOutlined, BankOutlined,TeamOutlined,} from '@ant-design/icons-vue'
+import {ReloadOutlined, CalendarOutlined, SolutionOutlined, BankOutlined,TeamOutlined, BookOutlined, DownOutlined} from '@ant-design/icons-vue'
+import axios from 'axios'
+import { usePermission } from '@/Pages/Permissions/usePermission'
+import Collapse from '@/Pages/components/Collapse.vue'
+
 const { t } = useI18n()
+const { hasPermission } = usePermission()
 const props = defineProps({
   rankedTeachers: Array,
   academicYears: Array,
@@ -80,87 +85,8 @@ const filteredDepartments = computed(() => {
   return (props.departments || []).filter(d => Number(d.faculty_id) === Number(filterData.faculty_id))
 })
 
-const columns = computed(() => [
-  { title: 'ល.រ', key: 'index',  align: 'center' },
-  { title: t('avatar'), key: 'avatar', },
-
-  { title: 'ឈ្មោះគ្រូបង្រៀន', key: 'teacher', },
-  { title: 'មុខវិជ្ជា', dataIndex: 'subject', key: 'subject', width: 150 },
-  {title:  'ជំនាន់ទី',
-  
-      
-    dataIndex: 'generation', key: 'generation', align: 'center',
-  },
-  { title: 'ឆ្នាំទី', dataIndex: 'year_level', key: 'year_level', align: 'center',  },
-  { title: 'ពេលសិក្សា', dataIndex: 'study_shift', key: 'study_shift', align: 'center', },
- 
-  { 
-    title: 'ការចូលរួមរបស់និស្សិត', 
-    children: [
-      { title: 'សរុប', dataIndex: 'student_limit', key: 'student_limit', align: 'center', 
 
 
-      },
-
-      
-      {
-        title: 'បានចូលរួម', dataIndex: 'student_response_count', key: 'student_response_count', align: 'center',
-      },
-  
-      { title: '%' , key: 'student_percent', align: 'center'}
-
-    ]
-  },
-  { 
-    title: 'ការចូលរួមរបស់ថ្នាក់ដឹកនាំ', 
-    children: [
-      {
-        title: 'សរុប', dataIndex: 'management_limit', key: 'management_limit', align: 'center',
-      },
-      {
-        title: 'បានចូលរួម', dataIndex: 'management_response_count', key: 'management_response_count',
-        align: 'center',
-      },
-     
-
-      { title:'%'
-        ,
-      key: 'management_percent',
-      align: 'center'
-    }
-    
-    ]
-  },
-
-  { title: 'ស្ថានភាពទិន្នន័យ', key: 'data_status', align: 'center' },
-  { 
-    title: 'ពិន្ទុទទួលបាន', 
-     
-    children: [
-      { title: 'និស្សិត', key: 'student_avg', dataIndex: 'student_avg', align: 'center' },
-      { title: 'ថ្នាក់ដឹកនាំ', key: 'management_avg', dataIndex: 'm,anagement_avg', align: 'center' },
-      {
-        title: 'មធ្យមរួម' ,
-        key: 'avg_score',
-        dataIndex: 'avg_score',
-        align: 'center',
-      }
-
-  ]
-  },
-  {
-    title:  'និទ្ទេស',
-    dataIndex: 'grade', key: 'grade', align: 'center'
-  },
-  {
-  title:   'ចំណាត់ថ្នាក់',
-  key: 'rank',
-  dataIndex: 'rank',
-  align: 'center'
-}
-
-
-])
 
 
 const summaryData = computed(() => {
@@ -202,11 +128,92 @@ const summaryData = computed(() => {
   }
 })
 
+// Column visibility toggles
+const showSubjectCol = ref(false)
+const showStudentPercentCol = ref(true)
+const showManagementPercentCol = ref(true)
+const showDataStatusCol = ref(true)
+
+const columns = computed(() => {
+  const base = [
+    { title: 'ល.រ', key: 'index', align: 'center' },
+    { title: t('avatar'), key: 'avatar' },
+    { title: 'ឈ្មោះគ្រូបង្រៀន', key: 'teacher' },
+    { title: 'មុខវិជ្ជា', dataIndex: 'subject', key: 'subject', width: 150 },
+    { title: 'ជំនាន់ទី', dataIndex: 'generation', key: 'generation', align: 'center' },
+    { title: 'ឆ្នាំទី', dataIndex: 'year_level', key: 'year_level', align: 'center' },
+    { title: 'ពេលសិក្សា', dataIndex: 'study_shift', key: 'study_shift', align: 'center' },
+  ]
+
+  if (showSubjectCol.value) {
+    base.push({
+      title: 'ថ្នាក់ & មុខវិជ្ជា',
+      key: 'teacher_subjects',
+      align: 'center',
+      width: 130
+    })
+  }
+
+  base.push(
+    {
+      title: 'ការចូលរួមរបស់និស្សិត',
+      children: [
+        { title: 'សរុប', dataIndex: 'student_limit', key: 'student_limit', align: 'center' },
+        { title: 'បានចូលរួម', dataIndex: 'student_response_count', key: 'student_response_count', align: 'center' },
+        ...(showStudentPercentCol.value ? [{ title: '%', key: 'student_percent', align: 'center' }] : [])
+      ]
+    },
+    {
+      title: 'ការចូលរួមរបស់ថ្នាក់ដឹកនាំ',
+      children: [
+        { title: 'សរុប', dataIndex: 'management_limit', key: 'management_limit', align: 'center' },
+        { title: 'បានចូលរួម', dataIndex: 'management_response_count', key: 'management_response_count', align: 'center' },
+        ...(showManagementPercentCol.value ? [{ title: '%', key: 'management_percent', align: 'center' }] : [])
+      ]
+    },
+    ...(showDataStatusCol.value ? [{ title: 'ស្ថានភាពទិន្នន័យ', key: 'data_status', align: 'center' }] : []),
+    {
+      title: 'ពិន្ទុទទួលបាន',
+      children: [
+        { title: 'និស្សិត', key: 'student_avg', dataIndex: 'student_avg', align: 'center' },
+        { title: 'ថ្នាក់ដឹកនាំ', key: 'management_avg', dataIndex: 'management_avg', align: 'center' },
+        { title: 'មធ្យមរួម', key: 'avg_score', dataIndex: 'avg_score', align: 'center' }
+      ]
+    },
+    { title: 'និទ្ទេស', dataIndex: 'grade', key: 'grade', align: 'center' },
+    { title: 'ចំណាត់ថ្នាក់', key: 'rank', dataIndex: 'rank', align: 'center' }
+  )
+
+  return base
+})
+
 const printColumns = computed(() =>
   columns.value.filter(col =>
-    !['avatar', 'student_percent', 'management_percent'].includes(col.key)
+    !['avatar', 'student_percent', 'management_percent', 'teacher_subjects'].includes(col.key)
   )
 )
+
+// Teacher subjects popover state (lazy load per teacher)
+const teacherSubjectsCache = ref({})
+const loadingTeacherSubjects = ref({})
+
+const loadTeacherSubjects = async (teacherId) => {
+  if (teacherSubjectsCache.value[teacherId]) return
+  loadingTeacherSubjects.value[teacherId] = true
+  try {
+    const res = await axios.get(route('evaluation.teacher.subjects', { teacher: teacherId }), {
+      params: {
+        academic_year_id: filterData.academic_year_id,
+        semester_id: filterData.semester_id
+      }
+    })
+    teacherSubjectsCache.value[teacherId] = res.data
+  } catch (e) {
+    teacherSubjectsCache.value[teacherId] = []
+  } finally {
+    loadingTeacherSubjects.value[teacherId] = false
+  }
+}
 
 </script>
 
@@ -242,7 +249,14 @@ const printColumns = computed(() =>
 
       <template #extra>
         
-        <a-space>
+        <a-space v-if="hasPermission('evaluations.evaluationreports.export')">
+          <PdfExporter 
+            :pdf-url="route('evaluation.reports.exportRankingCombined', { ...filterData })" 
+            :show-drawer="false"
+          >
+            <template #button-label>Export Combined XLS</template>
+          </PdfExporter>
+
           <PdfExporter 
             :pdf-url="route('evaluation.reports.exportRanking', { ...filterData, format: 'xlsx' })" 
             :show-drawer="false"
@@ -350,6 +364,34 @@ const printColumns = computed(() =>
       </a-row>
 
   </a-form>
+  <Collapse title="ជម្រើសបង្ហាញ (Column Options)">
+    <a-space size="middle" class="flex flex-wrap py-2 px-1">
+      <a-checkbox v-model:checked="showSubjectCol">
+        <a-space size="small">
+          <BookOutlined />
+          ថ្នាក់ & មុខវិជ្ជា (ដែលគ្រូបានបង្រៀន)
+        </a-space>
+      </a-checkbox>
+      <a-checkbox v-model:checked="showStudentPercentCol">
+        <a-space size="small">
+          <TeamOutlined />
+          % និស្សិតចូលរួម
+        </a-space>
+      </a-checkbox>
+      <a-checkbox v-model:checked="showManagementPercentCol">
+        <a-space size="small">
+          <BankOutlined />
+          % ថ្នាក់ដឹកនាំចូលរួម
+        </a-space>
+      </a-checkbox>
+      <a-checkbox v-model:checked="showDataStatusCol">
+        <a-space size="small">
+          <SolutionOutlined />
+          ស្ថានភាពទិន្នន័យ
+        </a-space>
+      </a-checkbox>
+    </a-space>
+  </Collapse>
 
       
     <Deferred data="rankedTeachers">
@@ -489,6 +531,63 @@ const printColumns = computed(() =>
 
               
 
+                <!-- Teacher Subjects Column -->
+                <template v-if="column.key === 'teacher_subjects'">
+                  <a-popover
+                    trigger="click"
+                    placement="left"
+                    @open-change="(v) => v && loadTeacherSubjects(record.teacher_id)"
+                  >
+                    <template #title>
+                      <a-space>
+                        <BookOutlined />
+                        <span>{{ record.name }}</span>
+                      </a-space>
+                    </template>
+                    <template #content>
+                      <div style="min-width:280px; max-height:300px; overflow-y:auto">
+                        <a-spin v-if="loadingTeacherSubjects[record.teacher_id]" />
+                        <a-empty
+                          v-else-if="!teacherSubjectsCache[record.teacher_id]?.length"
+                          :image="'simple'"
+                          description="មិនមានទិន្នន័យ"
+                          style="padding: 8px"
+                        />
+                        <a-list
+                          v-else
+                          :data-source="teacherSubjectsCache[record.teacher_id]"
+                          size="small"
+                          :split="true"
+                        >
+                          <template #renderItem="{ item }">
+                            <a-list-item style="padding: 4px 0">
+                              <a-space direction="vertical" :size="2">
+                                <a-typography-text strong style="font-size:12px">{{ item.subject_name }}</a-typography-text>
+                                <a-space wrap :size="4">
+                                  <a-tag color="blue" style="font-size:10px;margin:0">{{ item.major_name }}</a-tag>
+                                  <a-tag color="purple" style="font-size:10px;margin:0">ឆ្នាំទី {{ item.year_level }}</a-tag>
+                                  <a-tag v-if="item.shift_name && item.shift_name !== 'N/A'" color="green" style="font-size:10px;margin:0">{{ item.shift_name }}</a-tag>
+                                  <a-tag style="font-size:10px;margin:0">ឆមាស {{ item.semester_name }}</a-tag>
+                                </a-space>
+                              </a-space>
+                            </a-list-item>
+                          </template>
+                        </a-list>
+                      </div>
+                    </template>
+                    <a-button type="link" size="small" style="padding:0" @click.stop>
+                      <a-badge
+                        :count="teacherSubjectsCache[record.teacher_id]?.length ?? '?'"
+                        :number-style="{ backgroundColor: '#1677ff', fontSize: '10px' }"
+                      >
+                        <a-tag style="cursor:pointer; margin:0">
+                          <BookOutlined /> {{ teacherSubjectsCache[record.teacher_id] ? teacherSubjectsCache[record.teacher_id].length + ' ថ្នាក់' : 'មើល' }}
+                        </a-tag>
+                      </a-badge>
+                    </a-button>
+                  </a-popover>
+                </template>
+
                 <template v-if="column.key === 'grade'">
                   <a-tag :color="record.grade_color">
                     {{ record.grade }}
@@ -510,7 +609,7 @@ const printColumns = computed(() =>
 
               </template>
 
-              <template #summary>
+              <!-- <template #summary>
                 <a-table-summary fixed v-if="summaryData">
                   <a-table-summary-row >
                     <a-table-summary-cell :index="0" :col-span="7" class="text-right font-bold" style="padding-right: 16px;">
@@ -549,7 +648,9 @@ const printColumns = computed(() =>
                     <a-table-summary-cell :index="12"></a-table-summary-cell>
                   </a-table-summary-row>
                 </a-table-summary>
-              </template>
+              </template> -->
+
+
             </a-table>
 
       </a-col>

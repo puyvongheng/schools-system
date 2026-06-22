@@ -1,5 +1,4 @@
 <template>
-    <AuthenticatedLayout :header-title="t('permissions')">
         <PageHeader :title="t('permissions')" :sub-title="t('manage_access_control')">
             <template #extra>
                     <a-radio-group v-model:value="viewMode" size="small" button-style="solid">
@@ -7,11 +6,6 @@
                         <a-radio-button value="grid"><AppstoreOutlined /></a-radio-button>
                     </a-radio-group>
                     <a-divider type="vertical" />
-                    <a-switch 
-                        v-model:checked="useKhmerDisplay" 
-                        :checked-children="t('display_name')" 
-                        :un-checked-children="t('technical_name') || 'Technical'"
-                    />
                     <a-input-search 
                         v-model:value="filters.search" 
                         :placeholder="t('search_permissions') || 'Search permissions...'" 
@@ -19,48 +13,12 @@
                         allow-clear
                         @search="handleGlobalSearch"
                     />
-                                        <BtnCreate @click="submitCreate" :loading="createForm.processing" />
+                                        <BtnCreate v-if="hasPermission('system.permissions.edit')" @click="openCreateModal" />
 
             </template>
         </PageHeader>
 
-        <div v-if="hasPermission('system.monitor.edit')" class="mb-4 bg-white p-3 rounded shadow-sm border">
-            <h6 class="mb-3 text-primary fw-bold"><PlusCircleOutlined class="me-2"/>{{ t('add_new_permission') || 'Add New Permission' }}</h6>
-                <a-row :gutter="12">
-                    <a-col :xs="24" :sm="12" :md="6">
-                        <a-form-item :label="t('technical_name') || 'Technical Name'" :help="createForm.errors.name" :validate-status="createForm.errors.name ? 'error' : ''" class="mb-2 w-100">
-                            <a-input v-model:value="createForm.name" placeholder="academic.students.view" size="large">
-                                <template #prefix><LockOutlined class="text-muted"/></template>
-                            </a-input>
-                        </a-form-item>
-                    </a-col>
 
-                    <a-col :xs="24" :sm="12" :md="6">
-                        <a-form-item :label="t('module') + ' (Khmer)'" class="mb-2 w-100">
-                            <a-input v-model:value="createForm.module" placeholder="ការគ្រប់គ្រងសិស្ស" size="large">
-                                <template #prefix><TagOutlined class="text-muted"/></template>
-                            </a-input>
-                        </a-form-item>
-                    </a-col>
-
-                    <a-col :xs="24" :sm="12" :md="6">
-                        <a-form-item :label="t('action') + ' (Khmer)'" class="mb-2 w-100">
-                            <a-input v-model:value="createForm.action" placeholder="មើល" size="large">
-                                <template #prefix><FontSizeOutlined class="text-muted"/></template>
-                            </a-input>
-                        </a-form-item>
-                    </a-col>
-
-                    <a-col :xs="24" :sm="12" :md="6">
-                        <a-form-item :label="t('display_name') + ' (Override)'" class="mb-2 w-100">
-                            <a-input v-model:value="createForm.display_name" placeholder="Leave empty for auto" size="large">
-                                <template #prefix><FontSizeOutlined class="text-muted" /></template>
-                            </a-input>
-                        </a-form-item>
-                    </a-col>
-                </a-row>
-         
-        </div>
 
         <template v-if="viewMode === 'table'">
             <a-card :bordered="false" :body-style="{ padding: '0' }">
@@ -131,7 +89,7 @@
                         </template>
 
                         <template v-if="column.key === 'management'">
-                            <a-space v-if="hasPermission('system.monitor.edit')">
+                            <a-space v-if="hasPermission('system.permissions.edit')">
                                 <BtnEdit @click="openEditModal(record)" />
                                 <a-popconfirm title="Delete this permission?" @confirm="deletePermission(record.id)">
                                     <BtnDelete />
@@ -187,6 +145,49 @@
             </div>
         </template>
 
+        <a-modal v-model:open="createModalVisible" :title="t('add_new_permission') || 'Add New Permission'" @ok="submitCreate"
+            :confirmLoading="createForm.processing">
+            <a-form layout="vertical" class="mt-3">
+                <a-form-item class="mb-2">
+                    <a-checkbox v-model:checked="createForm.is_multi">Multi-Create (batch multiple permissions)</a-checkbox>
+                </a-form-item>
+
+                <template v-if="createForm.is_multi">
+                    <a-form-item label="Technical Names" required>
+                        <a-select
+                            v-model:value="createForm.names"
+                            mode="tags"
+                            style="width: 100%"
+                            :token-separators="[',', ' ', '\n']"
+                            placeholder="Type permissions separated by space or comma"
+                        ></a-select>
+                        <small class="text-danger" v-if="createForm.errors.names">{{ createForm.errors.names }}</small>
+                    </a-form-item>
+                </template>
+                <template v-else>
+                    <a-form-item :label="t('technical_name') || 'Technical Name'" required>
+                        <a-input v-model:value="createForm.name" placeholder="e.g. academic.students.view" />
+                        <small class="text-danger" v-if="createForm.errors.name">{{ createForm.errors.name }}</small>
+                    </a-form-item>
+                    <a-row :gutter="12">
+                        <a-col :span="12">
+                            <a-form-item :label="t('module') + ' (Khmer)'">
+                                <a-input v-model:value="createForm.module" placeholder="e.g. ការគ្រប់គ្រងសិស្ស" />
+                            </a-form-item>
+                        </a-col>
+                        <a-col :span="12">
+                            <a-form-item :label="t('action') + ' (Khmer)'">
+                                <a-input v-model:value="createForm.action" placeholder="e.g. មើល" />
+                            </a-form-item>
+                        </a-col>
+                    </a-row>
+                    <a-form-item :label="t('display_name') + ' (Override)'">
+                        <a-input v-model:value="createForm.display_name" placeholder="Leave empty to auto-generate" />
+                    </a-form-item>
+                </template>
+            </a-form>
+        </a-modal>
+
         <a-modal v-model:open="editModalVisible" title="Edit Permission" @ok="submitEdit"
             :confirmLoading="editForm.processing">
             <a-form layout="vertical" class="mt-3">
@@ -212,7 +213,6 @@
             </a-form>
         </a-modal>
 
-    </AuthenticatedLayout>
 </template>
 
 <script setup>
@@ -221,6 +221,7 @@
 
     const { t } = useI18n();
     import { usePermission } from '@/Pages/Permissions/usePermission';
+    import A_log from '@/Pages/components/drawerActivity_log.vue'
 
     const { hasPermission } = usePermission();
     import { useForm, router } from '@inertiajs/vue3';
@@ -252,6 +253,7 @@ import PageHeader from '@/Pages/components/PageHeader.vue';
 
     // 2. State
     const searchInput = ref(null);
+    const createModalVisible = ref(false);
     const editModalVisible = ref(false);
     const useKhmerDisplay = ref(localStorage.getItem('perm_display_mode') === 'khmer');
     const viewMode = ref(localStorage.getItem('perm_view_mode') || 'table');
@@ -292,7 +294,7 @@ import PageHeader from '@/Pages/components/PageHeader.vue';
                 dataIndex: 'display_name',
                 key: 'display_name',
             },
-            ...(hasPermission('system.monitor.edit') ? [{
+            ...(hasPermission('system.permissions.edit') ? [{
                 title: t('actions'),
                 key: 'management',
                 align: 'right',
@@ -307,6 +309,8 @@ import PageHeader from '@/Pages/components/PageHeader.vue';
     });
 
     const createForm = useForm({ 
+        is_multi: false,
+        names: [],
         name: '',
         module: '',
         action: '',
@@ -382,10 +386,16 @@ import PageHeader from '@/Pages/components/PageHeader.vue';
     };
 
     // Create
+    const openCreateModal = () => {
+        createForm.reset();
+        createForm.clearErrors();
+        createModalVisible.value = true;
+    };
+
     const submitCreate = () => {
-        if (!createForm.name) return;
         createForm.post(route('permissions.store'), {
             onSuccess: () => {
+                createModalVisible.value = false;
                 message.success('Permission Added');
                 createForm.reset();
             }

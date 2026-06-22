@@ -6,15 +6,14 @@ use App\Http\Controllers\Controller;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
-use Inertia\Response;
-use Illuminate\Support\Facades\Auth; // ✅ 1. Import Auth
-
+use Inertia\Response; // ✅ 1. Import Auth
 
 class NewPasswordController extends Controller
 {
@@ -38,12 +37,15 @@ class NewPasswordController extends Controller
         $request->validate([
             'token' => 'required',
             'email' => 'required|email',
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'password' => ['required', 'confirmed', 'different:email', Rules\Password::min(8)->symbols()],
         ], [
             'email.required' => 'សូមបញ្ចូលអ៊ីមែល។',
             'email.email' => 'អ៊ីមែលមិនត្រឹមត្រូវទេ។',
             'password.required' => 'សូមបញ្ចូលពាក្យសម្ងាត់ថ្មី។',
-            'password.confirmed' => 'ពាក្យសម្ងាត់មិនត្រូវគ្នា។',
+            'password.confirmed' => 'ពាក្យសម្ងាត់បញ្ជាក់មិនត្រូវគ្នានោះទេ។',
+            'password.different' => 'ពាក្យសម្ងាត់មិនអាចដូចគ្នាទៅនឹងអ៊ីមែលបានទេ!', // 💡 បន្ថែមសារព្រមានខ្មែរ
+            'password.min' => 'ពាក្យសម្ងាត់ត្រូវតែមានយ៉ាងហោចណាស់ 8 តួអក្សរ។',
+            'password.symbols' => 'ពាក្យសម្ងាត់ត្រូវតែមាននិមិត្តសញ្ញាពិសេសយ៉ាងហោចណាស់ 1 តួ (ឧទាហរណ៍៖ @, #, $, %)',
         ]);
 
         // 2. ✅ Attempt password reset

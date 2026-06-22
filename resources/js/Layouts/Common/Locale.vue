@@ -45,8 +45,13 @@ const isKhmer = computed({
 })
 
 // Toggle function
-const toggleLocale = (checked) => {
+const toggleLocale = async (checked) => {
+  try{
   isKhmer.value = checked;
+  }catch(err){
+
+  }
+
 };
 </script>
 

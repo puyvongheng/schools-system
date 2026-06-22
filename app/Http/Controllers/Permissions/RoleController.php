@@ -3,24 +3,24 @@
 namespace App\Http\Controllers\Permissions;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Permission\Role;
-use Spatie\Permission\Models\Permission;
-use Inertia\Inertia;
-use Illuminate\Validation\Rule;
-
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Spatie\Permission\Models\Permission;
 
 class RoleController extends Controller implements HasMiddleware
 {
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:system.monitor.view', only: ['index']),
-            new Middleware('permission:system.monitor.edit', only: ['store', 'update', 'destroy']),
+            new Middleware('permission:system.roles.view', only: ['index']),
+            new Middleware('permission:system.roles.edit', only: ['store', 'update', 'destroy']),
         ];
     }
+
     /**
      * Display a listing of the resource.
      */
@@ -55,19 +55,19 @@ class RoleController extends Controller implements HasMiddleware
             ->latest()
             ->take(10)
             ->get()
-            ->map(fn($a) => [
+            ->map(fn ($a) => [
                 'id' => $a->id,
                 'description' => $a->description,
                 'event' => $a->event,
-                
+
                 'causer_id' => $a->causer_id,
                 'causer_type' => class_basename($a->causer_type),
                 'causer_name' => $a->causer ? ($a->causer->userInformation?->full_name ?? $a->causer->name) : 'System',
                 'causer_avatar' => $a->causer?->userInformation?->avatar,
 
-            'subject_id' => $a->subject_id,
-            'properties' => $a->properties,
-            'created_at' => $a->created_at?->format('d/m/Y H:i'),
+                'subject_id' => $a->subject_id,
+                'properties' => $a->properties,
+                'created_at' => $a->created_at?->format('d/m/Y H:i'),
             ]);
 
         return Inertia::render('Permissions/Roles', [
@@ -90,18 +90,25 @@ class RoleController extends Controller implements HasMiddleware
             'color' => 'nullable|string|max:255',
             'level' => 'nullable|integer',
             'default_route' => 'nullable|string|max:255',
-            'permissions' => 'array'
+            'permissions' => 'array',
         ]);
+
+        $myMaxLevel = auth()->user()->roles->max('level') ?? 0;
+        $requestedLevel = $request->level ?? 0;
+
+        if ($requestedLevel > $myMaxLevel) {
+            return redirect()->back()->with('error', 'You cannot create a role with a level higher than your own max level (' . $myMaxLevel . ').');
+        }
 
         $role = Role::create([
             'name' => $request->name,
             'display_name' => $request->display_name,
             'color' => $request->color,
-            'level' => $request->level ?? 0,
-            'default_route' => $request->default_route
+            'level' => $requestedLevel,
+            'default_route' => $request->default_route,
         ]);
 
-        if (!empty($request->permissions)) {
+        if (! empty($request->permissions)) {
             $role->syncPermissions($request->permissions);
         }
 
@@ -119,19 +126,39 @@ class RoleController extends Controller implements HasMiddleware
             'color' => 'nullable|string|max:255',
             'level' => 'nullable|integer',
             'default_route' => 'nullable|string|max:255',
-            'permissions' => 'array'
+            'permissions' => 'array',
         ]);
+
+        $myMaxLevel = auth()->user()->roles->max('level') ?? 0;
+        $requestedLevel = $request->level ?? 0;
+
+        if ($role->level > $myMaxLevel) {
+            return redirect()->back()->with('error', 'You do not have permission to modify a role that outranks you.');
+        }
+
+        if ($requestedLevel > $myMaxLevel) {
+            return redirect()->back()->with('error', 'You cannot set a role level higher than your own max level (' . $myMaxLevel . ').');
+        }
 
         $role->update([
             'name' => $request->name,
             'display_name' => $request->display_name,
             'color' => $request->color,
-            'level' => $request->level ?? 0,
-            'default_route' => $request->default_route
+            'level' => $requestedLevel,
+            'default_route' => $request->default_route,
         ]);
 
+        // 🔒 PROTECTION: Admin role must always keep all system.* permissions
+        // This prevents accidental or malicious lockout of the management system.
+        $newPermissions = $request->permissions ?? [];
+        if ($role->name === 'Admin' || $role->name === 'Administrator') {
+            $systemPermissions = Permission::where('name', 'like', 'system.%')->pluck('name')->toArray();
+            // Merge: keep all system.* perms regardless of what was submitted
+            $newPermissions = array_unique(array_merge($newPermissions, $systemPermissions));
+        }
+
         // Sync permissions (if empty array passed, it removes all permissions)
-        $role->syncPermissions($request->permissions ?? []);
+        $role->syncPermissions($newPermissions);
 
         return redirect()->back()->with('success', 'Role updated successfully.');
     }
@@ -148,7 +175,13 @@ class RoleController extends Controller implements HasMiddleware
             return redirect()->back()->with('error', 'This core system role is protected and cannot be deleted.');
         }
 
+        $myMaxLevel = auth()->user()->roles->max('level') ?? 0;
+        if ($role->level > $myMaxLevel) {
+            return redirect()->back()->with('error', 'You do not have permission to delete a role that outranks you.');
+        }
+
         $role->delete();
+
         return redirect()->back()->with('success', 'Role deleted successfully.');
     }
 }

@@ -5,16 +5,13 @@ import * as Icons from '@ant-design/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { getMenuData } from './MenuData'
 import { usePermission } from '@/Pages/Permissions/usePermission'
-import AvatarInfo from './name_email_profile.vue'
 import UserMenuIcon from './UserMenuIcon.vue'
-import { message, theme } from 'ant-design-vue'
-
+import { theme } from 'ant-design-vue'
 const { t } = useI18n()
 const page = usePage()
 const { hasPermission, hasRole } = usePermission()
 const { useToken } = theme
 const { token } = useToken()
-
 const props = defineProps({
   collapsed: Boolean
 })
@@ -22,14 +19,11 @@ const props = defineProps({
 /* STATE */
 const openKeys = ref(JSON.parse(localStorage.getItem('openKeys') || '[]'))
 const selectedKeys = ref([])
-
 /* USER */
 const user = computed(() => page.props.auth?.user)
-
 const isStudent = computed(() => !!user.value?.student)
 const isTeacher = computed(() => !!user.value?.teacher)
 const isLeader = computed(() => !!user.value?.student?.is_leader)
-
 /* MENU DATA */
 const rawMenuData = computed(() =>
   getMenuData(t, {
@@ -80,7 +74,7 @@ const getIcon = (name) => Icons[name] || null
 /* NAV */
   /* NAV */
   /* NAV */
-  const handleMenuClick = ({ key }) => {
+const handleMenuClick = ({ key }) => {
     const item = flatMenu.value.find(i => i.key === key)
 
     // ការពារដាច់ខាត៖ បើរក Item មិនឃើញ ឬ Item នោះគ្មាន href ទេ ឱ្យឈប់ដំណើរការភ្លាម (return ចោល)
@@ -94,6 +88,7 @@ const getIcon = (name) => Icons[name] || null
       preserveState: true
     })
   }
+
 /* OPEN */
 const handleOpenChange = (keys) => {
   openKeys.value = keys
@@ -105,8 +100,10 @@ watch(
   () => page.url,
   (url) => {
     const clean = url.split('?')[0]
+
     const match = flatMenu.value.find(i => i.href === clean)
-    if (match) selectedKeys.value = [match.key]
+
+    selectedKeys.value = match ? [match.key] : []
   },
   { immediate: true }
 )
@@ -117,7 +114,7 @@ watch(openKeys, v => {
 </script>
 
 <template>
-  <div class="premium-sidebar">
+  <div class="premium-sidebar ">
 
     <!-- MAIN MENU -->
     <a-menu
@@ -212,9 +209,8 @@ watch(openKeys, v => {
 
     width: calc(100% - 24px) !important;
 
-background: v-bind('token.colorPrimary') !important;
-    /* ⚪ អក្សរពណ៌សជានិច្ចពេលទាញយក (Selected) */
-    color: #ffffff !important;
+/* background: v-bind('token.colorPrimary') !important;
+    color: #ffffff !important; */
     /* 🔄 Border Radius រត់តាម Ant Design Token ទាំងស្រុង */
     border-radius: v-bind('token.borderRadiusLG + "px"') !important;
     
@@ -249,8 +245,8 @@ background: v-bind('token.colorPrimary') !important;
 /* Submenu Title active state (when a child is selected) */
 :deep(.ant-menu-submenu-selected > .ant-menu-submenu-title) {
         
-    background: v-bind('token.colorPrimary' ) !important;
-    color: #ffffff !important;
+    /* background: v-bind('token.colorPrimary' ) !important;
+    color: #ffffff !important; */
 
 
 }

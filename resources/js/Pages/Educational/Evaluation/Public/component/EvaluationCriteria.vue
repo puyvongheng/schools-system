@@ -9,10 +9,10 @@
     <div class="criteria-header flex items-center justify-between mb-4">
       <div class="flex items-center">
 
-   <!-- Modern Question Badge: អណ្តែតនៅជ្រុងខាងលើឆ្វេង (Absolute Positioning) -->
+   <!-- Modern Question Badge -->
     <span 
-    style="border-radius: 1px 4px 50px 0px;"
-      class="absolute -top-1 -left-1 inline-flex items-center justify-center   px-3 py-1.5   bg-[#2d9bd9] text-white  dark:text-slate-300 z-10"
+      style="border-radius: 1px 4px 50px 0px;"
+      class="absolute -top-1 -left-1 inline-flex items-center justify-center px-3 py-1.5 bg-[#2d9bd9] text-white dark:text-slate-300 z-10"
     >
       Q{{ index + 1 }}
       |
@@ -27,59 +27,36 @@
       </a-typography-text>
     </div>
 
+    <a-typography-title :level="4">
+      <a-avatar shape="square" size="small">
+        {{ criteria.code }}
+      </a-avatar>
+      {{ criteria.question }}
+    </a-typography-title>
 
-            
-    <a-typography-title :level="4" >
-      
-      <a-avatar
-            shape="square"
-            size="small"
-          >
-            {{ criteria.code }}
-          </a-avatar>
-          
-          {{ criteria.question }}</a-typography-title>
-  
-    <div class="rating-grid grid grid-cols-5 gap-3" :class="{ 'opacity-50 pointer-events-none grayscale': isLocked }">
-      <div v-for="n in (settings?.max_score || 5)" :key="n" 
-           class="rating-option cursor-pointer group"
-           @click="!isLocked && $emit('update:score', n)">
-      
-       <a-card 
-  :class="[
-    'h-12 flex items-center justify-center  transition-all duration-300 text-lg cursor-pointer',
-    score === n 
-      ? 'bg-[#2d9bd9] border-[#2d9bd9] text-white shadow-lg shadow-[#2d9bd9]/40 selected-pop scale-110' 
-      : 'bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-400 dark:text-slate-500 hover:border-[#2d9bd9] hover:text-[#2d9bd9]'
-  ]"
-  :style="{ borderRadius: token.borderRadiusLG + 'px' }"
-  :body-style="{ padding: 0, height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }"
->
-  {{ n }}
-</a-card>
+    <!-- Star Rating (ផ្កាយ) -->
+    <div>
+      <div class="flex flex-col items-start gap-2 evenly">
+        <a-rate
+          :value="score"
+          :count="settings?.max_score || 5"
+          :tooltips="starTooltips"
+          allow-clear
+          @change="(val) => $emit('update:score', val)"
+          class=" text-5xl"
+        />
 
-
-        <a-typography-text class="!text-[8px] !text-center !mt-2 !opacity-0 group-hover:!opacity-100 !transition-opacity !duration-300 !text-slate-400 !block">
-           {{ settings?.score_labels?.[n] || n }}
-        </a-typography-text>
+        <!-- <a-typography-text v-if="score" class="!text-sm !text-amber-500 !font-semibold">
+          ★ {{ starTooltips[score - 1] }}
+        </a-typography-text> -->
       </div>
-    </div>
-    
-    <div v-if="isLocked" class="mt-2 text-center">
-       <a-typography-text class="!text-[9px] !text-slate-400 !italic animate-pulse">
-          សូមអានសំណួរ... (Please read carefully)
-       </a-typography-text>
     </div>
   </a-card>
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from 'vue';
+import { ref, computed } from 'vue';
 import { ExclamationCircleOutlined } from '@ant-design/icons-vue';
-import { theme } from 'ant-design-vue';
-
-const { useToken } = theme;
-const { token } = useToken();
 
 const props = defineProps({
   id: String,
@@ -88,34 +65,14 @@ const props = defineProps({
   score: Number,
   showError: Boolean,
   settings: Object,
-  canStartCooldown: Boolean
 });
 defineEmits(['update:score']);
 
-const isLocked = ref(true);
-const isCooldownRunning = ref(false);
-
-const runCooldown = () => {
-  if (isCooldownRunning.value || !isLocked.value) return;
-  isCooldownRunning.value = true;
-  
-  const delay = 2000; // 2 seconds per question after previous is answered
-  setTimeout(() => {
-    isLocked.value = false;
-    isCooldownRunning.value = false;
-  }, delay);
-};
-
-onMounted(() => {
-  if (props.canStartCooldown) {
-    runCooldown();
-  }
+// Khmer star tooltips: ផ្កាយ១ ... ផ្កាយ N
+const khmerNums = ['១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩', '១០'];
+const starTooltips = computed(() => {
+  const max = props.settings?.max_score || 5;
+  return Array.from({ length: max }, (_, i) => `${khmerNums[i] || (i + 1)} ពិន្ទុក`);
 });
-
-// Watch for when it's allowed to start cooldown
-watch(() => props.canStartCooldown, (newVal) => {
-  if (newVal) {
-    runCooldown();
-  }
-}, { immediate: true });
 </script>
+

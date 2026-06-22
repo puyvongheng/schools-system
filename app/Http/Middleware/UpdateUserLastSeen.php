@@ -22,15 +22,8 @@ class UpdateUserLastSeen
             // Only update cache if it's been more than 1 minute to save resources
             // Cache is much faster than Database for 10k+ users
             if (!Cache::has($cacheKey) || now()->diffInMinutes(Cache::get($cacheKey)) >= 1) {
-                Cache::put($cacheKey, now(), now()->addDays(7));
-            }
-
-
-            // Sync to Database every 10 minutes to save DB queries
-            if (!$user->last_seen_at || now()->diffInMinutes($user->last_seen_at) >= 10) {
-                $user->last_seen_at = now();
-                $user->timestamps = false; // Prevent updated_at from changing
-                $user->save();
+           
+            Cache::put($cacheKey, now(), now()->addDays(7));
             }
             
         }

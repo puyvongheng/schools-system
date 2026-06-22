@@ -9,6 +9,7 @@ import {
     ThunderboltOutlined,
 
 } from '@ant-design/icons-vue'
+import A_log from '@/Pages/components/drawerActivity_log.vue'
 
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
@@ -94,7 +95,7 @@ const gradeCols = computed(() => [
     { title: t('gpa'),          dataIndex: 'grade_point', align: 'center' },
     { title: t('description'),  dataIndex: 'description' },
     { title: t('pass_fail'),  dataIndex: 'is_passing',  align: 'center', width: 110 },
-    ...(hasPermission(['edit_scoressettings', 'delete_scoressettings']) ? [{
+    ...(hasPermission(['academic.scoressettings.edit', 'academic.scoressettings.delete']) ? [{
         title: t('action'),
         dataIndex: 'actions',
         align: 'center',
@@ -106,36 +107,25 @@ const gradeCols = computed(() => [
 </script>
 
 <template>
-    <AuthenticatedLayout>
         <PageHeader
             :title="t('grade_settings')"
         >
             <template #extra>
-                    <a-button v-if="hasPermission('create_scoressettings')" :loading="seeding" @click="seedDefaults" type="primary" shape="round" class="w-full sm:w-auto transition-transform hover:-translate-y-0.5 text-white" style="background:linear-gradient(135deg,#f59e0b,#d97706);border:none;box-shadow:0 4px 6px -1px rgba(245,158,11,.3);">
+                    <BtnCreate  v-if="hasPermission('academic.scoressettings.create')" :loading="seeding" @click="seedDefaults" type="primary"  class="w-full sm:w-auto transition-transform hover:-translate-y-0.5 text-white" style="background:linear-gradient(135deg,#f59e0b,#d97706);border:none;box-shadow:0 4px 6px -1px rgba(245,158,11,.3);">
                         <ThunderboltOutlined /> {{ t('auto_seed_grades') }}
-                    </a-button>
-                      <BtnCreate @click="openCreateGrade" class="w-full sm:w-auto" v-if="hasPermission('academic.scoressettings.create')" />
+                    </BtnCreate >
+                      <BtnCreate @click="openCreateGrade" v-if="hasPermission('academic.scoressettings.create')" />
 
                     <!-- <PdfExporter :pdfUrl="exportPdfUrl">
                         <template #button-label><span>{{ t('pdf') }}</span></template>
                     </PdfExporter> -->
 
-                    <BtnActivity @click="activityDrawer = true" v-if="hasPermission('system.activitylogs.view')" />
+                    <A_log :activities="activities" />
             </template>
         </PageHeader>
 
             <!-- Grade Visual Cards -->
-            <div class="grade-cards mb-4" v-if="filteredGrades.length">
-                <div v-for="g in filteredGrades" :key="g.id" class="grade-chip"
-                     :style="{ borderColor: gradeColor(g.grade), background: gradeColor(g.grade) + '18' }">
-                    <span class="grade-letter" :style="{ color: gradeColor(g.grade) }">{{ g.grade }}</span>
-                    <span class="grade-range">{{ g.min_score }}–{{ g.max_score }}</span>
-                    <span class="grade-gpa">GPA {{ g.grade_point }}</span>
-                </div>
-            </div>
-
-            <a-empty v-else :description="t('msg_no_grades_auto_seed_hint')" />
-
+       
             <a-table :data-source="filteredGrades" :columns="gradeCols" row-key="id"
                 bordered class="premium-table" :pagination="{ pageSize: 10 }" :scroll="{ x: 'max-content' }">
                 <template #bodyCell="{ column, record }">
@@ -151,9 +141,9 @@ const gradeCols = computed(() => [
                         </a-tag>
                     </template>
                     <template v-if="column.dataIndex === 'actions'">
-                        <a-space v-if="hasPermission(['edit_scoressettings', 'delete_scoressettings'])">
-                            <BtnEdit v-if="hasPermission('edit_scoressettings')" @click="openEditGrade(record)" />
-                            <a-popconfirm v-if="hasPermission('delete_scoressettings')" :title="t('msg_confirm_delete_grade')" :ok-text="t('delete')" :cancel-text="t('cancel')" ok-type="danger"
+                        <a-space v-if="hasPermission(['academic.scoressettings.edit', 'academic.scoressettings.delete'])">
+                            <BtnEdit v-if="hasPermission('academic.scoressettings.edit')" @click="openEditGrade(record)" />
+                            <a-popconfirm v-if="hasPermission('academic.scoressettings.delete')" :title="t('msg_confirm_delete_grade')" :ok-text="t('delete')" :cancel-text="t('cancel')" ok-type="danger"
                                 @confirm="destroyGrade(record.id)">
                                 <BtnDelete />
                             </a-popconfirm>
@@ -227,16 +217,7 @@ const gradeCols = computed(() => [
             </a-form>
         </a-modal>
 
-        <!-- ACTIVITY LOG DRAWER -->
-        <a-drawer
-            :title="t('activity_log')"
-            placement="right"
-            width="min(100vw, 600px)"
-            v-model:open="activityDrawer"
-        >
-            <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
-        </a-drawer>
-    </AuthenticatedLayout>
+       
 </template>
 
 <style scoped>

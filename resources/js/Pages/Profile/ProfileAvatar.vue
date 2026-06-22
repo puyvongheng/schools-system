@@ -1,6 +1,5 @@
 <template>
-  <!-- 🖼️ Avatar Section wrapped in a-card -->
-  <a-card >
+
     <a-row :gutter="[40, 24]" type="flex" align="bottom">
       
       <!-- Avatar Column -->
@@ -21,18 +20,33 @@
           <!-- User Details -->
           <a-col :xs="24" :xl="14" class="info-text-align">
             <a-space direction="vertical" size="middle" style="width: 100%;">
-              
               <!-- Role Badges -->
               <a-space size="small" wrap class="badge-justify">
-                <a-tag 
+
+                     <Level
+                    :level="$page.props.auth.max_role_level "
+                    :color="record.roles[0].color" 
+                    class="inline-block"/>
+                    <div
                   v-for="role in record.roles" 
                   :key="role.id" 
-                  :color="role.color" 
-                  style="margin: 0; border-radius: 9999px; padding: 2px 16px; border: none; font-weight: bold; uppercase: true; font-size: 10px; letter-spacing: 0.05em;"
+                 
                 >
+
+                    <span class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full shadow-md shadow-black/30 p-2" :style="`background-color: ${role.color};`"></span>
                   {{ role.display_name || role.name }}
-                </a-tag>
+                  </span>
+
+
+                </div>
+           
+
+            
               </a-space>
+
+
+
 
               <!-- Email & Verification Status -->
               <a-space size="middle" align="center" class="badge-justify">
@@ -79,7 +93,9 @@
         </a-row>
       </a-col>
     </a-row>
-  </a-card>
+
+    
+
 </template>
 
 <script setup>
@@ -88,6 +104,8 @@ import { useI18n } from 'vue-i18n';
 import { theme } from 'ant-design-vue';
 import Btn from '@/Pages/components/buttons/Btn.vue';
 import AvatarTable from '@/Pages/components/AvatarTable.vue';
+                    import Level from '@/Pages/Permissions/level.vue'
+
 import {
     MailOutlined,
     CheckCircleOutlined,

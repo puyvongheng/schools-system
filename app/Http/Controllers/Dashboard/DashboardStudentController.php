@@ -82,129 +82,189 @@ class DashboardStudentController extends Controller implements HasMiddleware
                     ->where('semester_id', $filters['semester_id'])
                     ->where('year_level', $filters['year_level']);
             });
-            $selectedEnrollment = $enrollmentQuery->first();
+            $selectedEnrollments = $enrollmentQuery->get();
         } else {
-            $selectedEnrollment = $student->latestEnrollment()
+            $latest = $student->latestEnrollment()
                 ->whereHas('curriculum')
-                ->with([
-                    'curriculum.majorDegreeLevel.major:id,name,department_id',
-                    'curriculum.majorDegreeLevel.degreeLevel:id,name',
-                    'curriculum.majorDegreeLevel.major.department.faculty:id,name',
-                    'curriculum.studyShift:id,name',
-                    'curriculum.academicYear:id,name',
-                    'curriculum.semester:id,name',
-                    'curriculum.generation:id,generations as name',
-                    'curriculum.subjects:id,name',
-                    'payments:id,student_enrollment_id'
-                ])
                 ->first();
+                
+            if ($latest && $latest->curriculum) {
+                $filters['academic_year_id'] = $latest->curriculum->academic_year_id;
+                $filters['semester_id'] = $latest->curriculum->semester_id;
+                $filters['year_level'] = $latest->curriculum->year_level;
+                
+                $enrollmentQuery->whereHas('curriculum', function ($q) use ($filters) {
+                    $q->where('academic_year_id', $filters['academic_year_id'])
+                        ->where('semester_id', $filters['semester_id'])
+                        ->where('year_level', $filters['year_level']);
+                });
+                $selectedEnrollments = $enrollmentQuery->get();
+            } else {
+                $selectedEnrollments = collect();
+            }
         }
 
-        if (!$selectedEnrollment) {
+        if ($selectedEnrollments->isEmpty()) {
             return Inertia::render('students/DashboardStudent', [
-                'data' => ['student' => $student],
+                'data' => ['student' => $student, 'enrollmentsData' => []],
                 'options' => ['history' => $enrollmentHistory],
                 'filters' => $filters
             ]);
         }
 
-        // Set current filters if they were empty
-        if (!$filters['academic_year_id'] && $selectedEnrollment->curriculum) {
-            $filters['academic_year_id'] = $selectedEnrollment->curriculum->academic_year_id;
-            $filters['semester_id'] = $selectedEnrollment->curriculum->semester_id;
-            $filters['year_level'] = $selectedEnrollment->curriculum->year_level;
-        }
-
         // ── Defer Heavy Queries ──
-        $getDeferredData = function () use ($student, $selectedEnrollment) {
-     
-            // ── Evaluation Status ──
-            $needsEvaluation = false;
-            $evaluationSlug = null;
-            $userId = auth()->id();
-            $semId = $selectedEnrollment->curriculum->semester_id;
-            $academicYearId = $selectedEnrollment->curriculum->academic_year_id;
+        $getDeferredData = function () use ($student, $selectedEnrollments) {
+            $enrollmentsData = [];
 
+            foreach ($selectedEnrollments as $selectedEnrollment) {
+                // ── Evaluation Status ──
+                $needsEvaluation = false;
+                $evaluationSlug = null;
+                $userId = auth()->id();
+                $semId = $selectedEnrollment->curriculum->semester_id;
+                $academicYearId = $selectedEnrollment->curriculum->academic_year_id;
 
-            $activeForm = EvaluationForm::getActiveForm($academicYearId, $semId, $selectedEnrollment);
+                $activeForm = EvaluationForm::getActiveForm($academicYearId, $semId, $selectedEnrollment);
 
-            if ($activeForm) {
-                $evaluationSlug = $activeForm->slug;
-                $teachersInSem = Score::where('student_enrollment_id', $selectedEnrollment->id)
-                    ->pluck('teacher_id')
-                    ->filter() ->unique() ->toArray();
-                if (!empty($teachersInSem)) {
-                    $needsEvaluation = !$activeForm->isCompletedByStudent($userId, $teachersInSem);
+                if ($activeForm) {
+                    $evaluationSlug = $activeForm->slug;
+                    $teachersInSem = Score::where('student_enrollment_id', $selectedEnrollment->id)
+                        ->pluck('teacher_id')
+                        ->filter()->unique()->toArray();
+                    
+                    if (empty($teachersInSem)) {
+                        $teachersInSem = \App\Models\Educational\Curriculum\CurriculumSubject::where('curriculum_id', $selectedEnrollment->curriculum_id)
+                            ->pluck('teacher_id')->filter()->unique()->toArray();
+                    }
+
+                    if (!empty($teachersInSem)) {
+                        $needsEvaluation = !$activeForm->isCompletedByStudent($userId, $teachersInSem);
+                    } else {
+                        $needsEvaluation = true;
+                    }
                 }
-            }
-            
 
-            // Scores
-            $scores = collect();
-            // if (!$needsEvaluation) {
+                // Scores
                 $scores = $student->scores()
                     ->where('student_enrollment_id', $selectedEnrollment->id)
                     ->select('subject_id', DB::raw('SUM(score) as total_score'))
                     ->groupBy('subject_id')
                     ->pluck('total_score', 'subject_id');
-            // }
 
-            $hasYearSettings = ScoreGradeSetting::exists();
-            $resolverYearId = $hasYearSettings ? $academicYearId : null;
+                $totalSubjects = $selectedEnrollment->curriculum->subjects->count();
+                $subjectsWithScoresCount = $scores->count();
+                $isScoresComplete = ($totalSubjects > 0 && $subjectsWithScoresCount >= $totalSubjects);
 
-            $all_subjects = $selectedEnrollment->curriculum->subjects->map(function ($sub) use ($scores, $resolverYearId) {
-                $scoreValue = isset($scores[$sub->id]) ? (float) $scores[$sub->id] : null;
-                $gradeInfo = ($scoreValue !== null && $resolverYearId !== null) ? ScoreGradeSetting::resolveGrade($scoreValue, (int) $resolverYearId) : null;
+                $hideScores = false;
+                $showEvaluationButton = false;
+                $disableEvaluationButton = false;
+                $noEvaluationForm = !$activeForm;
 
-                return [
-                    'id' => $sub->id,
-                    'name' => $sub->name,
-                    'score' => $scoreValue,
-                    'grade' => $gradeInfo ? $gradeInfo->grade : null,
-                    'grade_description' => $gradeInfo ? $gradeInfo->description : null,
-                    'min_score' => $gradeInfo ? (float) $gradeInfo->min_score : null,
-                    'max_score' => $gradeInfo ? (float) $gradeInfo->max_score : null,
-                    'color' => $gradeInfo ? ($gradeInfo->is_passing ? 'success' : 'error') : 'default'
+                if (!$isScoresComplete) {
+                    $hideScores = true;
+                    if ($activeForm && $needsEvaluation) {
+                        $showEvaluationButton = true;
+                        $disableEvaluationButton = true;
+                    } else {
+                        $showEvaluationButton = false;
+                    }
+                } else {
+                    if ($noEvaluationForm) {
+                        $hideScores = true;
+                        $showEvaluationButton = false;
+                        $disableEvaluationButton = false;
+                    } else if ($needsEvaluation) {
+                        $hideScores = true;
+                        $showEvaluationButton = true;
+                        $disableEvaluationButton = false;
+                    } else {
+                        $hideScores = false;
+                        $showEvaluationButton = false;
+                        $disableEvaluationButton = false;
+                    }
+                }
+
+                $hasYearSettings = ScoreGradeSetting::exists();
+                $resolverYearId = $hasYearSettings ? $academicYearId : null;
+
+                $all_subjects = $selectedEnrollment->curriculum->subjects->map(function ($sub) use ($scores, $resolverYearId, $hideScores) {
+                    $scoreValue = isset($scores[$sub->id]) ? (float) $scores[$sub->id] : null;
+                    $hasScore = isset($scores[$sub->id]);
+
+                    if ($hideScores && $hasScore) {
+                        return [
+                            'id' => $sub->id,
+                            'name' => $sub->name,
+                            'score' => null,
+                            'has_score' => true,
+                            'grade' => null,
+                            'grade_description' => null,
+                            'min_score' => null,
+                            'max_score' => null,
+                            'color' => 'default'
+                        ];
+                    }
+
+                    $gradeInfo = ($scoreValue !== null && $resolverYearId !== null) ? ScoreGradeSetting::resolveGrade($scoreValue, (int) $resolverYearId) : null;
+
+                    return [
+                        'id' => $sub->id,
+                        'name' => $sub->name,
+                        'score' => $scoreValue,
+                        'has_score' => $hasScore,
+                        'grade' => $gradeInfo ? $gradeInfo->grade : null,
+                        'grade_description' => $gradeInfo ? $gradeInfo->description : null,
+                        'min_score' => $gradeInfo ? (float) $gradeInfo->min_score : null,
+                        'max_score' => $gradeInfo ? (float) $gradeInfo->max_score : null,
+                        'color' => $gradeInfo ? ($gradeInfo->is_passing ? 'success' : 'error') : 'default'
+                    ];
+                });
+
+                // Ranking
+                $rankingData = null;
+                if (!$hideScores) {
+                    $curriculumId = $selectedEnrollment->curriculum_id;
+                    $rankings = \App\Models\Educational\Student\StudentEnrollment::where('curriculum_id', $curriculumId)
+                        ->leftJoin('scores', 'student_enrollments.id', '=', 'scores.student_enrollment_id')
+                        ->select('student_enrollments.student_id', DB::raw('IFNULL(SUM(scores.score), 0) as total_score'))
+                        ->groupBy('student_enrollments.student_id')
+                        ->orderByDesc('total_score')
+                        ->get();
+
+                    $totalStudents = $rankings->count();
+                    $studentRank = $rankings->search(fn($i) => (int) $i->student_id === (int) $student->id);
+
+                    $subjectsWithScores = $all_subjects->filter(fn($s) => $s['score'] !== null);
+                    $scoreValues = $subjectsWithScores->pluck('score')->map(fn($s) => (float) $s);
+                    $averageScore = $scoreValues->count() > 0 ? $scoreValues->average() : 0.0;
+                    $overallGradeInfo = ($averageScore > 0 && $resolverYearId !== null) ? ScoreGradeSetting::resolveGrade($averageScore, (int) $resolverYearId) : null;
+
+                    $rankingData = [
+                        'rank' => $studentRank !== false ? $studentRank + 1 : null,
+                        'total' => $totalStudents,
+                        'total_score' => (float) $scores->sum(),
+                        'average_score' => round($averageScore, 2),
+                        'grade' => $overallGradeInfo ? $overallGradeInfo->grade : null,
+                        'grade_description' => $overallGradeInfo ? $overallGradeInfo->description : null,
+                    ];
+                }
+
+                $enrollmentsData[] = [
+                    'enrollment' => $selectedEnrollment,
+                    'all_subjects' => $all_subjects,
+                    'ranking' => $rankingData,
+                    'needs_evaluation' => $needsEvaluation,
+                    'show_evaluation_button' => $showEvaluationButton,
+                    'disable_evaluation_button' => $disableEvaluationButton,
+                    'no_evaluation_form' => $noEvaluationForm,
+                    'evaluation_slug' => $evaluationSlug,
+                    'hide_scores' => $hideScores,
                 ];
-            });
-
-            // Ranking
-            $curriculumId = $selectedEnrollment->curriculum_id;
-            $rankings = \App\Models\Educational\Student\StudentEnrollment::where('curriculum_id', $curriculumId)
-                ->leftJoin('scores', 'student_enrollments.id', '=', 'scores.student_enrollment_id')
-                ->select('student_enrollments.student_id', DB::raw('IFNULL(SUM(scores.score), 0) as total_score'))
-                ->groupBy('student_enrollments.student_id')
-                ->orderByDesc('total_score')
-                ->get();
-
-            $totalStudents = $rankings->count();
-            $studentRank = $rankings->search(fn($i) => (int) $i->student_id === (int) $student->id);
-
-            $subjectsWithScores = $all_subjects->filter(fn($s) => $s['score'] !== null);
-            $scoreValues = $subjectsWithScores->pluck('score')->map(fn($s) => (float) $s);
-            $averageScore = $scoreValues->count() > 0 ? $scoreValues->average() : 0.0;
-            $overallGradeInfo = ($averageScore > 0 && $resolverYearId !== null) ? ScoreGradeSetting::resolveGrade($averageScore, (int) $resolverYearId) : null;
-
-
-            $rankingData = [
-                'rank' => $studentRank !== false ? $studentRank + 1 : null,
-                'total' => $totalStudents,
-                'total_score' => (float) $scores->sum(),
-                'average_score' => round($averageScore, 2),
-                'grade' => $overallGradeInfo ? $overallGradeInfo->grade : null,
-                'grade_description' => $overallGradeInfo ? $overallGradeInfo->description : null,
-            ];
-
-    
+            }
 
             return [
                 'student' => $student,
-                'latestEnrollment' => $selectedEnrollment,
-                'all_subjects' => $all_subjects,
-                'semesters' => $selectedEnrollment->curriculum->semester,
-                'ranking' => $rankingData,
-                'needs_evaluation' => $needsEvaluation,
-                'evaluation_slug' => $evaluationSlug,
+                'enrollmentsData' => $enrollmentsData,
             ];
         };
 

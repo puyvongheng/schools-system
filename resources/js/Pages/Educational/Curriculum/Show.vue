@@ -128,7 +128,6 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
 </script>
 
 <template>
-    <AuthenticatedLayout>
         <Deferred :data="['curriculum', 'students', 'teachers', 'allSubjects', 'timetableEntries']">
             <template #fallback>
                 <div class="p-8 space-y-8">
@@ -302,7 +301,6 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
         <AddSubjectsModal :subjects="allSubjects" :teachers="teachers" :timetable-entries="timetableEntries" :faculties="faculties" />
             </div>
         </Deferred>
-    </AuthenticatedLayout>
 </template>
 
 

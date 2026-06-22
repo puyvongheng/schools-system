@@ -3,16 +3,14 @@
     import { router, useForm, Link } from '@inertiajs/vue3'
     import {
         message,
-        Card,
-        Descriptions,
-        Tag,
         Divider,
-        Drawer
+        
     } from 'ant-design-vue'
     import { BankOutlined, HistoryOutlined, ArrowRightOutlined } from '@ant-design/icons-vue'
     import { useI18n } from 'vue-i18n'
     import { usePermission } from '@/Pages/Permissions/usePermission'
-    
+    import A_log from '@/Pages/components/drawerActivity_log.vue'
+
     const { t } = useI18n()
     const { hasPermission } = usePermission()
 
@@ -21,9 +19,6 @@
 
     import StudentRegistrationForm from './components/Registration/StudentRegistrationForm.vue'
     import StudentForm from './components/Profile/StudentForm.vue'
-    import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
-    import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
-
     import UserInformationForm from '@/Pages/Educational/UserInformation/Form.vue'
     import TelegramUsersForm from '@/Pages/Educational/UserInformation/telegram_usersForm.vue'
 
@@ -83,8 +78,6 @@
             props.current_address?.address_line1,
             props.mom?.id,
             props.dad?.id,
-            props.student.education?.high_school_name,
-            props.student.document?.high_school_diploma_image
         ];
         
         const filled = fields.filter(f => f !== null && f !== undefined && f !== '').length;
@@ -108,8 +101,6 @@
             { value: props.current_address?.address_line1, label: t('current_address') },
             { value: props.mom?.id, label: t('mother') },
             { value: props.dad?.id, label: t('father') },
-            { value: props.student.education?.high_school_name, label: t('high_school') },
-            { value: props.student.document?.high_school_diploma_image, label: t('diploma') }
         ];
         
         return fields.filter(f => f.value === null || f.value === undefined || f.value === '').map(f => f.label || 'Unknown field');
@@ -150,22 +141,8 @@
         ]);
     });
 
-    const academicCompletion = computed(() => {
-        if (!props.student?.education) return 0;
-        return getPercent([
-            props.student.education.high_school_name,
-            props.student.education.high_school_year,
-            props.student.education.diploma_grade
-        ]);
-    });
-
-    const docsCompletion = computed(() => {
-        if (!props.student?.document) return 0;
-        return getPercent([
-            props.student.document.high_school_diploma_image,
-            props.student.document.identity_card_photo
-        ]);
-    });
+    const academicCompletion = computed(() => 0);
+    const docsCompletion = computed(() => 0);
 
     // --------------------
     const activeKey = ref('1')
@@ -217,21 +194,6 @@
                 return t('other')
         }
     }
-
-    import StudentEducationForm from '@/Pages/Educational/Student/components/Profile/StudentEducationForm.vue'
-    import StudentEducationDocumentForm from '@/Pages/Educational/Student/components/Profile/StudentEducationDocumentForm.vue'
-
-    const showEducationModal = ref(false)
-    const showDocumentModal = ref(false)
-    const onEducationSaved = () => {
-        showEducationModal.value = false
-    }
-
-    const onDocumentSaved = () => {
-        showDocumentModal.value = false
-    }
-
- 
 
 
     import AddressForm from '@/Pages/Educational/UserInformation/AddressForm.vue'
@@ -306,13 +268,33 @@
 </script>
 
 <template>
-    <AuthenticatedLayout :header-title="t('personal_info')">
 
-               <a-drawer v-model:open="showAddressForm" width="min(100vw, 520px)">
-                    {{ addressId }}
-        
-                    <AddressForm v-if="addressId" :id="addressId" />
-                </a-drawer>
+
+            <PageHeader :title="t('personal_info')">
+            <template #extra>
+                    <!-- <a-button v-if="hasPermission('academic.students.edit')" type="primary"  @click="showRegistrationDrawer = true" class="bg-green-600 border-none hover:bg-green-500">
+                        <BankOutlined /> ការចុះឈ្មោះ
+                    </a-button> -->
+                    <Link :href="route('educational.transcript.show', student.id)" v-if="hasPermission('academic.students.view')">
+                        <a-button type="primary" >
+                            Transcript
+                        </a-button>
+                    </Link>
+                    <BtnEdit @click="openEditModal" size="lang" v-if="hasPermission('academic.students.edit')" />
+                    <!-- <a-button type="primary"  @click="printProfile" v-if="hasPermission('academic.students.view')">
+                       PDF
+                    </a-button> -->
+            <A_log :activities="activities" />
+            </template>
+        </PageHeader>
+
+
+        <a-drawer v-model:open="showAddressForm" width="min(100vw, 520px)">
+            {{ addressId }}
+
+            <AddressForm v-if="addressId" :id="addressId" />
+        </a-drawer>
+
 
         <!-- Create Parent User Modal -->
         <a-modal v-model:open="createUserModalVisible" :title="userType === 'student' ? t('create_student_login') : t('create_parent_login')" @ok="createUserSubmit" @cancel="cancelCreateUserModal" :confirmLoading="userForm.processing">
@@ -331,57 +313,28 @@
             <StudentRegistrationForm :student-id="student.id" />
         </a-drawer>
 
+
       <!-- ACTION BUTTONS -->
 
 
-        <!-- EDUCATION MODAL -->
-        <a-drawer v-model:open="showEducationModal" :title="t('education_info')" width="min(100vw, 700px)" :footer="null"
-            destroy-on-close>
-            <StudentEducationForm :student-id="student.id" @saved="onEducationSaved" />
-        </a-drawer>
 
-        <!-- DOCUMENT MODAL -->
-        <a-drawer v-model:open="showDocumentModal" :title="t('student_documents')" width="min(100vw, 700px)" :footer="null" destroy-on-close>
-            <StudentEducationDocumentForm :student-id="student.id" @saved="onDocumentSaved" />
-        </a-drawer>
-        <!-- <pre>{{ student }}</pre> -->
+        <!-- UserInformation Drawer -->
+        <UserInformationForm
+            :open="showUserInfoDrawer"
+            :user-information-id="selectedUserInfoId"
+            mode="update"
+            @cancel="showUserInfoDrawer = false"
+            @updatesuccess="showUserInfoDrawer = false; $inertia.reload()"/>
 
-      <a-drawer v-model:open="showUserInfoDrawer" width="min(100vw, 520px)">
-            <UserInformationForm v-if="selectedUserInfoId" :user-information-id="selectedUserInfoId" mode="update"
-                @cancel="showUserInfoDrawer = false" @updatesuccess="updatesuccess" />
-        </a-drawer>
-
-        <a-drawer v-model:open="showTelegramUserDrawer" width="min(100vw, 520px)">
+        <a-drawer v-model:open="showTelegramUserDrawer" :width="'min(100vw, 520px)'">
             <TelegramUsersForm v-if="selectedTelegramUserInfoId" :user-information-id="selectedTelegramUserInfoId" mode="update"
                 @cancel="showTelegramUserDrawer = false" @updatesuccess="showTelegramUserDrawer = false" />
         </a-drawer>
-
-        
         <!-- ✏️ Edit Drawer -->
         <StudentForm v-model:open="modalVisible" :student="selectedStudent" :id="student.id" :academic-years="academic_years" mode="edit" @saved="onSaved"
             @cancel="closeModal" />
 
-        <!-- ===================== -->
-        <!-- 👤 STUDENT PROFILE -->
-        <!-- ===================== -->
-        <PageHeader :title="t('personal_info')">
-            <template #extra>
-                    <!-- <a-button v-if="hasPermission('academic.students.edit')" type="primary"  @click="showRegistrationDrawer = true" class="bg-green-600 border-none hover:bg-green-500">
-                        <BankOutlined /> ការចុះឈ្មោះ
-                    </a-button> -->
-                    <Link :href="route('educational.transcript.show', student.id)" v-if="hasPermission('academic.students.view')">
-                        <a-button type="primary" >
-                            Transcript
-                        </a-button>
-                    </Link>
-                    <BtnEdit @click="openEditModal" size="lang" v-if="hasPermission('academic.students.edit')" />
-                    <!-- <a-button type="primary"  @click="printProfile" v-if="hasPermission('academic.students.view')">
-                       PDF
-                    </a-button> -->
-                    <BtnActivity @click="activityDrawer = true" v-if="hasPermission('system.activitylogs.view')" />
-            </template>
-        </PageHeader>
-
+    
 
 
          <div v-if="student">
@@ -397,7 +350,6 @@
                        
                        <div class="mt-4 px-4" v-if="profileCompletion < 100">
                            <a-progress :percent="profileCompletion" size="small" status="active" />
-                           <div class="text-xs text-slate-500 mt-1 mb-2">{{ t('profile_completion') || 'Profile Completion' }}</div>
                            <div class="text-left text-xs bg-red-50 text-red-600 p-2 rounded border border-red-100" v-if="missingFields.length > 0">
                                <div class="font-bold mb-1">⚠️ ព័ត៌មានដែលខ្វះ៖</div>
                                <ul class="list-disc pl-4 mb-0 space-y-1">
@@ -407,15 +359,22 @@
                        </div>
                        <div class="mt-4 px-4" v-else>
                            <a-progress :percent="100" size="small" status="success" />
-                           <div class="text-xs text-emerald-600 font-semibold mt-1">{{ t('profile_complete') || 'Profile Complete!' }}</div>
                        </div>
+
+                                    <div class="mt-6 mb-6">
+                <Link :href="route('students.registration-scholarship', student.id)">
+                    <a-button type="primary" block size="large">
+                        <template #icon><BankOutlined /></template>
+                        {{ t('ការចុះឈ្មោះ') }}
+                    </a-button>
+                </Link>
+            </div>
                     </a-col>
 
 
+            
                     <a-col :xs="24" :md="18">
-                       <a-tabs v-model:student_info_tap="student_info_tap">
 
-                          <a-tab-pane key="1" :tab="t('information')">
                                <a-card :bordered="false" >
                                     <template #title>
                                         <a-space>
@@ -661,103 +620,17 @@
 
 
 
-                           </a-tab-pane>
 
 
 
 
-                            <a-tab-pane key="2" :tab="t('academic_history')">
-
-
-                             <a-card :bordered="false" >
-                                <template #title>
-                                    <a-space>
-                                        {{ t('academic_history') }}
-                                         <a-progress type="dashboard"  :percent="academicCompletion" :size="20" />
-
-                                    </a-space>
-                                </template>
-                                   <template #extra>
-
-                                      <BtnEdit @click="showEducationModal = true" v-if="hasPermission('academic.students.edit')" />
-
-                                    </template>
-
-
-                                        <a-typography-title :level="5">
-                                            {{ t('education_info') }}
-                                        </a-typography-title>
-
-                                        <a-descriptions bordered :column="1">
-                                            <a-descriptions-item>
-                                                <template #label><span class="text-xs font-semibold">{{ t('high_school') }}</span></template>
-                                                {{ student?.education?.high_school_name || '................' }}
-                                            </a-descriptions-item>
-                                            <a-descriptions-item>
-                                                <template #label><span class="text-xs font-semibold">{{ t('graduation_year') }}</span></template>
-                                                {{ student?.education?.high_school_year || '................' }}
-                                            </a-descriptions-item>
-                                            <a-descriptions-item>
-                                                <template #label><span class="text-xs font-semibold">{{ t('grade') }}</span></template>
-                                                {{ student?.education?.diploma_grade || '................' }}
-                                            </a-descriptions-item>
-                                        </a-descriptions>
-                               </a-card>
-
-<a-card :bordered="false">
-  <template #title>
-      <a-space>
-          {{ t('documents') }}
- <a-progress type="dashboard"  :percent="docsCompletion" :size="20" />
-
-      </a-space>
-  </template>
-  <template #extra>
-    <BtnEdit @click="showDocumentModal = true" v-if="hasPermission('academic.students.edit')" />
-  </template>
-
-
-
-  <a-descriptions bordered :column="1">
-    <a-descriptions-item>
-        <template #label><span class="text-xs font-semibold">{{ t('diploma') }}</span></template>
-        <a-image 
-            v-if="student?.document?.high_school_diploma_image"
-            :src="`/storage/${student.document.high_school_diploma_image}`"
-            style="width: 200px;" 
-        />
-        <span v-else class="text-gray-400">
-            {{ t('not_uploaded') }}
-        </span>
-    </a-descriptions-item>
-    <a-descriptions-item>
-        <template #label><span class="text-xs font-semibold">{{ t('id_card') }}</span></template>
-        <a-image 
-            v-if="student?.document?.identity_card_photo"
-            :src="`/storage/${student.document.identity_card_photo}`"
-            style="width: 200px;"  
-        />
-        <span v-else class="text-gray-400">
-            {{ t('not_uploaded') }}
-        </span>
-    </a-descriptions-item>
-  </a-descriptions>
-</a-card>
-
-                          </a-tab-pane>
-                      </a-tabs>
                     </a-col>
                </a-row>
 
+
+
   
-            <div class="mt-6 mb-6">
-                <Link :href="route('students.registration-scholarship', student.id)">
-                    <a-button type="primary" block size="large">
-                        <template #icon><BankOutlined /></template>
-                        {{ t('ការចុះឈ្មោះ') }}
-                    </a-button>
-                </Link>
-            </div>
+       
    
             <Divider />
             <div class="text-center text-gray-500 text-sm">
@@ -766,16 +639,7 @@
         </div>
 
 
-        <!-- ACTIVITY LOG DRAWER -->
-        <a-drawer
-            :title="t('activity_log')"
-            placement="right"
-            width="min(100vw, 600px)"
-            v-model:open="activityDrawer"
-        >
-            <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
-        </a-drawer>
-    </AuthenticatedLayout>
+   
 </template>
 
 

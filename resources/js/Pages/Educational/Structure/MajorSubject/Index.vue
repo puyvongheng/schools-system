@@ -1,5 +1,4 @@
 <template>
-    <AuthenticatedLayout :header-title="t('major_curriculum')">
         <div class="curriculum-page">
             <!-- Dynamic Background Elements -->
             <div class="glow-orb orb-1"></div>
@@ -287,7 +286,6 @@
             </a-form>
         </a-modal>
 
-    </AuthenticatedLayout>
 </template>
 
 <script setup>
@@ -313,6 +311,7 @@ import {
     FileAddOutlined
 } from '@ant-design/icons-vue'
 import { usePermission } from '@/Pages/Permissions/usePermission'
+    import A_log from '@/Pages/components/drawerActivity_log.vue'
 
 const { hasPermission } = usePermission()
 

@@ -5,7 +5,7 @@ import Btn from './Btn.vue';
 
 const props = defineProps({
     text: { type: String },
-    size: { type: String, default: 'middle' },
+    size: { type: String, default: 'small' },
     type: { type: String, default: 'primary' },
 });
 

@@ -618,7 +618,6 @@ const selectedNames = computed(() => ({
 </script>
 
 <template>
-    <AuthenticatedLayout :header-title="t('timetable')">
 
 
         <PageHeader>
@@ -1423,7 +1422,6 @@ const selectedNames = computed(() => ({
 
             </a-form>
         </a-modal>
-    </AuthenticatedLayout>
 </template>
 
 

@@ -17,19 +17,9 @@ import {
   UserOutlined,
   ClockCircleOutlined,
   EnvironmentOutlined,
-  DownloadOutlined,
-  FileExcelOutlined,
-  FileTextOutlined,
-  FilePdfOutlined,
-  PlusOutlined,
-  EyeOutlined,
-  DeleteOutlined,
-  InboxOutlined,
-  FilterOutlined,
+ 
   MessageOutlined,
-  CheckCircleOutlined,
-  WarningOutlined,
-  InfoCircleOutlined
+
 } from '@ant-design/icons-vue'
 import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue'
 import BtnView from '@/Pages/components/buttons/BtnView.vue'
@@ -72,7 +62,6 @@ const openCreateModal = () => {
 const submitCreateReport = () => {
   createForm.post(route('evaluation.reports.store'), {
     onSuccess: () => {
-      message.success(t('report_add_success'))
       createModalVisible.value = false
     }
   })
@@ -116,7 +105,6 @@ const openModal = report => {
 const updateStatus = () => {
   statusForm.patch(route('evaluation.issues.update-status', selectedReport.value.id), {
     onSuccess: () => {
-      message.success(t('report_status_update_success'))
       modalVisible.value = false
     }
   })
@@ -157,13 +145,8 @@ const getStatusText = status => {
 
 <template>
 
-
     <!-- Header -->
-    <PageHeader
-      :title="t('suggestion_box_title')"
-    >
-
-
+    <PageHeader  :title="t('suggestion_box_title')"  >
       <template #extra>
         <a-space>
           <PdfExporter 

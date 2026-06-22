@@ -1,6 +1,27 @@
 <template>
     <a-drawer v-model:open="isOpen" :title="modeTitle" width="min(100vw, 900px)" @ok="handleSubmit" :confirmLoading="loading" @cancel="handleCancel" destroy-on-close>
         
+
+        <template #extra>
+           <!-- <a-button type="primary" @click="handleSubmit">
+            {{ t('submit') }}
+        </a-button> -->
+        <a-space>
+
+   
+
+                 <Btn @click="handleCancel" :text="t('back')" />
+                <Btn 
+                    type="primary" 
+                    :loading="loading" 
+                    @click="handleSubmit" 
+                    :text="mode === 'edit' ? t('update_student') : t('add_student')" 
+                    :gradient="mode === 'edit' ? 'primary' : 'success'"
+                />
+     </a-space>
+
+        </template>
+
         <!-- ===== LOADING SKELETON ===== -->
         <div v-if="loadingStudent">
             <a-skeleton-button active block style="height: 32px; margin-bottom: 24px;" />
@@ -185,6 +206,8 @@
                         </a-form-item>
                     </a-tab-pane>
 
+                    
+
                     <!-- ─────── Tab: Parents ─────── -->
                     <a-tab-pane key="parents">
                         <template #tab>
@@ -264,108 +287,11 @@
                         </a-row>
                     </a-tab-pane>
 
-                    <!-- ─────── Tab: Education ─────── -->
-                    <a-tab-pane key="education">
-                        <template #tab>
-                            <span>{{ t('education') }}</span>
-                        </template>
-
-                        <a-row :gutter="[12, 0]">
-                            <a-col :xs="24" :md="12">
-                                <a-form-item>
-                                    <template #label>{{ t('high_school_name') }}</template>
-                                    <a-input v-model:value="form.education.high_school_name" />
-                                </a-form-item>
-                            </a-col>
-                            <a-col :xs="24" :md="6">
-                                <a-form-item>
-                                    <template #label>{{ t('graduation_year') }}</template>
-                                    <a-input v-model:value="form.education.high_school_year" placeholder="e.g. 2020" maxlength="4" />
-                                </a-form-item>
-                            </a-col>
-                            <a-col :xs="24" :md="6">
-                                <a-form-item>
-                                    <template #label>{{ t('grade') }}</template>
-                                    <a-input v-model:value="form.education.diploma_grade" placeholder="A / B / ..." />
-                                </a-form-item>
-                            </a-col>
-                            <a-col :xs="24" :md="12">
-                                <a-form-item>
-                                    <template #label>{{ t('diploma_no') }}</template>
-                                    <a-input v-model:value="form.education.diploma_no" placeholder="Diploma No." />
-                                </a-form-item>
-                            </a-col>
-                        </a-row>
-                    </a-tab-pane>
-
-                    <!-- ─────── Tab: Documents ─────── -->
-                    <a-tab-pane key="documents">
-                        <template #tab>
-                            <span>{{ t('documents') }}</span>
-                        </template>
-
-                        <a-row :gutter="[12, 0]">
-                            <a-col :xs="24" :md="12">
-                                <a-form-item>
-                                    <template #label>{{ t('id_card_no') }}</template>
-                                    <a-input v-model:value="form.document.identity_card_no" placeholder="Identity card No." />
-                                </a-form-item>
-                            </a-col>
-
-                            <a-col :xs="24" :md="12">
-                                <a-form-item>
-                                    <template #label>{{ t('id_card_photo') }}</template>
-                                    <a-upload
-                                        :before-upload="f => { form.document.identity_card_photo = f; return false }"
-                                        :show-upload-list="false"
-                                        accept="image/*"
-                                    >
-                                        <a-button>
-                                            {{ form.document.identity_card_photo?.name ?? t('select_image') }}
-                                        </a-button>
-                                    </a-upload>
-                                    <div v-if="form.document.identity_card_photo_url" class="mt-2">
-                                        <img :src="`/storage/${form.document.identity_card_photo_url}`" class="h-20 rounded border object-cover" />
-                                    </div>
-                                </a-form-item>
-                            </a-col>
-
-                            <a-col :xs="24" :md="12">
-                                <a-form-item>
-                                    <template #label>{{ t('diploma_image') }}</template>
-                                    <a-upload
-                                        :before-upload="f => { form.document.high_school_diploma_image = f; return false }"
-                                        :show-upload-list="false"
-                                        accept="image/*"
-                                    >
-                                        <a-button>
-                                            {{ form.document.high_school_diploma_image?.name ?? t('select_image') }}
-                                        </a-button>
-                                    </a-upload>
-                                    <div v-if="form.document.high_school_diploma_image_url" class="mt-2">
-                                        <img :src="`/storage/${form.document.high_school_diploma_image_url}`" class="h-20 rounded border object-cover" />
-                                    </div>
-                                </a-form-item>
-                            </a-col>
-                        </a-row>
-                    </a-tab-pane>
-
                 </a-tabs>
             </a-form>
         </div>
 
-        <template #footer>
-            <div class="flex justify-end gap-3">
-                <Btn @click="handleCancel" :text="t('back')" />
-                <Btn 
-                    type="primary" 
-                    :loading="loading" 
-                    @click="handleSubmit" 
-                    :text="mode === 'edit' ? t('update_student') : t('add_student')" 
-                    :gradient="mode === 'edit' ? 'primary' : 'success'"
-                />
-            </div>
-        </template>
+
     </a-drawer>
 </template>
 
@@ -440,15 +366,6 @@ const form = reactive({
         diploma_grade:     '',
     },
 
-    // Documents
-    document: {
-        identity_card_no:               '',
-        identity_card_photo:             null,
-        identity_card_photo_url:         null,
-        high_school_diploma_image:       null,
-        high_school_diploma_image_url:   null,
-    },
-
     error: {},
 })
 
@@ -490,7 +407,6 @@ watch(() => props.open, (val) => {
                     dad: { first_name: '', last_name: '', phone: '', gender: 'male',   job: '', dob: null },
                 },
                 education: { high_school_name: '', high_school_year: '', diploma_no: '', diploma_grade: '' },
-                document: { identity_card_no: '', identity_card_photo: null, identity_card_photo_url: null, high_school_diploma_image: null, high_school_diploma_image_url: null },
                 error: {},
             })
             activeTab.value = 'personal'
@@ -569,12 +485,6 @@ const loadStudent = async () => {
         form.education.diploma_no       = edu.diploma_no       || ''
         form.education.diploma_grade    = edu.diploma_grade    || ''
 
-        // Documents
-        const doc = s.document || {}
-        form.document.identity_card_no             = doc.identity_card_no             || ''
-        form.document.identity_card_photo_url      = doc.identity_card_photo          || null
-        form.document.high_school_diploma_image_url= doc.high_school_diploma_image    || null
-
     } catch (err) {
         console.error(err)
         message.error(t('msg_op_failed'))
@@ -627,13 +537,6 @@ const buildFormData = () => {
     fd.append('education[high_school_year]', form.education.high_school_year)
     fd.append('education[diploma_no]',       form.education.diploma_no)
     fd.append('education[diploma_grade]',    form.education.diploma_grade)
-
-    // Documents
-    fd.append('document[identity_card_no]', form.document.identity_card_no)
-    if (form.document.identity_card_photo instanceof File)
-        fd.append('document[identity_card_photo]', form.document.identity_card_photo)
-    if (form.document.high_school_diploma_image instanceof File)
-        fd.append('document[high_school_diploma_image]', form.document.high_school_diploma_image)
 
     return fd
 }

@@ -9,12 +9,11 @@ const props = defineProps({
     id: [String, Number],
     deleteRoute: String,
     text: { type: String },
-    size: { type: String, default: 'middle' }
+    size: { type: String, default: 'small' }
 });
 
 const emit = defineEmits(['delete']);
 const { t } = useI18n();
-
 function destroy() {
     if (!props.id && !props.deleteRoute) {
         emit('delete');
@@ -49,7 +48,6 @@ function destroy() {
         :icon-name="DeleteOutlined"
         :tooltip="text || t('delete')"
         tooltip-color="#ff4d4f"
-        gradient="danger"
     />
 </template>
 

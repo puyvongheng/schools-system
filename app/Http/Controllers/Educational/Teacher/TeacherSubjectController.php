@@ -10,12 +10,15 @@ use App\Models\Educational\Curriculum\CurriculumSubject;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
 use Illuminate\Http\Request;
+use App\Traits\HasAcademicPeriodFilters;
+
 
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
 class TeacherSubjectController extends Controller implements HasMiddleware
 {
+    use HasAcademicPeriodFilters;
     public static function middleware(): array
     {
         return [
@@ -47,8 +50,15 @@ class TeacherSubjectController extends Controller implements HasMiddleware
      */
     public function teachingClasses(Request $request, Teacher $teacher)
     {
+
+
+
         $query = CurriculumSubject::where('teacher_id', $teacher->id)
             ->with(['curriculum.academicYear', 'curriculum.semester', 'subject']);
+
+
+        $request = $this->setDefaultAcademicPeriodFilters($request);
+
 
         if ($request->filled('academic_year_id')) {
             $query->whereHas('curriculum', function($q) use ($request) {

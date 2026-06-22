@@ -11,6 +11,8 @@ import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
 import PdfExporter from '@/Pages/components/PdfExporter.vue';
+    import A_log from '@/Pages/components/drawerActivity_log.vue'
+
 import {
     PlusCircleOutlined,
     EditOutlined,
@@ -147,26 +149,35 @@ const deleteShift = (id) => {
 
 
 <template>
-    <AuthenticatedLayout :header-title="t('study_shifts')">
         <PageHeader
             :title="t('study_shifts')"
         >
             <template #extra>
-                    <a-button-group style="margin-right: 8px">
+                    <!-- <a-button-group style="margin-right: 8px">
                         <a-button :type="viewType === 'table' ? 'primary' : 'default'" @click="setViewType('table')">
                             <template #icon><TableOutlined /></template>
                         </a-button>
                         <a-button :type="viewType === 'card' ? 'primary' : 'default'" @click="setViewType('card')">
                             <template #icon><AppstoreOutlined /></template>
                         </a-button>
-                    </a-button-group>
+                    </a-button-group> -->
+
+
+  <a-segmented
+    v-model:value="viewType"
+    :options="[
+        { label: ' Table', value: 'table' },
+        { label: 'Card', value: 'card' }
+    ]"
+/>
+
                     <!-- <PdfExporter :pdfUrl="exportPdfUrl">
                         <template #button-label><span>{{ $t('pdf') }}</span></template>
                     </PdfExporter> -->
 
                     <BtnCreate @click="openCreate" />
                     
-                    <BtnActivity @click="activityDrawer = true" />
+                    <A_log :activities="activities" />
             </template>
         </PageHeader>
 
@@ -291,16 +302,7 @@ const deleteShift = (id) => {
             </a-form>
         </a-modal>
 
-        <!-- ACTIVITY LOG DRAWER -->
-        <a-drawer
-            :title="t('activity_log')"
-            placement="right"
-            width="min(100vw, 600px)"
-            v-model:open="activityDrawer"
-        >
-            <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
-        </a-drawer>
-    </AuthenticatedLayout>
+     
 </template>
 
 

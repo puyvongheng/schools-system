@@ -1,5 +1,5 @@
 <template>
-  <a-tabs :activeKey="activeKey" class="programs-tabs">
+  <!-- <a-tabs :activeKey="activeKey" class="programs-tabs">
     <a-tab-pane key="/academic-years">
       <template #tab>
         <Link href="/academic-years" preserve-scroll preserve-state replace prefetch="click">{{ t('academic_years') || 'Academic Years' }}</Link>
@@ -62,7 +62,7 @@
       </template>
     </a-tab-pane>
 
-  </a-tabs>
+  </a-tabs> -->
 </template>
 
 <script setup>

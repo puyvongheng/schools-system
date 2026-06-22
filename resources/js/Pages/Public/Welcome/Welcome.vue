@@ -50,18 +50,17 @@
             <div class="absolute bottom-[20%] -left-24 w-[400px] h-[400px] rounded-full bg-[#253982]/10 blur-[100px] pointer-events-none z-0"></div>
 
             <!-- Async: Slideshow loads after shell renders -->
-            <Deferred data="slideshows">
+            <!-- <Deferred data="slideshows" >
                 <template #fallback>
                     <div class="animate-pulse bg-gray-200 dark:bg-gray-700 h-64 w-full flex items-center justify-center text-gray-400">
                         កំពុងផ្ទុកស្លាយ...
                     </div>
                 </template>
                 <HeroCarousel :slideshows="slideshows" />
-            </Deferred>
+            </Deferred> -->
 
-            <!-- <section class="relative z-10">
-                <FeaturesSection />
-            </section> -->
+                            <HeroCarousel :slideshows="slideshows" />
+
 
             <!-- Async: Posts load after shell renders -->
             <section class="relative z-10">

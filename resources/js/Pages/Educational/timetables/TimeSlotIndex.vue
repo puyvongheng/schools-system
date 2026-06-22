@@ -14,6 +14,8 @@ import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
 import PdfExporter from '@/Pages/components/PdfExporter.vue';
+    import A_log from '@/Pages/components/drawerActivity_log.vue'
+
 
 import {
     PlusCircleOutlined,
@@ -192,7 +194,6 @@ const deleteSlot = (id) => {
 </script>
 
 <template>
-    <AuthenticatedLayout :header-title="t('timetable')">
         <PageHeader
             :title="t('timetable')"
         >
@@ -212,7 +213,7 @@ const deleteSlot = (id) => {
                         <template #button-label><span>{{ $t('pdf') }}</span></template>
                     </PdfExporter>
                     <BtnCreate @click="openCreate" />
-                    <BtnActivity @click="activityDrawer = true" />
+                    <A_log :activities="activities" />
             </template>
         </PageHeader>
 
@@ -338,16 +339,7 @@ const deleteSlot = (id) => {
             </a-form>
         </a-modal>
 
-        <!-- ACTIVITY LOG DRAWER -->
-        <a-drawer
-            :title="t('activity_log')"
-            placement="right"
-            width="min(100vw, 600px)"
-            v-model:open="activityDrawer"
-        >
-            <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
-        </a-drawer>
-    </AuthenticatedLayout>
+       
 </template>
 
 <style scoped>

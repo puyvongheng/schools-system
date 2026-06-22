@@ -20,10 +20,10 @@ class MajorController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.structures.view', only: ['index', 'pdf']),
-            new Middleware('permission:academic.structures.create', only: ['store']),
-            new Middleware('permission:academic.structures.edit', only: ['update']),
-            new Middleware('permission:academic.structures.delete', only: ['destroy', 'batchDestroy']),
+            new Middleware('permission:academic.majors.view', only: ['index', 'pdf']),
+            new Middleware('permission:academic.majors.create', only: ['store']),
+            new Middleware('permission:academic.majors.edit', only: ['update']),
+            new Middleware('permission:academic.majors.delete', only: ['destroy', 'batchDestroy']),
         ];
     }
 

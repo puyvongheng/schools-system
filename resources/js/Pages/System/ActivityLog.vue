@@ -1,5 +1,4 @@
 <template>
-    <AuthenticatedLayout :header-title="t('system_activity_logs')">
         <PageHeader 
             :title="t('activity_logs')" 
             :sub-title="t('monitor_system_changes_and_user_actions')"
@@ -144,7 +143,6 @@
                     </template>
                 </template>
             </a-table>
-    </AuthenticatedLayout>
 </template>
 
 <script setup>

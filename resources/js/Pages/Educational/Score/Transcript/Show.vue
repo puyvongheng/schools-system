@@ -5,19 +5,11 @@
 
         <PageHeader :title="t('academic_operation_summary')">
             <template #extra>
-                <a-space wrap style="justify-content: flex-end;">
-                    <Link :href="route('educational.transcript.index')">
-                        <a-button type="default">
-                            <template #icon><RollbackOutlined /></template>
-                            {{ t('back') }}
-                        </a-button>
-                    </Link>
-
+               
                     <a-button type="primary" style="background-color: #52c41a; border-color: #52c41a;" @click="downloadPdf">
                         <template #icon><FilePdfOutlined /></template>
-                        {{ t('download_pdf') }}
+                        {{ t('pdf') }}
                     </a-button>
-                </a-space>
             </template>
         </PageHeader>
 

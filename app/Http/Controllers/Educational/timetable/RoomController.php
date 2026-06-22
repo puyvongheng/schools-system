@@ -15,10 +15,10 @@ class RoomController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.rooms.view', only: ['index', 'pdf', 'csv', 'excle']),
-            new Middleware('permission:academic.rooms.create', only: ['store']),
-            new Middleware('permission:academic.rooms.edit', only: ['update', 'updateStatus']),
-            new Middleware('permission:academic.rooms.delete', only: ['destroy', 'batchDestroy']),
+            new Middleware('permission:timetables.rooms.view', only: ['index', 'pdf', 'csv', 'excle']),
+            new Middleware('permission:timetables.rooms.create', only: ['store']),
+            new Middleware('permission:timetables.rooms.edit', only: ['update', 'updateStatus']),
+            new Middleware('permission:timetables.rooms.delete', only: ['destroy', 'batchDestroy']),
         ];
     }
 

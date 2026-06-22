@@ -206,9 +206,7 @@ const columns = [
 </script>
 
 <template>
-  <AuthenticatedLayout
-    :header-title="t('my_students')"
-  >
+
     <a-space
       direction="vertical"
       :size="24"
@@ -731,7 +729,6 @@ const columns = [
       </a-card>
 
     </a-space>
-  </AuthenticatedLayout>
 </template>
 
 <style scoped>

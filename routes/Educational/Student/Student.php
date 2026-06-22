@@ -41,6 +41,13 @@ Route::get('/students/create', [StudentController::class, 'create'])->name('stud
 Route::get('/students/{student}/edit', [StudentController::class, 'edit'])->name('students.edit')->middleware('permission:academic.students.edit');
 Route::resource('students', StudentController::class)->middleware('permission:academic.students.view');
 Route::post('/students/{id}/verify-status', [StudentController::class, 'updateVerificationStatus'])->middleware('permission:academic.students.edit');
+
+// Bulk Actions
+Route::post('/students/bulk/upgrade', [StudentController::class, 'bulkUpgrade'])->name('students.bulk.upgrade')->middleware('permission:academic.students.edit');
+
+// Import / Export Template
+Route::get('/students/export-template', [StudentController::class, 'exportTemplate'])->name('students.export.template')->middleware('permission:academic.students.create');
+Route::post('/students/import', [StudentController::class, 'importExcel'])->name('students.import')->middleware('permission:academic.students.create');
 Route::post('/students/parents/{user_information_id}/create-user', [StudentUserController::class, 'createParentUser'])->middleware('permission:academic.students.edit');
 Route::post('/students/{user_information_id}/create-user', [StudentUserController::class, 'createStudentUser'])->middleware('permission:academic.students.edit');
 Route::get('/students/{id}/json', [StudentController::class, 'showJson']);

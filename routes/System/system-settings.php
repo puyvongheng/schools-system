@@ -1,17 +1,15 @@
 <?php
-use App\Http\Controllers\Finance\PaymentMethodController;
 use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-// គ្រប់គ្រងវិធីសាស្ត្របង់ប្រាក់
-Route::resource('payment-methods', PaymentMethodController::class)->middleware('role:Admin');
-Route::patch('payment-methods/{paymentMethod}/status', [PaymentMethodController::class, 'updateStatus'])->name('payment-methods.update-status')->middleware('role:Admin');
+
 Route::get('/sessionspage', fn() => Inertia::render('sessions'));
 Route::get('/sessions', [SessionController::class, 'index'])->name('sessions.index');
 Route::get('/sessions/{id}', [SessionController::class, 'show'])->name('sessions.show');
 Route::delete('/sessions/{id}', [SessionController::class, 'destroy'])->name('sessions.destroy');
 Route::delete('/sessions', [SessionController::class, 'clearAll'])->name('sessions.clear-all');
 Route::get('/LoginHistory', [SessionController::class, 'LoginHistory'])->name('sessions.login-history');
+
 
 use App\Http\Controllers\System\SystemMonitorController;
 Route::get('/system/control', [SystemMonitorController::class, 'index'])->name('system.control');

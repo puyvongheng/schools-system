@@ -2,7 +2,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Educational\Score\MajorTotalScoreController;
 
-Route::prefix('educational')->name('educational.')->middleware(['auth', 'can:academic.scores.view'])->group(function () {
+Route::prefix('educational')->name('educational.')->middleware(['auth', 'can:scores.scores.view'])->group(function () {
     Route::get('/scores/major-total', [MajorTotalScoreController::class, 'index'])->name('scores.major-total.index');
     Route::get('/scores/major-total/by-class', [MajorTotalScoreController::class, 'byClassIndex'])->name('scores.major-total.by-class');
     Route::get('/scores/major-total/by-class/pdf', [MajorTotalScoreController::class, 'byClassPdf'])->name('scores.major-total.by-class.pdf');

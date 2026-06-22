@@ -1,5 +1,4 @@
 <template>
-    <AuthenticatedLayout :header-title="t('teacher_profile') + '៖ ' + teacher.user_information?.full_name">
         <PageHeader :title="t('teacher_info')">
             <template #extra>
                 <Link :href="route('evaluation.reports.teacher', teacher.id)">
@@ -35,6 +34,7 @@
                     </div>
                 </a-col>
 
+                
                 <!-- CONTENT -->
                 <a-col :xs="24" :md="18">
                     <a-tabs default-active-key="info">
@@ -131,6 +131,7 @@
                             </div>
                             <a-empty v-else :description="t('no_taught_subjects')" />
                         </a-tab-pane>
+
 <!-- 
                         <a-tab-pane key="schedule" :tab="t('teaching_schedule')">
                             <a-table :data-source="teacher.time_slots" :columns="scheduleColumns" size="small" :pagination="false" />
@@ -144,7 +145,7 @@
                 </a-col>
             </a-row>
 
-        <TeacherTeachingForm v-if="hasPermission('academic.teachers.edit')" :teacher-id="teacher.id" />
+        <!-- <TeacherTeachingForm v-if="hasPermission('academic.teachers.edit')" :teacher-id="teacher.id" /> -->
 
         <!-- DRAWERS & MODALS -->
         <TeacherFormModal v-model:open="isModalOpen" :teacher-data="teacher" :departments="departments" @success="() => $inertia.reload()" />
@@ -172,7 +173,6 @@
         >
             <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
         </a-drawer>
-    </AuthenticatedLayout>
 </template>
 
 <script setup>

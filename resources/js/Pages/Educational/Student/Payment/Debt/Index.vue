@@ -141,7 +141,6 @@ const stats = computed(() => [
 </script>
 
 <template>
-    <AuthenticatedLayout :title="t('total_student_debts_list')">
         <PageHeader 
             :title="t('total_student_debts_list')" 
             :sub-title="trashedFilter ? t('trash') : t('outstanding_debts_management')"
@@ -401,7 +400,6 @@ const stats = computed(() => [
                 </div>
             </a-space>
         </a-modal>
-    </AuthenticatedLayout>
 </template>
 
 

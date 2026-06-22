@@ -1,11 +1,11 @@
-<?php
+       <?php
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
-
+return new class extends Migration
+{
     public function up(): void
     {
         Schema::create('students', function (Blueprint $table) {
@@ -13,8 +13,8 @@ return new class extends Migration {
             $table->string('code', 30)->unique()->nullable()->comment('លេខសម្គាល់សិស្ស');
             $table->foreignId('user_information_id')->unique()->constrained('user_information')->onDelete('cascade')->comment('អត្តសញ្ញាណអ្នកប្រើប្រាស់');
             $table->foreignId('academic_year_id')->nullable()->constrained('academic_years')->nullOnDelete()->comment('ឆ្នាំសិក្សាដែលតម្លៃនេះប្រើប្រាស់');
-            $table->enum('verification_status', ['unverified', 'pending', 'verified', 'rejected',])->default('unverified')->comment('ស្ថានភាពផ្ទៀងផ្ទាត់');
-            $table->enum('status', ['active', 'graduated', 'dropped', 'transferred', 'suspended',])->default('active')->comment('ស្ថានភាពសិក្សា');
+            $table->enum('verification_status', ['unverified', 'pending', 'verified', 'rejected'])->default('unverified')->comment('ស្ថានភាពផ្ទៀងផ្ទាត់');
+            $table->enum('status', ['active', 'graduated', 'dropped', 'transferred', 'suspended'])->default('active')->comment('ស្ថានភាពសិក្សា');
             $table->timestamps();
             $table->softDeletes();
 
@@ -38,7 +38,6 @@ return new class extends Migration {
             $table->timestamps();
         });
 
-
         Schema::create('curriculums', function (Blueprint $table) {
             $table->id();
             $table->foreignId('academic_year_id')
@@ -48,11 +47,8 @@ return new class extends Migration {
 
             $table->foreignId('generation_id')->nullable()->constrained('academic_years')->nullOnDelete()->comment('ជំនាន់សិក្សា (ឧ. ជំនាន់ទី១៦)');
 
-
-            $table->foreignId('semester_id')->nullable()->constrained('semesters')->nullOnDelete();
-
             $table->foreignId('semester_id')
-                ->constrained('semesters')
+                ->constrained('academic_semesters')
                 ->restrictOnDelete();
 
             $table->foreignId('major_degree_level_id')
@@ -67,7 +63,6 @@ return new class extends Migration {
 
             $table->integer('year_level')
                 ->comment('ឆ្នាំសិក្សា (1,2,3,4)');
-
 
             // តម្លៃបត់បែនតាម Curriculum
             $table->integer('max_students')->nullable()->comment('ចំនួនសិស្សអតិបរមា');
@@ -84,8 +79,6 @@ return new class extends Migration {
             $table->integer('order')->nullable()->comment('លំដាប់រៀន ex: 1,2,3,4');
             $table->timestamps();
         });
-
-
 
         Schema::create('curriculum_leaders', function (Blueprint $table) {
             $table->id();
@@ -115,24 +108,17 @@ return new class extends Migration {
             $table->softDeletes();
         });
 
-
-
         Schema::create('student_enrollments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')->constrained('students')->onDelete('cascade')->comment('សិស្សដែលបានចុះឈ្មោះ');
             $table->enum('status', ['pending', 'registered', 'active', 'graduated', 'dropped', 'transferred', 'suspended'])->default('pending')->comment(' ស្ថានភាពសិស្ស៖  pending=រង់ចាំចុះឈ្មោះ,  registered=បានចុះឈ្មោះ, active=សិក្សា,   graduated=បញ្ចប់, dropped=បោះបង់,  transferred=ផ្ទេរ,suspended=ព្យួរ');
-            $table->foreignId('curriculum_id')->nullable()->constrained('curriculums') ->nullOnDelete();
+            $table->foreignId('curriculum_id')->nullable()->constrained('curriculums')->nullOnDelete();
             $table->foreignId('semester_id')->nullable()->constrained('semesters')->nullOnDelete()->comment('ឆមាស');
             $table->foreignId('academic_year_id')->nullable()->constrained('academic_years')->nullOnDelete()->comment('ឆ្នាំសិក្សា');
-            $table->foreign('student_registration_id') ->references('id') ->on('student_registrations')->onDelete('set null');
+            $table->foreignId('student_registration_id')->nullable()->constrained('student_registrations')->nullOnDelete();
             $table->text('remarks')->nullable()->comment('សម្គាល់');
             $table->timestamps();
         });
-
-
-
-
-
 
         Schema::create('student_payments', function (Blueprint $table) {
             $table->id();
@@ -157,7 +143,6 @@ return new class extends Migration {
             $table->timestamps();
         });
     }
-
 
     // Tableកែសម្រួលដើម្បីឱ្យដើរទាំង ២ ប្រព័ន្ធstudent_educationsប្ដូរពី high_school ទៅជា previous_school (ប្រើបានទាំងសិស្សបឋម និងនិស្សិត)។student_registrationsរក្សាទុកដដែល ព្រោះ payment_term គ្របដណ្ដប់បានទាំងបង់តាមខែ និងតាមឆមាស។
 

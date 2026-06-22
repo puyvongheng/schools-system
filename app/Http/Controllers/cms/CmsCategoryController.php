@@ -15,10 +15,10 @@ class CmsCategoryController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:cms.categories.view', only: ['index']),
-            new Middleware('permission:cms.categories.create', only: ['store']),
-            new Middleware('permission:cms.categories.edit', only: ['update']),
-            new Middleware('permission:cms.categories.delete', only: ['destroy']),
+            // new Middleware('permission:cms.posts .view', only: ['index']),
+            // new Middleware('permission:cms.posts.create', only: ['store']),
+            // new Middleware('permission:cms.posts.edit', only: ['update']),
+            // new Middleware('permission:cms.posts.delete', only: ['destroy']),
         ];
     }
     public function index(Request $request)
@@ -40,7 +40,6 @@ class CmsCategoryController extends Controller implements HasMiddleware
             'name' => $request->name,
             'slug' => $this->makeSlug($request->name),
         ]);
-
         return redirect()->back()->with('success', 'Category created successfully');
     }
 
@@ -51,7 +50,6 @@ class CmsCategoryController extends Controller implements HasMiddleware
         $request->validate([
             'name' => 'required|string|max:255',
         ]);
-
         $category->update([
             'name' => $request->name,
             'slug' => $this->makeSlug($request->name),

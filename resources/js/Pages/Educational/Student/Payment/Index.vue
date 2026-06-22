@@ -286,7 +286,6 @@ const uploadGlobalReceipt = async (file, record) => {
 </script>
 
 <template>
-    <AuthenticatedLayout :header-title="t('manage_student_payments')">
         <PageHeader 
             :title="t('manage_student_payments')" 
             :sub-title="trashedFilter ? t('trash') : t('student_payments_desc')"
@@ -795,11 +794,7 @@ const uploadGlobalReceipt = async (file, record) => {
                 </div>
             </a-space>
         </a-modal>
-    </AuthenticatedLayout>
 </template>
-
-<style scoped>
-</style>
 
 
 

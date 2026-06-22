@@ -58,17 +58,41 @@ class DashboardTeacherController extends Controller implements HasMiddleware
         $selectedSemester = $allSemesters->firstWhere('id', $semesterId);
 
         // Get teacher basic info
-        $teacher = $user->teacher()->with(['userInformation:id,first_name,last_name,gender,avatar,user_id'])->first();
+        $teacher = $user->teacher()->with(['userInformation:id,first_name,last_name,gender,avatar,user_id', 'department'])->first();
 
-      
+        // Check if teacher is management
+        $isManagement = $teacher->position && $teacher->position->value !== 'teacher';
+        $managementEvaluationForm = null;
+        $needsEvaluation = false;
 
+        if ($isManagement) {
+            $facultyId = $user->faculty_id ?? ($teacher->department->faculty_id ?? null);
 
-        // Get active announcements
-        $announcements = \App\Models\Content\Announcement::where('is_active', true)
-            ->select('id', 'title', 'content', 'type', 'publish_date', 'image')
-            ->orderByDesc('publish_date')
-            ->take(5)
-            ->get();
+            if ($facultyId) {
+                // Find active management form for this academic year & semester
+                $managementEvaluationForm = \App\Models\Educational\Evaluation\EvaluationForm::where('academic_year_id', $academicYearId)
+                    ->where('semester_id', $semesterId)
+                    ->where('evaluator_type', 'management')
+                    ->whereHas('teachers.department', function ($query) use ($facultyId) {
+                        $query->where('faculty_id', $facultyId);
+                    })
+                    ->first();
+
+                if ($managementEvaluationForm) {
+                    // Check if current user has completed it
+                    // The management form requires evaluating all assigned teachers
+                    $teachersInFaculty = \App\Models\Educational\Teacher\Teacher::whereHas('department', function ($query) use ($facultyId) {
+                            $query->where('faculty_id', $facultyId);
+                        })
+                        ->where('id', '!=', $teacher->id) // Cannot evaluate self
+                        ->pluck('id')->toArray();
+
+                    if (!empty($teachersInFaculty)) {
+                        $needsEvaluation = !$managementEvaluationForm->isCompletedByManagement($user->id, $teachersInFaculty);
+                    }
+                }
+            }
+        }
 
         // Teaching Statistics (Current Month)
         $teachingStats = [
@@ -112,7 +136,6 @@ class DashboardTeacherController extends Controller implements HasMiddleware
         return Inertia::render('teachers/DashboardTeacher', [
             'data' => [
                 'teacher' => $teacher,
-                'announcements' => $announcements,
                 'teachingStats' => $teachingStats,
                 'evaluationStats' => [
                     'current_avg' => round($currentEvaluationAvg ?? 0, 2),
@@ -126,6 +149,9 @@ class DashboardTeacherController extends Controller implements HasMiddleware
                         'name' => $selectedSemester->name,
                     ] : null,
                 ] : null,
+                'isManagement' => $isManagement,
+                'managementEvaluationForm' => $managementEvaluationForm,
+                'needsEvaluation' => $needsEvaluation,
             ],
             'options' => [
                 'academicYears' => $allAYs->map(fn($ay) => ['id' => $ay->id, 'name' => $ay->name])->values(),

@@ -16,6 +16,8 @@
           </template>
         
           <UpdatePasswordForm style="width: 100%;" />
+
+          <UpdateProfileInformationForm/>
         </a-card>
       </a-col>
 
@@ -29,6 +31,8 @@
 import ProfileLayout from './ProfileLayout.vue';
 import { useI18n } from 'vue-i18n';
   import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
+    import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm.vue';
+
   import Btn from '@/Pages/components/buttons/Btn.vue'
 
 import { 

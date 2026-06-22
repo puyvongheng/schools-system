@@ -1,5 +1,4 @@
 <template>
-    <AuthenticatedLayout :header-title="t_title">
         <!-- Header Section -->
         <PageHeader 
             :title="tuitionFee.major_degree_level?.major?.name"
@@ -188,7 +187,6 @@
                 </a-col>
             </a-row>
 
-    </AuthenticatedLayout>
 </template>
 
 <script setup>

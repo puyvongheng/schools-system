@@ -150,6 +150,12 @@ class Teacher extends Model
                 $q->where('departments_id', $filters['departments_id']);
             }
 
+            if (! empty($filters['faculty_id'])) {
+                $q->whereHas('department', function ($sq) use ($filters) {
+                    $sq->where('faculty_id', $filters['faculty_id']);
+                });
+            }
+
             if (! empty($filters['gender'])) {
                 $q->whereHas('userInformation', function ($sq) use ($filters) {
                     $sq->where('gender', $filters['gender']);

@@ -1,0 +1,90 @@
+graph TD
+    %% ការកំណត់ស្ទីលប្រអប់ (Styling)
+    classDef condition fill:#fffde7,stroke:#fbc02d,stroke-width:2px;
+    classDef process fill:#fff,stroke:#333,stroke-width:1px;
+    classDef database fill:#e8f5e9,stroke:#388e3c,stroke-width:2px;
+    classDef error fill:#ffebee,stroke:#d32f2f,stroke-width:1px;
+
+
+    %% ចំណុចចាប់ផ្ដើម និងការឆែក Role
+    Start([User visits /login]) --> CheckRole{User Role?}:::condition
+
+    %% 1. Administrator Flow
+    CheckRole -->|administrator| AdminMenu[everything, role, user, cms...]:::process
+    AdminMenu --> TeachersMgmt[teachers]:::process
+    AdminMenu --> StudentsMgmt[students]:::process
+    AdminMenu --> AcademicYearsMgmt[academic_years]:::process
+
+
+    %% 2. Academic Manager Flow
+    CheckRole -->|AcademicManager| AdminDashboard[Admin Evaluation Dashboard]:::process
+    AdminDashboard --> ChooseAction{Choose Action}:::condition
+    
+    ChooseAction -->|reports| ViewReports[reports]:::process
+    ChooseAction -->|manual create| ManualInput[admin input data for create forms]:::process
+    ChooseAction -->|auto| AutoCreate[Auto-Create Forms]:::process
+    ChooseAction -->|Manage Active Forms| ManageForms[Manage Active Forms]:::process
+
+    AutoCreate --> CheckClassTeacher{class and teacher?}:::condition
+    CheckClassTeacher -->|Yes| SyncData[Create Form & Sync Teachers and subjects]:::process
+    SyncData --> FormsDB[(Forms DB)]:::database
+    ManualInput --> FormsDB
+
+    ManageForms --> CopyLink[Copy Link]:::process
+    CopyLink --> StudentClicks[user clicks URL]:::process
+
+
+    %% 3. Teachers Flow
+    CheckRole -->|teachers| TeacherMenu[teachers]:::process
+    TeacherMenu --> ClassStudents[class students]:::process
+    TeacherMenu --> ClassStudentsScore[class students Score]:::process
+    ClassStudentsScore --> InputScore[/input score/]:::process
+    InputScore --> SaveDB[(save db)]:::database
+
+
+    %% 4. Students Flow & System Gateways
+    CheckRole -->|students| StudentMenu[Student]:::process
+    StudentMenu --> TranscriptLock[transcript Lock]:::process
+    TranscriptLock --> CheckHashGateway{check hash?}:::condition
+
+
+    %% លំហូរពេលសិស្សចុច Link វាយតម្លៃ
+    StudentClicks --> CheckForm{Form ?}:::condition
+    CheckForm -->|no| RedirectLogin[Redirect to login]:::process
+    RedirectLogin --> Start
+
+    CheckForm -->|yes| CheckLoginReq{Check login requirement}:::condition
+    
+    CheckLoginReq -->|yes| CheckStudentInClass{students in class this}:::condition
+    CheckLoginReq -->|no| CheckActive{is_active}:::condition
+
+    CheckStudentInClass -->|no| Show403[Show 403 ]:::error
+    CheckStudentInClass -->|yes| AuthPass((auth)):::process
+    AuthPass --> CheckActive
+
+    CheckActive -->|no| Show403[Show 403 ]:::error 
+    CheckActive -->|yes| CheckExpired{expired}:::condition
+
+    CheckExpired -->|yes| Show403[Show 403 expired]:::error
+    CheckExpired -->|no| CheckResponseLimit{response_limit}:::condition
+
+    CheckResponseLimit -->|NO Hash| StudentInputScore[/student input Score teachers/]:::process
+    CheckResponseLimit -->|with Hash| VerifyHash[check if already submitted using Hashing / verifyHashing]:::process
+
+    VerifyHash --> CheckHashGateway
+
+    %% ដំណាក់កាល Submit និងរក្សាទុកទិន្នន័យ
+    StudentInputScore --> SubmitForm[Submit]:::process
+    SubmitForm --> LimitHash([Limit and Hash]):::process
+    
+    LimitHash --> DBTransaction[DB Transaction]:::process
+    DBTransaction --> SaveToDB[(save to DB)]:::database
+
+    %% ការត្រួតពិនិត្យចុងក្រោយ និងដោះសោរព្រឹត្តិបត្រពិន្ទុ
+    SaveToDB --> CheckStudentRole{student}:::condition
+    
+    CheckHashGateway -->|Valid / Yes| UnlockTranscript[unlock transcript]:::process
+    CheckStudentRole -->|yes| UnlockTranscript
+    
+    CheckStudentRole -->|no| Complete([Complete])
+    UnlockTranscript --> Complete

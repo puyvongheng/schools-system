@@ -96,7 +96,6 @@ const printInvoice = (id) => {
 </script>
 
 <template>
-  <AuthenticatedLayout header-title="Payment Details">
     <PageHeader title="ព័ត៌មានលម្អិតនៃការបង់ប្រាក់" sub-title="Payment Details">
       <template #extra>
         <a-space>
@@ -486,7 +485,6 @@ const printInvoice = (id) => {
             </a-form-item>
         </a-form>
     </a-modal>
-  </AuthenticatedLayout>
 </template>
 
 <style scoped>

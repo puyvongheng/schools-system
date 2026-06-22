@@ -33,20 +33,21 @@ class PublicEvaluationController extends Controller
             return EvaluationForm::with(['criteria', 'teachers.userInformation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'academicYear', 'semester'])->findOrFail($formId);
         });
 
-        // Check login requirement
+        // Check login
         if ($evalForm->requires_login && ! auth()->check()) {
             return redirect()->route('login')->with('info', 'សូមចូលប្រើគណនី (Login) ដើម្បីបំពេញទម្រង់វាយតម្លៃនេះ។');
         }
+        // Check if form is active
         if (! $evalForm->is_active) {
             abort(403, 'This form is currently inactive.');
         }
+        // Check if form is expired
         if ($evalForm->expires_at && $evalForm->expires_at->isPast()) {
             abort(403, 'This evaluation form has expired (ផុតកំណត់).');
         }
 
         // if require loging check user is student and check enrollment
         if (auth()->check() && $evalForm->requires_login) {
-
             if ($evalForm->evaluator_type == EvaluatorType::STUDENT) {
                 $student = auth()->user()->student;
                 // Check if user is not a student
@@ -76,32 +77,50 @@ class PublicEvaluationController extends Controller
             //         abort(403, 'អ្នកមិនមែនជា Teacher ទេ។');
             //     }
             // }
-
         }
 
-        // Check if already submitted using Hashing logic
+        // Check if already
         $hasAlreadySubmitted = false;
-
         if (auth()->check() || ! $evalForm->requires_login) {
             $teacherIds = $evalForm->teachers->pluck('id')->toArray();
             $hasAlreadySubmitted = Evaluation::verify($evalForm->id, $evalForm->academic_year_id, $teacherIds);
+            if ($hasAlreadySubmitted) {
+                // Redirect to success page instead of aborting
+                return Inertia::render('Educational/Evaluation/Public/EvaluationForm', [
+                    'data' => array_merge($evalForm->toArray(), [
+                        'teachers' => null,
+                        'hasAlreadySubmitted' => $hasAlreadySubmitted,
+                    ]),
+                ]);
+            }
         }
 
-        // Check response limit (Mathematically calculate unique participants)
+        // Check response limit
         $teachersCountForLimit = max(1, $evalForm->teachers->count());
         $participantCount = ceil($evalForm->evaluations()->count() / $teachersCountForLimit);
         if ($evalForm->response_limit && $participantCount >= $evalForm->response_limit) {
             abort(403, 'ទម្រង់នេះបានទទួលមតិគ្រប់ចំនួនកំណត់ហើយ (Reached response limit: '.$evalForm->response_limit.')');
         }
 
-        $teachersList = $evalForm->teachers->count() > 0 ? $evalForm->teachers : Teacher::with('userInformation')->get();
+        // $teachersList = $evalForm->teachers->count() > 0 ? $evalForm->teachers : Teacher::with('userInformation')->get();
 
-        $teacherStats = Cache::remember('evaluation_teacher_stats', 3600, function () {
-            return DB::table('evaluations')
-                ->join('evaluation_scores', 'evaluations.id', '=', 'evaluation_scores.evaluation_id')
-                ->select('evaluations.teacher_id', DB::raw('AVG(evaluation_scores.score) as avg_score'))
-                ->groupBy('evaluations.teacher_id')->get()->pluck('avg_score', 'teacher_id');
-        });
+        // 7. Get Teacher Lists & Stats
+        $teachersList = $evalForm->teachers->isNotEmpty() ? $evalForm->teachers : Teacher::with('userInformation')->get();
+
+        // Prevent self-evaluation
+        if (auth()->check() && auth()->user()->teacher) {
+            $currentTeacherId = auth()->user()->teacher->id;
+            $teachersList = $teachersList->filter(function ($t) use ($currentTeacherId) {
+                return $t->id !== $currentTeacherId;
+            })->values();
+        }
+
+        // $teacherStats = Cache::remember('evaluation_teacher_stats', 3600, function () {
+        //     return DB::table('evaluations')
+        //         ->join('evaluation_scores', 'evaluations.id', '=', 'evaluation_scores.evaluation_id')
+        //         ->select('evaluations.teacher_id', DB::raw('AVG(evaluation_scores.score) as avg_score'))
+        //         ->groupBy('evaluations.teacher_id')->get()->pluck('avg_score', 'teacher_id');
+        // });
 
         $teachers = $teachersList->map(function ($t) {
             $subjectName = $t->pivot && $t->pivot->subject_id
@@ -114,7 +133,7 @@ class PublicEvaluationController extends Controller
                 'gender' => $t->userInformation->gender,
                 'avatar' => $t->userInformation->avatar ? asset('storage/'.$t->userInformation->avatar) : null,
                 'subject_name' => $subjectName,
-                'global_avg' => round($teacherStats[$t->id] ?? 0, 2),
+                // 'global_avg' => round($teacherStats[$t->id] ?? 0, 2),
             ];
         });
 
@@ -140,7 +159,6 @@ class PublicEvaluationController extends Controller
         ]);
 
         $form = EvaluationForm::with(['teachers'])->withCount('teachers')->find($request->form_id);
-
         // ពិនិត្យមើលថាតើទម្រង់នេះមានកំណត់ចំនួន response (Response Limit) ឬអត់
         if ($form && $form->response_limit) {
             // ស្វែងរកចំនួនគ្រូសរុបក្នុងទម្រង់នេះ (យ៉ាងហោចណាស់គឺ ១ ដើម្បីជៀសវាងការចែកនឹងសូន្យ)
@@ -191,5 +209,50 @@ class PublicEvaluationController extends Controller
         Cache::forget('evaluation_teacher_stats');
 
         return back()->with('success', 'Evaluation submitted successfully!');
+    }
+
+    public function getTeacherSubjects($teacherId, Request $request)
+    {
+        $forms = EvaluationForm::where('evaluator_type', 'student')
+            ->whereHas('teachers', function ($q) use ($teacherId, $request) {
+                $q->where('teacher_id', $teacherId)
+                    ->where('academic_year_id', $request->academic_year_id)
+                    ->where('semester_id', $request->semester_id);
+            })
+            ->with([
+                'majorDegreeLevel.major',
+                'academicYear',
+
+                'semester',
+                'studyShift',
+                'teachers' => function ($q) use ($teacherId) {
+                    $q->where('teacher_id', $teacherId);
+                },
+            ])
+            ->get();
+
+        $results = [];
+        foreach ($forms as $form) {
+            // រត់ Loop លើ teachers ទាំងអស់ដែលមានក្នុង Form នោះ (ករណីមានលើសពី ១ មុខវិជ្ជា)
+            foreach ($form->teachers as $teacher) {
+                $pivot = $teacher->pivot;
+                $subject = ($pivot && $pivot->subject_id) ? \App\Models\Educational\Structure\Subject::find($pivot->subject_id) : null;
+
+                $results[] = [
+                    'id' => $form->id.'-'.($subject->id ?? 0),
+                    'subject_name' => $subject ? $subject->name : 'មិនមានមុខវិជ្ជា',
+                    'major_name' => $form->majorDegreeLevel->major->name ?? 'N/A',
+                    'academic_year_name' => $form->academicYear->name ?? 'N/A',
+                    'semester_name' => $form->semester->name ?? 'N/A',
+                    'shift_name' => $form->studyShift->name ?? 'N/A',
+                    'year_level' => $form->year_level,
+                ];
+            }
+        }
+
+        // ឆែក unique ផ្អែកលើ ID របស់ Form និង Subject វិញ ដើម្បីកុំឱ្យបាត់ថ្នាក់ដែលជាន់ព័ត៌មានគ្នា
+        $unique = collect($results)->values()->all();
+
+        return response()->json($unique);
     }
 }

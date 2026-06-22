@@ -1,5 +1,4 @@
 <template>
-    <AuthenticatedLayout :header-title="t('user_details')">
         <PageHeader 
             :title="user.name" 
             :sub-title="user.email"
@@ -273,7 +272,6 @@
                 </a-tabs>
             </a-col>
         </a-row>
-    </AuthenticatedLayout>
 </template>
 
 <script setup>

@@ -21,7 +21,6 @@ const activeKey = ref('1')
 </script>
 
 <template>
-    <AuthenticatedLayout :header-title="t('registration_and_scholarship')">
         <PageHeader 
             :title="t('registration_and_scholarship')" 
             :sub-title="student.code + ' - ' + student.name"
@@ -56,7 +55,6 @@ const activeKey = ref('1')
             </a-tabs>
         </Deferred>
            
-    </AuthenticatedLayout>
 </template>
 
 

@@ -1,5 +1,5 @@
 export default {
-    email: { en: 'Your email', km: 'អ៊ីម៉ែលរបស់អ្នក' },
+    email: { en: ' email', km: 'អ៊ីម៉ែល  ' },
     en: { en: 'English', km: 'អង់គ្លេស' },
     edit: { en: 'Edit', km: 'កែប្រែ' },
     evaluations: { en: 'Evaluations', km: 'ការវាយតម្លៃ' },

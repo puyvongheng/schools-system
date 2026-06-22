@@ -1,6 +1,5 @@
 
 <template>
-    <AuthenticatedLayout>
         <Programs/>
 
         <PageHeader 
@@ -25,8 +24,8 @@
                     <!-- <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
                     </a-button> -->
+                    <A_log :activities="activities" />
 
-                    <BtnActivity v-if="hasPermission('system.activitylogs.view')" @click="activityDrawer = true" />
                 </a-space>
             </template>
         </PageHeader>
@@ -264,16 +263,7 @@
             </a-space>
         </a-modal>
 
-        <!-- ── DRAWER: Activity Log ── -->
-        <a-drawer
-            :title="t('se_activity_log_title')"
-            placement="right"
- width="min(100vw, 900px)"   v-model:open="activityDrawer"
-        >
-            <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
-        </a-drawer>
-
-    </AuthenticatedLayout>
+     
 </template>
 
 <script setup>
@@ -290,14 +280,11 @@
         FilterOutlined,
         DeleteOutlined,
     } from '@ant-design/icons-vue'
-    import { debounce } from 'lodash'
     import dayjs from 'dayjs'
-
+    import A_log from '@/Pages/components/drawerActivity_log.vue'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import PageHeader from '@/Pages/components/PageHeader.vue'
-    import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
     import PdfExporter from '@/Pages/components/PdfExporter.vue'
-    import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
     import { usePermission } from '@/Pages/Permissions/usePermission';
     import Programs from '@/Pages/Educational/components/programs.vue'
 

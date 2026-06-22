@@ -1,7 +1,6 @@
 <template>
   <!-- Desktop only -->
   <input
-    v-if="!isMobile"
     type="checkbox"
     id="toggle-theme"
     class="hidden"
@@ -11,7 +10,7 @@
 
   <label
     for="toggle-theme"
-    class="relative block w-8 h-8 rounded-full cursor-pointer transition-colors duration-300"
+    class="relative block w-8 h-8 rounded-full cursor-pointer transition-colors duration-00"
     :class="{ 'opacity-50 cursor-not-allowed': isMobile }"
     :title="isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
   >
@@ -20,9 +19,10 @@
       class="absolute top-[3px] left-[3px]
              w-[26px] h-[26px] rounded-full
              flex items-center justify-center
+             boder-s
              transition-all duration-300 ease-out
-             dark:bg-white  bg-white
-              shadow-md   "
+              shadow-md 
+               border  border-solid border-gray-200 dark:border-gray-700   "
       :class="isDarkMode ? 'translate-x-[0px]' : 'translate-x-0'"
     >
       <!-- SUN -->
@@ -50,7 +50,6 @@
       <svg
         viewBox="0 0 24 24"
         class="absolute w-5 h-5 transition-all
-               text-indigo-400
                dark:opacity-100 dark:scale-100 dark:rotate-0
                opacity-0 scale-0 -rotate-90"
       >
@@ -65,25 +64,16 @@
 
 <script setup>
 import { isDarkMode } from '../../theme/store/theme'
-import { ref, onMounted, onBeforeUnmount } from 'vue'
 
-const isMobile = ref(false)
+const toggleTheme = async (checked) => {
+  try{
+  // const d =await  
+   isDarkMode.value = checked 
+ 
+ 
+  }catch(err){
 
-const handleResize = () => {
-  isMobile.value = window.innerWidth < 768
-}
-
-onMounted(() => {
-  handleResize()
-  window.addEventListener('resize', handleResize)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', handleResize)
-})
-
-const toggleTheme = (checked) => {
-  isDarkMode.value = checked
+  }
 }
 </script>
 

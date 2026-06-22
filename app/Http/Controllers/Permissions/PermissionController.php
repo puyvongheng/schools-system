@@ -16,8 +16,8 @@ class PermissionController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:system.monitor.view', only: ['index']),
-            new Middleware('permission:system.monitor.edit', only: ['store', 'update', 'destroy']),
+            new Middleware('permission:system.permissions.view', only: ['index']),
+            new Middleware('permission:system.permissions.edit', only: ['store', 'update', 'destroy']),
         ];
     }
     /**
@@ -42,6 +42,30 @@ class PermissionController extends Controller implements HasMiddleware
      */
     public function store(Request $request)
     {
+        if ($request->has('is_multi') && $request->is_multi) {
+            $request->validate([
+                'names' => 'required|array|min:1',
+                'names.*' => 'string|max:255',
+            ]);
+
+            foreach ($request->names as $name) {
+                $name = trim($name);
+                if (!empty($name) && !Permission::where('name', $name)->exists()) {
+                    $parts = explode('.', $name);
+                    $action = count($parts) > 1 ? array_pop($parts) : null;
+                    $module = count($parts) > 0 ? implode('.', $parts) : null;
+
+                    Permission::create([
+                        'name' => $name,
+                        'module' => $module,
+                        'action' => $action,
+                        'display_name' => $action . ' ' . $module,
+                    ]);
+                }
+            }
+            return redirect()->back()->with('success', 'Permissions created successfully.');
+        }
+
         $request->validate([
             'name' => 'required|string|unique:permissions,name|max:255',
             'module' => 'nullable|string|max:255',

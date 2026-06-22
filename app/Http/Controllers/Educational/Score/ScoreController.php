@@ -24,8 +24,8 @@ class ScoreController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.scores.view', only: ['index', 'pdf', 'excel', 'certificatePdf']),
-            new Middleware('permission:academic.scores.create', only: ['upsert']),
+            new Middleware('permission:scores.scores.view', only: ['index', 'pdf', 'excel', 'certificatePdf']),
+            new Middleware('permission:scores.scores.create', only: ['upsert']),
         ];
     }
     public function index(Request $request)

@@ -23,6 +23,7 @@ defineProps({
         <!-- 🖼️ Avatar Section -->
         <ProfileAvatar :record="record" />
         <br>
+          <br>  <br>
         <!-- Tab Info Section -->
         <Profile_Tap_Info :record="record" :mustVerifyEmail="mustVerifyEmail" :status="status" />
             </div>

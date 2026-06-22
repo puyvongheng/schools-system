@@ -16,10 +16,10 @@ class DegreeLevelController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.structures.view', only: ['index', 'pdf']),
-            new Middleware('permission:academic.structures.create', only: ['store']),
-            new Middleware('permission:academic.structures.edit', only: ['update']),
-            new Middleware('permission:academic.structures.delete', only: ['destroy', 'batchDestroy']),
+            new Middleware('permission:academic.degreelevels.view', only: ['index', 'pdf']),
+            new Middleware('permission:academic.degreelevels.create', only: ['store']),
+            new Middleware('permission:academic.degreelevels.edit', only: ['update']),
+            new Middleware('permission:academic.degreelevels.delete', only: ['destroy', 'batchDestroy']),
         ];
     }
 

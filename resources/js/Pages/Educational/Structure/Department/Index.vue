@@ -4,7 +4,6 @@
 </style>
 
 <template>
-    <AuthenticatedLayout :header-title="t('departments')">
         <Programs />
         <Head :title="t('departments')" />
         
@@ -16,7 +15,7 @@
             <template #extra>
                 <a-space>
                     <a-popconfirm
-                        v-if="selectedRowKeys.length > 0 && hasPermission('academic.structures.delete')"
+                        v-if="selectedRowKeys.length > 0 && hasPermission('academic.departments.delete')"
                         :title="t('delete_multiple_confirm')"
                         @confirm="deleteMultiple"
                     >
@@ -26,18 +25,19 @@
                         </a-button>
                     </a-popconfirm>
 
-                    <BtnCreate @click="openModal" v-if="hasPermission('academic.structures.create')" />
+                    <BtnCreate @click="openModal" v-if="hasPermission('academic.departments.create')" />
                     
                     <!-- <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
                     </a-button> -->
 
-                    <BtnActivity v-if="hasPermission('system.activitylogs.view')" @click="activityDrawer = true" />
+                    <A_log :activities="activities" />
+
                 </a-space>
             </template>
         </PageHeader>
 
-
+        
 
 
 
@@ -146,9 +146,9 @@
                 </template>
 
                 <template v-if="column.key === 'actions'">
-                    <a-space v-if="hasPermission(['academic.structures.edit', 'academic.structures.delete'])">
-                        <BtnEdit @click="editDepartment(record)" v-if="hasPermission('academic.structures.edit')" />
-                        <BtnDelete @click="deleteDepartment(record.id)" v-if="hasPermission('academic.structures.delete')" />
+                    <a-space v-if="hasPermission(['academic.departments.edit', 'academic.departments.delete'])">
+                        <BtnEdit @click="editDepartment(record)" v-if="hasPermission('academic.departments.edit')" />
+                        <BtnDelete @click="deleteDepartment(record.id)" v-if="hasPermission('academic.departments.delete')" />
                     </a-space>
                 </template>
             </template>
@@ -198,21 +198,7 @@
             </a-space>
         </a-modal>
 
-        <!-- ── DRAWER: Activity Log ── -->
-        <a-drawer
-            :title="t('departments_activity_log_title')"
-            placement="right"
- width="min(100vw, 900px)"            v-model:open="activityDrawer"
-        >
-            <Deferred data="activities">
-                <template #fallback>
-                    <a-skeleton active :paragraph="{ rows: 4 }" />
-                </template>
-                <ActivityTimeline :activities="activities" :empty-text="t('no_activity')" />
-            </Deferred>
-        </a-drawer>
 
-    </AuthenticatedLayout>
 </template>
 
 <script setup>
@@ -232,6 +218,7 @@
         FilterOutlined,
     } from '@ant-design/icons-vue'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+    import A_log from '@/Pages/components/drawerActivity_log.vue'
 
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
@@ -282,7 +269,7 @@
             filterMultiple: false,
             filteredValue: props.filters?.faculty_id ? [parseInt(props.filters.faculty_id)] : [],
         },
-         ...(hasPermission(['academic.structures.edit', 'academic.structures.delete']) ? [{
+         ...(hasPermission(['academic.departments.edit', 'academic.departments.delete']) ? [{
             title: t('actions'),
             key: 'actions',
         }] : []),

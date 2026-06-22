@@ -235,7 +235,7 @@ const pieOptions = computed(() => {
     chart: {
       type: 'bar',
       fontFamily: 'inherit',
-      background: dark ? '#0f172a' : '#ffffff',
+      background: dark ? '##0f172a' : '#fbfdfe',
       toolbar: { show: false },
       animations: { enabled: true, easing: 'easeinout', speed: 700 }
     },
@@ -310,11 +310,12 @@ const teacherChartOptions = computed(() => {
   const text = dark ? '#e2e8f0' : '#64748b';
   const grid = dark ? '#334155' : '#f1f5f9';
   return {
+
     chart: {
       id: 'teacher-chart',
       type: 'bar',
       stacked: false,
-      background: dark ? '#0f172a' : '#fff',
+      background: dark ? '##0f172a' : '#fbfdfe',
       toolbar: {
         show: true,
         tools: {
@@ -327,6 +328,8 @@ const teacherChartOptions = computed(() => {
           reset: true
         }
       },
+
+
       animations: {
         enabled: true,
         easing: 'easeinout',
@@ -409,12 +412,33 @@ offsetY: 10,
 
     },
 
-    yaxis: {
-      min: 0,
-      max: 100,
-      title: { text: 'តម្លៃ (Value)', style: { color: text, fontWeight: 700 } },
-      labels: { style: { colors: text, fontWeight: 600 } }
-    },
+    yaxis: [
+      {
+        min: 0,
+        max: 5,
+        tickAmount: 5,
+        title: {
+          text: 'ពិន្ទុមធ្យម (Avg Score / 5)',
+          style: { color: dark ? '#93c5fd' : '#4f46e5', fontWeight: 700 }
+        },
+        labels: { style: { colors: text, fontWeight: 600 } }
+      },
+      {
+        min: 0,
+        max: 100,
+        opposite: true,
+        title: {
+          text: 'ភាគរយចូលរួម (%)',
+          style: { color: text, fontWeight: 700 }
+        },
+        labels: { style: { colors: text, fontWeight: 600 } }
+      },
+      {
+        show: false,
+        min: 0,
+        max: 100
+      }
+    ],
 
     grid: {
       borderColor: grid,

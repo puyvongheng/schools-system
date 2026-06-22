@@ -159,6 +159,7 @@ import PdfExporter from '@/Pages/components/PdfExporter.vue';
 import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue';
 import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue';
 import BtnDelete from '@/Pages/components/buttons/BtnDelete.vue';
+import A_log from '@/Pages/components/drawerActivity_log.vue'
 
 const { hasPermission } = usePermission();
 const { t } = useI18n();

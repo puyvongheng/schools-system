@@ -152,7 +152,6 @@ const getLevelColor = (level) => {
                 </div>
             </template>
 
-            <div style="padding: 24px">
 
 
 
@@ -306,7 +305,6 @@ const getLevelColor = (level) => {
                     </a-space>
                 </a-col>
             </a-row>
-        </div>
         </Deferred>
     </a-config-provider>
 </template>

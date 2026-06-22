@@ -66,7 +66,6 @@ const exportPdf = () => {
 </script>
 
 <template>
-    <AuthenticatedLayout :header-title="t('room_usage_timetable')">
         <PageHeader>
             <template #title>
                 {{ t('room_usage_timetable') }} (តារាងប្រើប្រាស់បន្ទប់)
@@ -174,7 +173,6 @@ const exportPdf = () => {
                 មិនមានទិន្នន័យសម្រាប់លក្ខខណ្ឌដែលបានជ្រើសរើសទេ (No data found)
             </div>
         </div>
-    </AuthenticatedLayout>
 </template>
 
 <style scoped>

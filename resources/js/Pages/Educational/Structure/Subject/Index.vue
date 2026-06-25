@@ -27,6 +27,16 @@
                         </a-button>
                     </a-popconfirm>
 
+                    <a-button type="dashed" href="/educational/subjects/export-template" target="_blank" v-if="hasPermission('academic.subjects.create')" style="background-color: #e6f7ff; border-color: #91d5ff; color: #1890ff;">
+                        <template #icon><DownloadOutlined /></template>
+                        {{ t('export_template') || 'Export Template' }}
+                    </a-button>
+
+                    <a-button type="dashed" @click="showImportModal = true" v-if="hasPermission('academic.subjects.create')" style="background-color: #f6ffed; border-color: #b7eb8f; color: #389e0d;">
+                        <template #icon><UploadOutlined /></template>
+                        Import Excel
+                    </a-button>
+
                     <BtnCreate @click="openCreate" v-if="hasPermission('academic.subjects.create')" />
                     
                     <!-- <a-button @click="isDisplayModal = true">
@@ -200,6 +210,8 @@
             </a-form>
         </a-modal>
 
+        <SubjectImportModal v-model:open="showImportModal" @success="router.reload({ preserveScroll: true })" />
+
 
 
         <!-- ── MODAL: Display Settings ── -->
@@ -240,9 +252,12 @@
         SearchOutlined,
         ControlOutlined,
         FilterOutlined,
+        DownloadOutlined,
+        UploadOutlined,
     } from '@ant-design/icons-vue'
     import { message } from 'ant-design-vue'
     import A_log from '@/Pages/components/drawerActivity_log.vue'
+    import SubjectImportModal from './Partials/SubjectImportModal.vue'
 
     import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
     import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
@@ -322,6 +337,7 @@
 
     // Modal state
     const modalOpen = ref(false)
+    const showImportModal = ref(false)
     const isDisplayModal  = ref(false)
     const isEdit = ref(false)
     const editingId = ref(null)

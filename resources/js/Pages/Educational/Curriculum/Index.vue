@@ -1,5 +1,27 @@
 
 
+
+<!-- 
+
+
+update fillter    មហាវិទ្យាល័យ
+
+ដេប៉ាតេម៉ង់
+
+ជំនាញ / កម្រិតសញ្ញាបត្រ
+
+
+
+
+​ update ui fixbile can swict to card for table defull table  
+and  
+
+
+update code to poermant can used used 2k  user in one time  smooth not slow or down server 
+
+  -->
+
+
 <template>
         <Programs />
 
@@ -253,12 +275,35 @@
                         </a-table-column>
 
                         <!-- 4. ជំនាញ -->
-                        <a-table-column key="major" :title="t('major')"
-                    >
+                        <a-table-column key="major" :title="t('major')">
                             <template #default="{ record }">
-                                <a-typography-text class="!text-xs">
-                                    {{ record.major_degree_level?.major?.name || record.name || 'N/A' }}
-                                </a-typography-text>
+                                <div class="flex flex-col gap-1">
+                                    <a-typography-text class="!text-xs font-semibold">
+                                        {{ record.major_degree_level?.major?.name || record.name || 'N/A' }}
+                                    </a-typography-text>
+                                    
+                                    <div class="flex flex-wrap gap-1 mt-0.5">
+                                        <!-- Foundation Year Tag -->
+                                        <a-tag v-if="record.year_level === 1" color="processing" class="!text-[10px] !px-1.5 !py-0 !m-0 rounded border-0">
+                                            ថ្នាក់មូលដ្ឋាន
+                                        </a-tag>
+                                        
+                                        <!-- Study Together Tag -->
+                                        <a-tooltip v-if="record.year_level > 1 && record.shared_majors && record.shared_majors.length > 0">
+                                            <template #title>
+                                                <div class="text-[11px] p-1">
+                                                    <div class="font-bold mb-1 text-slate-100">រៀនជាមួយគ្នា៖</div>
+                                                    <ul class="list-disc pl-4 space-y-0.5 text-slate-200">
+                                                        <li v-for="(m, idx) in record.shared_majors" :key="idx">{{ m }}</li>
+                                                    </ul>
+                                                </div>
+                                            </template>
+                                            <a-tag color="success" class="!text-[10px] !px-1.5 !py-0 !m-0 rounded border-0 cursor-help">
+                                                រៀនជាមួយគ្នា ({{ record.shared_majors.length }})
+                                            </a-tag>
+                                        </a-tooltip>
+                                    </div>
+                                </div>
                             </template>
                         </a-table-column>
 

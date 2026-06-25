@@ -137,7 +137,7 @@
           </a-col>
           
           <a-col>
-            <BtnReset @click="resetFilters" :text="t('reset_filter')" />
+            <BtnReset @click="resetFilters" />
           </a-col>
         </a-row>
       </a-form>
@@ -290,9 +290,7 @@
                 </template>
                 <template #unCheckedChildren><UnlockOutlined /></template>
               </a-switch>
-              <!-- <span class="text-[11px] font-medium" :class="record.requires_login ? 'text-orange-500' : 'text-blue-500'">
-                {{ record.requires_login ? t('requires_login_tag') : t('public_tag') }}
-              </span> -->
+           
             </a-space>
           </template>
 
@@ -536,76 +534,6 @@
            ជំនាញ : {{ record.major_degree_level.major?.name }}
           </span>
 
-      <!-- Information -->
-      <!-- <a-descriptions
-        :column="1"
-        size="small"
-        bordered
-      >
-
-        <a-descriptions-item label="Academic Year">
-          {{ record.academic_year?.name || '-' }}
-        </a-descriptions-item>
-
-        <a-descriptions-item label="Semester">
-          {{ record.semester?.name || '-' }}
-        </a-descriptions-item>
-
-        <a-descriptions-item label="Generation">
-          {{
-            record.generation?.generations ||
-            record.generations?.generations ||
-            '-'
-          }}
-        </a-descriptions-item>
-
-        <a-descriptions-item label="Year Level">
-          {{ record.year_level || '-' }}
-        </a-descriptions-item>
-
-        <a-descriptions-item label="Major">
-          <template v-if="record.major_degree_level">
-            {{ record.major_degree_level.major?.name }}
-          </template>
-          <template v-else>
-            -
-          </template>
-        </a-descriptions-item>
-
-      </a-descriptions> -->
-
- 
-
-      <!-- Expiry -->
-      <!-- <div class="mt-4">
-        <div class="text-slate-500 text-xs mb-1">
-          Expiry
-        </div>
-
-        <div v-if="record.expires_at">
-          <a-statistic-countdown
-            v-if="!isExpired(record.expires_at)"
-            :value="dayjs(record.expires_at).valueOf()"
-            format="D [days] HH:mm:ss"
-            :value-style="{
-              fontSize: '14px'
-            }"
-          />
-
-          <a-tag
-            v-else
-            color="red"
-          >
-            Expired
-          </a-tag>
-        </div>
-
-        <div v-else>
-          -
-        </div>
-      </div> -->
-
-      <!-- Response Limit -->
       <div class="mt-4">
 
 
@@ -626,11 +554,7 @@
           "
         />
 
-        <!-- <div class="text-center mt-1">
-          {{ record.unique_evaluations_count }}
-          /
-          {{ record.response_limit || '∞' }}
-        </div> -->
+
 
       </div>
 
@@ -654,9 +578,7 @@
                   format="D [ថ្ងៃ] HH:mm:ss"
                   :value-style="{ fontSize: '12px', color: '#1890ff', fontWeight: 'bold' }"
                 >
-                  <!-- <template #title>
-                    <a-typography-text type="secondary" class="text-[10px]"><ClockCircleOutlined /> {{ t('expires_in_countdown') }}</a-typography-text>
-                  </template> -->
+                
                 </a-statistic-countdown>
               </div>
 

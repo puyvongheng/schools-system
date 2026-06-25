@@ -11,9 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('score_types', function (Blueprint $table) {
-            $table->dropColumn('weight');
-        });
+        if (Schema::hasColumn('score_types', 'weight')) {
+            Schema::table('score_types', function (Blueprint $table) {
+                $table->dropColumn('weight');
+            });
+        }
     }
 
     /**
@@ -21,8 +23,10 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('score_types', function (Blueprint $table) {
-            $table->decimal('weight', 5, 2)->default(0)->comment('Percentage %');
-        });
+        if (! Schema::hasColumn('score_types', 'weight')) {
+            Schema::table('score_types', function (Blueprint $table) {
+                $table->decimal('weight', 5, 2)->default(0)->comment('Percentage %');
+            });
+        }
     }
 };

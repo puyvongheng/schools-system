@@ -2,13 +2,13 @@
 
 namespace Database\Seeders\Educational;
 
-use Illuminate\Database\Seeder;
-use App\Models\Educational\Structure\Faculty;
-use App\Models\Educational\Structure\Department;
-use App\Models\Educational\Structure\Major;
 use App\Models\Educational\Structure\DegreeLevel;
+use App\Models\Educational\Structure\Department;
+use App\Models\Educational\Structure\Faculty;
+use App\Models\Educational\Structure\Major;
 use App\Models\Educational\Structure\MajorDegreeLevel;
 use App\Models\Educational\Structure\Subject;
+use Illuminate\Database\Seeder;
 
 class EducationalStructureSeeder extends Seeder
 {
@@ -23,7 +23,7 @@ class EducationalStructureSeeder extends Seeder
         $master = DegreeLevel::updateOrCreate(['code' => 'MD'], ['name' => 'បរិញ្ញាបត្រជាន់ខ្ពស់', 'duration_years' => 2]);
 
         // 2. Faculties (មហាវិទ្យាល័យទាំង ៥)
-        
+
         // F1: វិទ្យាសាស្ត្រ និងបច្ចេកវិទ្យា
         $f1 = Faculty::updateOrCreate(['name' => 'វិទ្យាសាស្ត្រ និងបច្ចេកវិទ្យា']);
         $d1_1 = Department::updateOrCreate(['name' => 'បច្ចេកវិទ្យាព័ត៌មាន', 'faculty_id' => $f1->id]);
@@ -61,7 +61,7 @@ class EducationalStructureSeeder extends Seeder
         }
 
         // 4. Subjects (មុខវិជ្ជាសរុបជាង ២០)
-        
+
         // --- IT Subjects ---
         $it_subs = [
             ['IT101', 'មូលដ្ឋានគ្រឹះនៃការសរសេរកម្មវិធី'],

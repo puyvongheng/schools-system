@@ -54,7 +54,7 @@ class EmailService
             <p>This code expires in 5 minutes.</p>
         ";
 
-        return $this->sendHtml($to, "Your OTP Code", $html);
+        return $this->sendHtml($to, 'Your OTP Code', $html);
     }
 
     /** Broadcast to many email addresses */
@@ -63,6 +63,7 @@ class EmailService
         foreach ($emails as $email) {
             $this->send($email, $subject, $message);
         }
+
         return true;
     }
 }

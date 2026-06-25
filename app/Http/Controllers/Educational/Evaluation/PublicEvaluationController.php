@@ -70,13 +70,13 @@ class PublicEvaluationController extends Controller
                     }
                 }
             }
-            // if ( $evalForm->evaluator_type == EvaluatorType::MANAGEMENT  ) {
-            //     $teacher = auth()->user()->teacher;
-            //     // Check if user is not a teacher
-            //     if (! $teacher) {
-            //         abort(403, 'អ្នកមិនមែនជា Teacher ទេ។');
-            //     }
-            // }
+            if ($evalForm->evaluator_type == EvaluatorType::MANAGEMENT) {
+                $teacher = auth()->user()->teacher;
+                $isManagement = $teacher && $teacher->position && $teacher->position->value !== 'teacher';
+                if (! $isManagement) {
+                    abort(403, 'អ្នកមិនមែនជាថ្នាក់ដឹកនាំគ្មានសិទ្ធិទេ (Management only)');
+                }
+            }
         }
 
         // Check if already
@@ -150,14 +150,39 @@ class PublicEvaluationController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'form_id' => 'required|exists:evaluation_forms,id',
-            'teacher_id' => 'required|exists:teachers,id',
-            'scores' => 'required|array',
-            'scores.*.criteria_id' => 'required|exists:evaluation_criteria,id',
-            'scores.*.score' => 'required|integer|between:1,5',
-        ]);
+        if ($request->has('evaluations') && is_array($request->evaluations)) {
+            $request->validate([
+                'form_id' => 'required|exists:evaluation_forms,id',
+                'evaluations' => 'required|array',
+                'evaluations.*.teacher_id' => 'required|exists:teachers,id',
+                'evaluations.*.scores' => 'required|array',
+                'evaluations.*.scores.*.criteria_id' => 'required|exists:evaluation_criteria,id',
+                'evaluations.*.scores.*.score' => 'required|integer|between:1,5',
+            ]);
+        } else {
+            $request->validate([
+                'form_id' => 'required|exists:evaluation_forms,id',
+                'teacher_id' => 'required|exists:teachers,id',
+                'scores' => 'required|array',
+                'scores.*.criteria_id' => 'required|exists:evaluation_criteria,id',
+                'scores.*.score' => 'required|integer|between:1,5',
+            ]);
+        }
 
+        if (auth()->check() && auth()->user()->teacher) {
+            $myTeacherId = auth()->user()->teacher->id;
+            if ($request->has('evaluations')) {
+                foreach ($request->evaluations as $eval) {
+                    if ($eval['teacher_id'] == $myTeacherId) {
+                        return back()->with('error', 'អ្នកមិនអាចវាយតម្លៃខ្លួនឯងបានទេ។ (You cannot evaluate yourself)');
+                    }
+                }
+            } else {
+                if ($request->teacher_id == $myTeacherId) {
+                    return back()->with('error', 'អ្នកមិនអាចវាយតម្លៃខ្លួនឯងបានទេ។ (You cannot evaluate yourself)');
+                }
+            }
+        }
         $form = EvaluationForm::with(['teachers'])->withCount('teachers')->find($request->form_id);
         // ពិនិត្យមើលថាតើទម្រង់នេះមានកំណត់ចំនួន response (Response Limit) ឬអត់
         if ($form && $form->response_limit) {
@@ -189,18 +214,36 @@ class PublicEvaluationController extends Controller
         }
 
         DB::transaction(function () use ($request) {
-            $evaluation = Evaluation::createWithHashing([
-                'form_id' => $request->form_id,
-                'teacher_id' => $request->teacher_id,
-                'good_points' => $request->good_points,
-                'improvements' => $request->improvements,
-            ]);
-            foreach ($request->scores as $scoreData) {
-                EvaluationScore::create([
-                    'evaluation_id' => $evaluation->id,
-                    'criteria_id' => $scoreData['criteria_id'],
-                    'score' => $scoreData['score'],
+            if ($request->has('evaluations')) {
+                foreach ($request->evaluations as $evalData) {
+                    $evaluation = Evaluation::createWithHashing([
+                        'form_id' => $request->form_id,
+                        'teacher_id' => $evalData['teacher_id'],
+                        'good_points' => $evalData['good_points'] ?? null,
+                        'improvements' => $evalData['improvements'] ?? null,
+                    ]);
+                    foreach ($evalData['scores'] as $scoreData) {
+                        EvaluationScore::create([
+                            'evaluation_id' => $evaluation->id,
+                            'criteria_id' => $scoreData['criteria_id'],
+                            'score' => $scoreData['score'],
+                        ]);
+                    }
+                }
+            } else {
+                $evaluation = Evaluation::createWithHashing([
+                    'form_id' => $request->form_id,
+                    'teacher_id' => $request->teacher_id,
+                    'good_points' => $request->good_points,
+                    'improvements' => $request->improvements,
                 ]);
+                foreach ($request->scores as $scoreData) {
+                    EvaluationScore::create([
+                        'evaluation_id' => $evaluation->id,
+                        'criteria_id' => $scoreData['criteria_id'],
+                        'score' => $scoreData['score'],
+                    ]);
+                }
             }
         });
 

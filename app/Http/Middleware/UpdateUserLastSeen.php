@@ -17,15 +17,15 @@ class UpdateUserLastSeen
     {
         if (Auth::check()) {
             $user = Auth::user();
-            $cacheKey = 'user-last-seen-' . $user->id;
+            $cacheKey = 'user-last-seen-'.$user->id;
 
             // Only update cache if it's been more than 1 minute to save resources
             // Cache is much faster than Database for 10k+ users
-            if (!Cache::has($cacheKey) || now()->diffInMinutes(Cache::get($cacheKey)) >= 1) {
-           
-            Cache::put($cacheKey, now(), now()->addDays(7));
+            if (! Cache::has($cacheKey) || now()->diffInMinutes(Cache::get($cacheKey)) >= 1) {
+
+                Cache::put($cacheKey, now(), now()->addDays(7));
             }
-            
+
         }
 
         return $next($request);

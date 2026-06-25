@@ -97,7 +97,7 @@ class RoleController extends Controller implements HasMiddleware
         $requestedLevel = $request->level ?? 0;
 
         if ($requestedLevel > $myMaxLevel) {
-            return redirect()->back()->with('error', 'You cannot create a role with a level higher than your own max level (' . $myMaxLevel . ').');
+            return redirect()->back()->with('error', 'You cannot create a role with a level higher than your own max level ('.$myMaxLevel.').');
         }
 
         $role = Role::create([
@@ -137,7 +137,7 @@ class RoleController extends Controller implements HasMiddleware
         }
 
         if ($requestedLevel > $myMaxLevel) {
-            return redirect()->back()->with('error', 'You cannot set a role level higher than your own max level (' . $myMaxLevel . ').');
+            return redirect()->back()->with('error', 'You cannot set a role level higher than your own max level ('.$myMaxLevel.').');
         }
 
         $role->update([

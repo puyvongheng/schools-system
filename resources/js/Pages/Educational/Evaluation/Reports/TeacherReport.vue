@@ -91,10 +91,8 @@
         </a-col>
 
         <a-col>
-          <a-button @click="resetFilters" class="!rounded-2xl">
-            <template #icon><ReloadOutlined /></template>
-            លុបការចម្រាញ់
-          </a-button>
+     
+          <BtnReset @click="resetFilters" /> 
         </a-col>
       </a-row>
     </a-form>
@@ -147,20 +145,10 @@ import { isDarkMode } from '@/theme/store/theme';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import AvatarTable from '@/Pages/components/AvatarTable.vue';
 import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue';
+import BtnReset from '@/Pages/components/buttons/BtnReset.vue'
+
 import PdfExporter from '@/Pages/components/PdfExporter.vue';
-import { 
-  DownloadOutlined, 
-  UserOutlined, 
-  FormOutlined, 
-  StarOutlined, 
-  TrophyOutlined,
-  EyeOutlined,
-  SearchOutlined,
-  FileExcelOutlined,
-  FileTextOutlined,
-  FilePdfOutlined,
-  ReloadOutlined
-} from '@ant-design/icons-vue';
+
 
 const props = defineProps({
   teachers: Array,

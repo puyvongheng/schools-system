@@ -2,14 +2,15 @@
 
 namespace App\Models\Educational\Timetable;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
-enum SessionDay: string {
+enum SessionDay: string
+{
     case Monday = 'Mon';
     case Tuesday = 'Tue';
     case Wednesday = 'Wed';
@@ -19,7 +20,8 @@ enum SessionDay: string {
     case Sunday = 'Sun';
 }
 
-enum SlotType: string {
+enum SlotType: string
+{
     case Official = 'official';
     case ShortCourse = 'short_course';
     case Mixed = 'mixed';
@@ -28,6 +30,7 @@ enum SlotType: string {
 class TimeSlot extends Model
 {
     use HasFactory, LogsActivity;
+
     protected $table = 'timetables_time_slots';
 
     protected $fillable = [
@@ -38,6 +41,7 @@ class TimeSlot extends Model
         'session_time_start',
         'session_time_end',
     ];
+
     protected $casts = [
         'shift_id' => 'integer',
         'slot_type' => SlotType::class,
@@ -46,33 +50,30 @@ class TimeSlot extends Model
         'session_time_end' => 'string',
     ];
 
-
     public function getActivitylogOptions(): LogOptions
-{
-    return LogOptions::defaults()
-        ->logOnly([
-            'shift_id',
-            'session_day',
-            'session_time_start',
-            'session_time_end',
-        ])
-        ->logOnlyDirty()
-        ->dontSubmitEmptyLogs()
-        ->useLogName('time_slot')
-        ->setDescriptionForEvent(fn(string $eventName) =>
-            "time_slot_{$eventName}|{\"name\":\"{$this->session_time_start}-{$this->session_time_end}\"}"
-        );
-}
+    {
+        return LogOptions::defaults()
+            ->logOnly([
+                'shift_id',
+                'session_day',
+                'session_time_start',
+                'session_time_end',
+            ])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('time_slot')
+            ->setDescriptionForEvent(fn (string $eventName) => "time_slot_{$eventName}|{\"name\":\"{$this->session_time_start}-{$this->session_time_end}\"}"
+            );
+    }
 
-
- // -------------------------
+    // -------------------------
     // Cache
     // -------------------------
     protected static function booted()
     {
         $clearCache = function ($timeSlot) {
             Cache::forget('time_slots_list_all');
-            Cache::forget('time_slots_list_' . $timeSlot->shift_id);
+            Cache::forget('time_slots_list_'.$timeSlot->shift_id);
         };
 
         static::saved($clearCache);
@@ -81,10 +82,10 @@ class TimeSlot extends Model
 
     public static function getCachedList($shiftId = null)
     {
-        $cacheKey = 'time_slots_list_' . ($shiftId ?? 'all');
+        $cacheKey = 'time_slots_list_'.($shiftId ?? 'all');
 
         return Cache::rememberForever($cacheKey, function () use ($shiftId) {
-            return self::when($shiftId, fn($q) => $q->where('shift_id', $shiftId))
+            return self::when($shiftId, fn ($q) => $q->where('shift_id', $shiftId))
                 ->orderBy('session_time_start')
                 ->get();
         });
@@ -96,14 +97,14 @@ class TimeSlot extends Model
     protected function sessionTimeStart(): Attribute
     {
         return Attribute::make(
-            get: fn($value) => $value ? date('H:i', strtotime($value)) : null
+            get: fn ($value) => $value ? date('H:i', strtotime($value)) : null
         );
     }
 
     protected function sessionTimeEnd(): Attribute
     {
         return Attribute::make(
-            get: fn($value) => $value ? date('H:i', strtotime($value)) : null
+            get: fn ($value) => $value ? date('H:i', strtotime($value)) : null
         );
     }
 

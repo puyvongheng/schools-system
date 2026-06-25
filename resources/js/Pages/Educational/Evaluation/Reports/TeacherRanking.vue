@@ -12,6 +12,7 @@ import {ReloadOutlined, CalendarOutlined, SolutionOutlined, BankOutlined,TeamOut
 import axios from 'axios'
 import { usePermission } from '@/Pages/Permissions/usePermission'
 import Collapse from '@/Pages/components/Collapse.vue'
+import BtnReset from '@/Pages/components/buttons/BtnReset.vue'
 
 const { t } = useI18n()
 const { hasPermission } = usePermission()
@@ -21,7 +22,8 @@ const props = defineProps({
   semesters: Array,
   faculties: Array,
   departments: Array,
-  filters: Object
+  filters: Object,
+  multiplication: Object,
 })
 
 const filterData = reactive({
@@ -265,6 +267,14 @@ const loadTeacherSubjects = async (teacherId) => {
           </PdfExporter>
 
           <PdfExporter 
+            :pdf-url="route('evaluation.reports.exportRanking', { ...filterData, format: 'docx' })" 
+            :show-drawer="false"
+            export-type="word"
+          >
+            <template #button-label>Export Word</template>
+          </PdfExporter>
+
+          <PdfExporter 
             :pdf-url="route('evaluation.reports.exportRanking', { ...filterData, format: 'pdf' })" 
             :show-drawer="true"
           >
@@ -355,10 +365,8 @@ const loadTeacherSubjects = async (teacherId) => {
         <a-col :xs="24" :md="4">
           <a-form-item :label="t('reset')">
 
-          <a-button  @click="resetFilters" >
-            <template #icon><ReloadOutlined /></template>
-            {{ t('reset') }}
-          </a-button>
+    
+          <BtnReset   @click="resetFilters"  /> 
           </a-form-item>
         </a-col>
       </a-row>
@@ -510,11 +518,11 @@ const loadTeacherSubjects = async (teacherId) => {
                             </template>
                             
 
-
-
-
                   <template v-if="column.key === 'student_avg'">
-                    <a-tooltip :title="record.student_avg > 0 ? `និស្សិត × 3 = ${(record.student_avg * 3).toFixed(2)}` : 'មិនមានទិន្នន័យ'">
+
+                    <a-tooltip :title="record.student_avg > 0 ? `និស្សិត × ${multiplication.student_multiplication} = ${(record.student_avg * multiplication.student_multiplication).toFixed(2)}` : 'មិនមានទិន្នន័យ'">
+                     
+                     
                       <div class="text-center cursor-help">
                         <div class="font-semibold">{{ record.student_avg > 0 ? record.student_avg.toFixed(2) : '—' }}</div>
                       </div>
@@ -522,7 +530,7 @@ const loadTeacherSubjects = async (teacherId) => {
                   </template>
 
                 <template v-if="column.key === 'management_avg'">
-                  <a-tooltip :title="record.management_avg > 0 ? `ថ្នាក់ដឹកនាំ × 5 = ${(record.management_avg * 5).toFixed(2)}` : 'មិនមានទិន្នន័យ'">
+                  <a-tooltip :title="record.management_avg > 0 ? `ថ្នាក់ដឹកនាំ × ${multiplication.management_multiplication} = ${(record.management_avg * multiplication.management_multiplication).toFixed(2)}` : 'មិនមានទិន្នន័យ'">
                     <div class="text-center cursor-help">
                       <div class="font-semibold">{{ record.management_avg > 0 ? record.management_avg.toFixed(2) : '—' }}</div>
                     </div>
@@ -658,8 +666,7 @@ const loadTeacherSubjects = async (teacherId) => {
       </div>
                 </Deferred>
 
-
-
+          
 
       <PrintReportLayout
     :title="selectedFacultyName 

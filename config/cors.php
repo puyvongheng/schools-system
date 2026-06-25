@@ -16,26 +16,19 @@ return [
     */
 
     'paths' => [
-        'api/*', 
+        'api/*',
         'sanctum/csrf-cookie',
 
-        
         // 'login',       // បន្ថែមនេះ
         // 'logout',      // បន្ថែមនេះ
         // 'register',    // បន្ថែមនេះ
         // '*',
 
-
-
-],
-// សម្រាប់តេស្តបងដាក់ '*' ប៉ុន្តែពេល Production គួរដាក់ Domain App បង
-   // 'allowed_origins' => ['*'],
+    ],
+    // សម្រាប់តេស្តបងដាក់ '*' ប៉ុន្តែពេល Production គួរដាក់ Domain App បង
+    // 'allowed_origins' => ['*'],
     // ត្រូវតែដូរទៅជា true ដើម្បីឱ្យ Login ជាប់លើ Mobile
-  //  'supports_credentials' => true,
-
-
-
-
+    //  'supports_credentials' => true,
 
     'allowed_methods' => ['*'],
 

@@ -25,7 +25,6 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
 
-   
         return [
             ...parent::share($request),
             'csrf_token' => csrf_token(),

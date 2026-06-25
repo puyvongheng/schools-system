@@ -4,14 +4,13 @@ namespace App\Http\Controllers\Educational\Student\Registration\Enrollment;
 
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Curriculum\Curriculum;
-use App\Models\Educational\Student\StudentRegistration;
 use App\Models\Educational\Student\StudentEnrollment;
+use App\Models\Educational\Student\StudentRegistration;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Inertia\Inertia;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class BatchEnrollmentController extends Controller implements HasMiddleware
 {
@@ -22,6 +21,7 @@ class BatchEnrollmentController extends Controller implements HasMiddleware
             new Middleware('permission:academic.registrations.create', only: ['storeEnrollment']),
         ];
     }
+
     /**
      * Display the batch enrollment page.
      */
@@ -34,7 +34,7 @@ class BatchEnrollmentController extends Controller implements HasMiddleware
 
         return Inertia::render('Educational/Curriculum/partials/BatchEnrollment', [
             'curriculums' => $curriculums,
-            'initialStudentId' => $request->student_id ? (int)$request->student_id : null
+            'initialStudentId' => $request->student_id ? (int) $request->student_id : null,
         ]);
     }
 
@@ -46,36 +46,37 @@ class BatchEnrollmentController extends Controller implements HasMiddleware
         $curriculum = Curriculum::findOrFail($curriculum_id);
 
         $eligibleRegistrations = StudentRegistration::with('student.userInformation')
-            ->where('major_degree_level_id', $curriculum->major_degree_level_id) 
+            ->where('major_degree_level_id', $curriculum->major_degree_level_id)
             ->where('academic_year_id', $curriculum->academic_year_id)
             ->where('year_level', $curriculum->year_level)
             ->whereIn('status', ['active', 'completed', 'paid', 'partially_paid'])
             ->whereDoesntHave('student.enrollments', function ($query) use ($curriculum) {
                 $query->where('academic_year_id', $curriculum->academic_year_id)
-                      ->where('semester_id', $curriculum->semester_id);
+                    ->where('semester_id', $curriculum->semester_id);
             })
             ->get();
 
         $students = $eligibleRegistrations->map(function ($reg) {
             $info = $reg->student->userInformation;
+
             return [
-                'student_id'      => $reg->student->id,
-                'code'            => $reg->student->code,
-                'name'            => $info->full_name ?? ($info->first_name . ' ' . $info->last_name),
-                'first_name'      => $info->first_name,
-                'last_name'       => $info->last_name,
-                'gender'          => $info->gender,
-                'dob'             => $info->dob ? \Carbon\Carbon::parse($info->dob)->format('d/m/Y') : null,
-                'avatar'          => $info->avatar ?? null,
+                'student_id' => $reg->student->id,
+                'code' => $reg->student->code,
+                'name' => $info->full_name ?? ($info->first_name.' '.$info->last_name),
+                'first_name' => $info->first_name,
+                'last_name' => $info->last_name,
+                'gender' => $info->gender,
+                'dob' => $info->dob ? \Carbon\Carbon::parse($info->dob)->format('d/m/Y') : null,
+                'avatar' => $info->avatar ?? null,
                 'registration_id' => $reg->id,
-                'status'          => $reg->status,
-                'balance'         => $reg->balance
+                'status' => $reg->status,
+                'balance' => $reg->balance,
             ];
         });
 
         return response()->json([
             'success' => true,
-            'data' => $students
+            'data' => $students,
         ]);
     }
 
@@ -91,7 +92,7 @@ class BatchEnrollmentController extends Controller implements HasMiddleware
         ]);
 
         $curriculum = Curriculum::withCount('enrollments')->findOrFail($request->curriculum_id);
-        
+
         return DB::transaction(function () use ($request, $curriculum) {
             $enrolledCount = 0;
             $skippedCount = 0;
@@ -100,7 +101,7 @@ class BatchEnrollmentController extends Controller implements HasMiddleware
                 if ($curriculum->max_students && ($curriculum->enrollments_count + $enrolledCount) >= $curriculum->max_students) {
                     return response()->json([
                         'success' => false,
-                        'message' => "ថ្នាក់ពេញហើយ! (Class is at capacity. Enrolled {$enrolledCount} so far.)"
+                        'message' => "ថ្នាក់ពេញហើយ! (Class is at capacity. Enrolled {$enrolledCount} so far.)",
                     ], 422);
                 }
 
@@ -113,14 +114,14 @@ class BatchEnrollmentController extends Controller implements HasMiddleware
                     ->where('student_id', $studentId)
                     ->exists();
 
-                if (!$exists && $activeReg) {
+                if (! $exists && $activeReg) {
                     StudentEnrollment::create([
-                        'student_id'              => $studentId,
-                        'curriculum_id'           => $curriculum->id,
+                        'student_id' => $studentId,
+                        'curriculum_id' => $curriculum->id,
                         'student_registration_id' => $activeReg->id,
-                        'academic_year_id'        => $curriculum->academic_year_id,
-                        'semester_id'             => $curriculum->semester_id,
-                        'status'                  => 'active',
+                        'academic_year_id' => $curriculum->academic_year_id,
+                        'semester_id' => $curriculum->semester_id,
+                        'status' => 'active',
                     ]);
                     $enrolledCount++;
                 } else {
@@ -130,7 +131,7 @@ class BatchEnrollmentController extends Controller implements HasMiddleware
 
             return response()->json([
                 'success' => true,
-                'message' => "ការបញ្ចូលថ្នាក់ជោគជ័យ សិស្សចំនួន $enrolledCount នាក់។ (រំលងចំនួន $skippedCount នាក់)"
+                'message' => "ការបញ្ចូលថ្នាក់ជោគជ័យ សិស្សចំនួន $enrolledCount នាក់។ (រំលងចំនួន $skippedCount នាក់)",
             ]);
         });
     }

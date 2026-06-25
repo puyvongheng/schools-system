@@ -3,14 +3,13 @@
 namespace App\Http\Controllers\Educational\Teacher;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use App\Models\Educational\Teacher\Teacher;
+use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class TeacherUserController extends Controller implements HasMiddleware
 {
@@ -20,6 +19,7 @@ class TeacherUserController extends Controller implements HasMiddleware
             new Middleware('permission:academic.teachers.edit', only: ['createUserLogin']),
         ];
     }
+
     public function createUserLogin(Request $request, Teacher $teacher)
     {
         if ($teacher->user_id) {

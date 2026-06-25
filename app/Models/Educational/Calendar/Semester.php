@@ -2,19 +2,18 @@
 
 namespace App\Models\Educational\Calendar;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
 use Illuminate\Support\Facades\Cache;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Semester extends Model
 {
     use HasFactory;
-    use SoftDeletes;
     use LogsActivity;
+    use SoftDeletes;
 
     protected $table = 'academic_semesters';
 
@@ -41,16 +40,14 @@ class Semester extends Model
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('semester')
-            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "semester_created|{\"name\":\"{$this->name}\"}",
-                'updated'  => "semester_updated|{\"name\":\"{$this->name}\"}",
-                'deleted'  => "semester_deleted|{\"name\":\"{$this->name}\"}",
+            ->setDescriptionForEvent(fn (string $eventName) => match ($eventName) {
+                'created' => "semester_created|{\"name\":\"{$this->name}\"}",
+                'updated' => "semester_updated|{\"name\":\"{$this->name}\"}",
+                'deleted' => "semester_deleted|{\"name\":\"{$this->name}\"}",
                 'restored' => "semester_restored|{\"name\":\"{$this->name}\"}",
-                default    => "semester_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
+                default => "semester_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
-
-
 
     public function academicYear()
     {
@@ -70,7 +67,7 @@ class Semester extends Model
     {
         $clearCache = function ($semester) {
             Cache::forget('semesters_list_all');
-            Cache::forget('semesters_list_' . $semester->academic_year_id);
+            Cache::forget('semesters_list_'.$semester->academic_year_id);
         };
 
         static::saved($clearCache);
@@ -84,12 +81,13 @@ class Semester extends Model
      */
     public static function getCachedList($academicYearId = null)
     {
-        $cacheKey = 'semesters_list_' . ($academicYearId ?? 'all');
-        
+        $cacheKey = 'semesters_list_'.($academicYearId ?? 'all');
+
         return Cache::remember($cacheKey, 86400, function () use ($academicYearId) {
             if ($academicYearId) {
                 return self::where('academic_year_id', $academicYearId)->get();
             }
+
             return self::all();
         });
     }
@@ -100,7 +98,7 @@ class Semester extends Model
     public function scopeFilter($query, array $filters)
     {
         return $query->where(function ($q) use ($filters) {
-            if (!empty($filters['search'])) {
+            if (! empty($filters['search'])) {
                 $search = $filters['search'];
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhereHas('academicYear', function ($sq) use ($search) {

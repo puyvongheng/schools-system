@@ -1,16 +1,16 @@
 <?php
 
 namespace App\Http\Controllers\cms;
+
 use App\Http\Controllers\Controller;
-use App\Models\cms\{CmsPost,CmsCategory};
+use App\Models\cms\CmsCategory;
+use App\Models\cms\CmsPost;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
-
-use Illuminate\Routing\Controllers\HasMiddleware;
-use Illuminate\Routing\Controllers\Middleware;
 
 class CmsPostController extends Controller implements HasMiddleware
 {
@@ -23,6 +23,7 @@ class CmsPostController extends Controller implements HasMiddleware
             new Middleware('permission:cms.posts.delete', only: ['destroy']),
         ];
     }
+
     public function index(Request $request)
     {
         $query = CmsPost::with(['user', 'category']);
@@ -49,7 +50,7 @@ class CmsPostController extends Controller implements HasMiddleware
         $items = $query->paginate($request->per_page ?? 10)->withQueryString();
 
         return Inertia::render('cms/Post/Index', [
-            'items'   => $items,
+            'items' => $items,
             'filters' => $request->only(['search', 'status', 'sort_field', 'sort_order']),
         ]);
     }
@@ -57,11 +58,11 @@ class CmsPostController extends Controller implements HasMiddleware
     public function create()
     {
         return Inertia::render('cms/Post/Form', [
-            'categories' => Cache::remember('cms_categories_all', 3600, fn() => CmsCategory::all()),
+            'categories' => Cache::remember('cms_categories_all', 3600, fn () => CmsCategory::all()),
             'status_options' => [
                 ['label' => 'Draft', 'value' => 'draft'],
                 ['label' => 'Published', 'value' => 'published'],
-            ]
+            ],
         ]);
     }
 
@@ -84,7 +85,7 @@ class CmsPostController extends Controller implements HasMiddleware
 
         $post = CmsPost::create([
             'title' => $request->title,
-            'slug' => $this->makeSlug($request->title) . '-' . time(),
+            'slug' => $this->makeSlug($request->title).'-'.time(),
             'content' => $request->content,
             'category_id' => $request->category_id,
             'status' => $request->status,
@@ -94,10 +95,6 @@ class CmsPostController extends Controller implements HasMiddleware
             'user_id' => Auth::id(),
         ]);
 
-
-
-
-
         if ($request->hasFile('gallery_images')) {
             foreach ($request->file('gallery_images') as $img) {
                 $path = $img->store('cms/gallery', 'public');
@@ -106,6 +103,7 @@ class CmsPostController extends Controller implements HasMiddleware
         }
 
         Cache::forget('cms_categories_all');
+
         return redirect()->route('cms.posts.index')->with('success', 'Post created successfully');
     }
 
@@ -115,11 +113,11 @@ class CmsPostController extends Controller implements HasMiddleware
 
         return Inertia::render('cms/Post/Form', [
             'item' => $post,
-            'categories' => Cache::remember('cms_categories_all', 3600, fn() => CmsCategory::all()),
+            'categories' => Cache::remember('cms_categories_all', 3600, fn () => CmsCategory::all()),
             'status_options' => [
                 ['label' => 'Draft', 'value' => 'draft'],
                 ['label' => 'Published', 'value' => 'published'],
-            ]
+            ],
         ]);
     }
 
@@ -144,7 +142,7 @@ class CmsPostController extends Controller implements HasMiddleware
             'category_id' => $request->category_id,
             'status' => $request->status,
             'is_featured' => $request->is_featured ?? false,
-            'published_at' => ($request->status === 'published' && !$post->published_at) ? now() : $post->published_at,
+            'published_at' => ($request->status === 'published' && ! $post->published_at) ? now() : $post->published_at,
         ];
 
         if ($request->hasFile('featured_image')) {
@@ -152,9 +150,6 @@ class CmsPostController extends Controller implements HasMiddleware
         }
 
         $post->update($data);
-
-
-
 
         // Handle Gallery Images
         if ($request->hasFile('gallery_images')) {
@@ -164,7 +159,7 @@ class CmsPostController extends Controller implements HasMiddleware
                     $path = $file->store('cms/gallery', 'public');
                     $post->images()->create([
                         'image_path' => $path,
-                        'sort_order' => 0
+                        'sort_order' => 0,
                     ]);
                 }
             }
@@ -172,6 +167,7 @@ class CmsPostController extends Controller implements HasMiddleware
 
         Cache::forget('cms_categories_all');
         Cache::forget("cms_post_show_{$post->slug}");
+
         return redirect()->route('cms.posts.index')->with('success', 'Post updated successfully');
     }
 
@@ -191,9 +187,9 @@ class CmsPostController extends Controller implements HasMiddleware
                 $ids[] = $record->id;
             }
         }
+
         return $ids;
     }
-
 
     public function removeFeaturedImage($id)
     {
@@ -202,6 +198,7 @@ class CmsPostController extends Controller implements HasMiddleware
             \Illuminate\Support\Facades\Storage::disk('public')->delete($post->featured_image);
         }
         $post->update(['featured_image' => null]);
+
         return response()->json(['success' => true]);
     }
 
@@ -212,6 +209,7 @@ class CmsPostController extends Controller implements HasMiddleware
             \Illuminate\Support\Facades\Storage::disk('public')->delete($image->image_path);
         }
         $image->delete();
+
         return response()->json(['success' => true]);
     }
 
@@ -219,7 +217,7 @@ class CmsPostController extends Controller implements HasMiddleware
     {
         $post = CmsPost::findOrFail($id);
         // Also delete images
-        foreach($post->images as $img) {
+        foreach ($post->images as $img) {
             if (\Illuminate\Support\Facades\Storage::disk('public')->exists($img->image_path)) {
                 \Illuminate\Support\Facades\Storage::disk('public')->delete($img->image_path);
             }
@@ -228,6 +226,7 @@ class CmsPostController extends Controller implements HasMiddleware
         Cache::forget('cms_categories_all');
         Cache::forget('cms_tags_all');
         Cache::forget("cms_post_show_{$post->slug}");
+
         return response()->json(['success' => true]);
     }
 
@@ -235,6 +234,7 @@ class CmsPostController extends Controller implements HasMiddleware
     {
         $slug = preg_replace('/[^\p{L}\p{M}\p{N}\s-]+/u', '', $string);
         $slug = preg_replace('/[\s-]+/u', '-', $slug);
+
         return mb_strtolower(trim($slug, '-'), 'UTF-8') ?: 'post';
     }
 }

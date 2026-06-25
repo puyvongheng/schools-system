@@ -158,14 +158,12 @@ class EvaluationForm extends Model
 
         $identifier = $userId ?: session()->getId();
 
-        // Count how many of these teachers the student has already evaluated for THIS form
-        $submittedCount = 0;
+        $hashes = [];
         foreach ($teacherIds as $teacherId) {
-            $hash = Evaluation::generate_hash($identifier, $teacherId, $this->id, $this->academic_year_id);
-            if (Evaluation::where('hashed_student_token', $hash)->exists()) {
-                $submittedCount++;
-            }
+            $hashes[] = Evaluation::generate_hash($identifier, $teacherId, $this->id, $this->academic_year_id);
         }
+
+        $submittedCount = Evaluation::whereIn('hashed_student_token', $hashes)->count();
 
         return $submittedCount >= count($teacherIds);
     }
@@ -178,14 +176,12 @@ class EvaluationForm extends Model
 
         $identifier = $userId ?: session()->getId();
 
-        // Count how many of these teachers the management has already evaluated for THIS form
-        $submittedCount = 0;
+        $hashes = [];
         foreach ($teacherIds as $teacherId) {
-            $hash = Evaluation::generate_hash($identifier, $teacherId, $this->id, $this->academic_year_id);
-            if (Evaluation::where('hashed_student_token', $hash)->exists()) {
-                $submittedCount++;
-            }
+            $hashes[] = Evaluation::generate_hash($identifier, $teacherId, $this->id, $this->academic_year_id);
         }
+
+        $submittedCount = Evaluation::whereIn('hashed_student_token', $hashes)->count();
 
         return $submittedCount >= count($teacherIds);
     }

@@ -4,8 +4,9 @@ namespace App\Services\KHQR\sdk;
 
 class CRC
 {
-    private string $crcTag = "63";
-    private string $defaultCrcTag = "6304";
+    private string $crcTag = '63';
+
+    private string $defaultCrcTag = '6304';
 
     public function __construct() {}
 
@@ -42,7 +43,7 @@ class CRC
         return strtoupper(str_pad(
             dechex($this->calculate_crc16($data)),
             4,
-            "0",
+            '0',
             STR_PAD_LEFT
         ));
     }
@@ -52,9 +53,9 @@ class CRC
      */
     public function value(string $data): string
     {
-        $crcHex = $this->crc16_hex($data . $this->defaultCrcTag);
-        $length = str_pad(strlen($crcHex), 2, "0", STR_PAD_LEFT);
+        $crcHex = $this->crc16_hex($data.$this->defaultCrcTag);
+        $length = str_pad(strlen($crcHex), 2, '0', STR_PAD_LEFT);
 
-        return $this->crcTag . $length . $crcHex;
+        return $this->crcTag.$length.$crcHex;
     }
 }

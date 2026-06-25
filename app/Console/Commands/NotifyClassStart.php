@@ -2,14 +2,12 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-use App\Models\Educational\Timetable\Timetable;
-use App\Models\Educational\Timetable\TimeSlot;
-use App\Models\Educational\Student\StudentEnrollment;
 use App\Models\Educational\Curriculum\Curriculum;
-use App\Jobs\SendTelegramNotification;
-use App\Services\Notification\TelegramFluent;
+use App\Models\Educational\Student\StudentEnrollment;
+use App\Models\Educational\Timetable\TimeSlot;
+use App\Models\Educational\Timetable\Timetable;
 use Carbon\Carbon;
+use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 class NotifyClassStart extends Command
@@ -37,11 +35,11 @@ class NotifyClassStart extends Command
         $now = Carbon::now('Asia/Phnom_Penh');
         $currentDay = $now->format('D'); // Mon, Tue...
         $currentTime = $now->format('H:i'); // 07:30
-        
+
         $isTest = $this->option('force-test');
 
         if ($isTest) {
-            $this->info("⚠️ TESTING MODE ACTIVATED: Taking the very first active class to test without waiting for the exact minute!");
+            $this->info('⚠️ TESTING MODE ACTIVATED: Taking the very first active class to test without waiting for the exact minute!');
             $timeSlots = TimeSlot::where('is_active', true)->take(1)->get();
         } else {
             $this->info("Checking for classes starting on {$currentDay} at {$currentTime} KH Time...");
@@ -57,6 +55,7 @@ class NotifyClassStart extends Command
 
         if ($timeSlots->isEmpty()) {
             $this->info("No classes starting right now at {$currentTime}.");
+
             return;
         }
 
@@ -67,12 +66,13 @@ class NotifyClassStart extends Command
             'teacher.userInformation.user.telegramUser.telegramChat',
             'subject',
             'room',
-            'timeSlot'
+            'timeSlot',
         ])->whereIn('time_slots_id', $timeSlotIds)->get();
-        
+
         if ($timetables->isEmpty()) {
-             $this->info("There is an active timeslot right now, but it has no Timetable entries assigned!");
-             return;
+            $this->info('There is an active timeslot right now, but it has no Timetable entries assigned!');
+
+            return;
         }
 
         $notificationsSent = 0;
@@ -82,7 +82,7 @@ class NotifyClassStart extends Command
             $roomName = $timetable->room->name ?? 'Unknown Room';
             $timeSlot = $timetable->timeSlot;
 
-            $testTag = $isTest ? "[TEST MESSAGE] " : "";
+            $testTag = $isTest ? '[TEST MESSAGE] ' : '';
             $message = "🔔 <b>{$testTag}ដល់ម៉ោងរៀនហើយ (Class Starting Now)!</b>\n\n";
             $message .= "📚 មុខវិជ្ជា (Subject): {$subjectName}\n";
             $message .= "🏫 បន្ទប់ (Room): {$roomName}\n";
@@ -97,7 +97,7 @@ class NotifyClassStart extends Command
                         ->chat($teacherTelegramChat->chat_id)
                         ->toArray()
                 );
-                
+
                 $this->info("-> Job Dispatched for TEACHER ID: {$teacherTelegramChat->chat_id}");
                 $notificationsSent++;
             }
@@ -105,20 +105,20 @@ class NotifyClassStart extends Command
             // Notify Students
             // Find active enrollments matching the timetable's curriculum criteria
             $matchingCurriculums = Curriculum::where('major_degree_level_id', $timetable->major_degree_level_id)
-                  ->where('academic_year_id', $timetable->academic_year_id)
-                  ->where('semester_id', $timetable->semester_id)
-                  ->where('shift_id', $timetable->shift_id)
-                  ->where('year_level', $timetable->year_level)
-                  ->pluck('id');
-                  
+                ->where('academic_year_id', $timetable->academic_year_id)
+                ->where('semester_id', $timetable->semester_id)
+                ->where('shift_id', $timetable->shift_id)
+                ->where('year_level', $timetable->year_level)
+                ->pluck('id');
+
             if ($matchingCurriculums->isNotEmpty()) {
                 $enrollments = StudentEnrollment::with('student.userInformation.telegramChat')
                     ->whereIn('curriculum_id', $matchingCurriculums)
                     ->get();
-                    
+
                 foreach ($enrollments as $enrollment) {
                     $studentTelegramChat = $enrollment->student?->userInformation?->telegramChat;
-                    
+
                     if ($studentTelegramChat && $studentTelegramChat->chat_id) {
                         // Dispatch job for student
                         \App\Jobs\SendTelegramNotificationJob::dispatch(
@@ -132,7 +132,7 @@ class NotifyClassStart extends Command
                     }
                 }
             } else {
-                 $this->info("-> No matching curriculums found for this class.");
+                $this->info('-> No matching curriculums found for this class.');
             }
         }
 

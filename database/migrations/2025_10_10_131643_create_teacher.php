@@ -4,8 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
-
+return new class extends Migration
+{
     public function up(): void
     {
         Schema::create('teachers', function (Blueprint $table) {
@@ -30,11 +30,11 @@ return new class extends Migration {
             $table->foreignId('subject_id')->constrained('subjects')->onDelete('cascade');
 
             $table->foreignId('major_degree_level_id')->nullable()->constrained('major_degree_levels')->nullOnDelete();
-            $table->foreignId('shift_id')->nullable()->constrained('study_shifts')->nullOnDelete();
+            $table->foreignId('shift_id')->nullable()->constrained('academic_study_shifts')->nullOnDelete();
 
             // Academic context (cached for PDF/Report consistency)
             $table->foreignId('major_id')->nullable()->constrained('majors')->onDelete('set null');
-            $table->foreignId('semester_id')->nullable()->constrained('semesters')->onDelete('set null');
+            $table->foreignId('semester_id')->nullable()->constrained('academic_semesters')->onDelete('set null');
             $table->integer('year_level')->nullable();
             $table->integer('generation_id')->nullable();
 

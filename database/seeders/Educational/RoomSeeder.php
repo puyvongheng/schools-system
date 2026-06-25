@@ -2,8 +2,8 @@
 
 namespace Database\Seeders\Educational;
 
-use Illuminate\Database\Seeder;
 use App\Models\Educational\Room\Room;
+use Illuminate\Database\Seeder;
 
 class RoomSeeder extends Seeder
 {
@@ -18,7 +18,7 @@ class RoomSeeder extends Seeder
         foreach ($prefixes as $prefix) {
             for ($i = 1; $i <= 12; $i++) {
                 $rooms[] = [
-                    'name' => $prefix . $i,
+                    'name' => $prefix.$i,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ];

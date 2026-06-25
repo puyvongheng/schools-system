@@ -13,7 +13,6 @@ enum TelegramChatType: string
     case Channel = 'channel';
 }
 
-
 class TelegramChat extends Model
 {
     use HasFactory;
@@ -27,12 +26,12 @@ class TelegramChat extends Model
         'photo_url',
         'type',
     ];
+
     protected $casts = [
         'id' => 'integer',
         'chat_id' => 'string',
         'title' => 'string',
         'photo_url' => 'string',
-        
 
         'type' => TelegramChatType::class,
     ];

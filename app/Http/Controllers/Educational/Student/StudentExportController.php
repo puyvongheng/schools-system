@@ -5,10 +5,8 @@ namespace App\Http\Controllers\Educational\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Student\Student;
 use App\Models\Educational\Student\StudentEnrollment;
-use Illuminate\Http\Request;
 use App\Services\PdfService;
-use Mpdf\Mpdf;
-
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
@@ -20,6 +18,7 @@ class StudentExportController extends Controller implements HasMiddleware
             new Middleware('permission:academic.students.view', only: ['studentProfilePdf', 'idCard']),
         ];
     }
+
     public function studentProfilePdf($studentId)
     {
         $student = Student::with([
@@ -29,7 +28,7 @@ class StudentExportController extends Controller implements HasMiddleware
             'userInformation.mom',
             'userInformation.dad',
             'enrollments.curriculum.majorDegreeLevel.major',
-            'enrollments.curriculum.academicYear'
+            'enrollments.curriculum.academicYear',
         ])->findOrFail($studentId);
 
         $html = view('Educational.pdf.student.profile-pdf', compact('student'))->render();
@@ -53,6 +52,7 @@ class StudentExportController extends Controller implements HasMiddleware
             ])->findOrFail($request->student_enrollment_id);
 
             $student = $enrollment->student;
+
             return view('id-card', compact('student', 'enrollment'));
         }
 

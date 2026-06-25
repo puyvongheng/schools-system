@@ -36,20 +36,40 @@ class BaseReportController extends Controller implements HasMiddleware
 
     protected function calculateGrade($avg)
     {
-        if ($avg <= 0) return 'No Data';
-        if ($avg >= 4.5) return 'Excellent (A)';
-        if ($avg >= 4.0) return 'Very Good (B)';
-        if ($avg >= 3.0) return 'Good (C)';
-        if ($avg >= 2.0) return 'Fair (D)';
+        if ($avg <= 0) {
+            return 'No Data';
+        }
+        if ($avg >= 4.5) {
+            return 'Excellent (A)';
+        }
+        if ($avg >= 4.0) {
+            return 'Very Good (B)';
+        }
+        if ($avg >= 3.0) {
+            return 'Good (C)';
+        }
+        if ($avg >= 2.0) {
+            return 'Fair (D)';
+        }
+
         return 'Poor (E/F)';
     }
 
     protected function getGradeColor($avg)
     {
-        if ($avg <= 0) return 'default';
-        if ($avg >= 4.5) return 'success';
-        if ($avg >= 4.0) return 'processing';
-        if ($avg >= 3.0) return 'warning';
+        if ($avg <= 0) {
+            return 'default';
+        }
+        if ($avg >= 4.5) {
+            return 'success';
+        }
+        if ($avg >= 4.0) {
+            return 'processing';
+        }
+        if ($avg >= 3.0) {
+            return 'warning';
+        }
+
         return 'error';
     }
 }

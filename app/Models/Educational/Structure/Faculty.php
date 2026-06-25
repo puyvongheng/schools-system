@@ -2,44 +2,42 @@
 
 namespace App\Models\Educational\Structure;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-
-
-
-
-use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
-use Illuminate\Support\Facades\Cache;
 use App\Models\Scopes\FacultyScope;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Faculty extends Model
 {
     use HasFactory;
-    use SoftDeletes;
     use LogsActivity;
+    use SoftDeletes;
+
     protected $table = 'faculties';
+
     protected $fillable = [
         'name',
     ];
+
     protected $casts = [
         'name' => 'string',
     ];
 
-
-
     protected static function booted()
     {
         // static::addGlobalScope(new FacultyScope);
-        static::saved(fn() => Cache::forget('faculties_list'));
-        static::deleted(fn() => Cache::forget('faculties_list'));
+        static::saved(fn () => Cache::forget('faculties_list'));
+        static::deleted(fn () => Cache::forget('faculties_list'));
     }
 
     public static function getCachedList()
     {
         $user = auth()->user();
         $cacheKey = 'faculties_list';
+
         // if ($user && !$user->can('system.users.bypass_faculty_filter') && $user->faculty_id) {
         //     $cacheKey .= '_fac_' . $user->faculty_id;
         // }
@@ -48,8 +46,6 @@ class Faculty extends Model
         });
     }
 
- 
-
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
@@ -57,21 +53,19 @@ class Faculty extends Model
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('faculty')
-            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "faculty_created|{\"name\":\"{$this->name}\"}",
-                'updated'  => "faculty_updated|{\"name\":\"{$this->name}\"}",
-                'deleted'  => "faculty_deleted|{\"name\":\"{$this->name}\"}",
+            ->setDescriptionForEvent(fn (string $eventName) => match ($eventName) {
+                'created' => "faculty_created|{\"name\":\"{$this->name}\"}",
+                'updated' => "faculty_updated|{\"name\":\"{$this->name}\"}",
+                'deleted' => "faculty_deleted|{\"name\":\"{$this->name}\"}",
                 'restored' => "faculty_restored|{\"name\":\"{$this->name}\"}",
-                default    => "faculty_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
+                default => "faculty_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
 
-  
     public function majors()
-{
-    return $this->hasManyThrough(Major::class, Department::class);
-}
-
+    {
+        return $this->hasManyThrough(Major::class, Department::class);
+    }
 
     public function departments()
     {
@@ -81,7 +75,7 @@ class Faculty extends Model
     /**
      * Get Faculty where a specific teacher is assigned to any curriculum subjects
      *
-     * @param int $teacherId
+     * @param  int  $teacherId
      * @return \Illuminate\Database\Eloquent\Collection
      */
     public static function getMyFaculty($teacherId)

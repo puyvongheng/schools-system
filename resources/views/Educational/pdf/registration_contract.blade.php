@@ -119,36 +119,8 @@
         ឆ្នាំសិក្សាទី៖ <span class="dot-line">{{ $registration->year_level }}</span>
     </p>
 
-    <div class="section-title">៣. ព័ត៌មានហិរញ្ញវត្ថុ (Financial Details)</div>
-    <table class="fees-table">
-        <tr class="fees-header">
-            <td>ការពិពណ៌នា (Description)</td>
-            <td align="right">ចំនួនទឹកប្រាក់ (Amount)</td>
-        </tr>
-        <tr>
-            <td>តម្លៃសិក្សាសរុប (Base Tuition Fee)</td>
-            <td align="right">${{ number_format($registration->total_fee, 2) }}</td>
-        </tr>
-        @if($registration->scholarship_percentage > 0)
-        <tr>
-            <td>អាហារូបករណ៍ (Scholarship - {{ number_format($registration->scholarship_percentage, 0) }}%)</td>
-            <td align="right" style="color: green;">-${{ number_format($registration->total_fee * ($registration->scholarship_percentage / 100), 2) }}</td>
-        </tr>
-        @endif
-        @if($registration->discount_amount > 0)
-        <tr>
-            <td>ការបញ្ចុះតម្លៃបន្ថែម (Other Discount)</td>
-            <td align="right" style="color: green;">-${{ number_format($registration->discount_amount, 2) }}</td>
-        </tr>
-        @endif
-        <tr style="font-weight: bold; font-size: 15px;">
-            <td>តម្លៃសិក្សាត្រូវបង់សរុប (Final Fee Due)</td>
-            <td align="right">${{ number_format($registration->final_fee, 2) }}</td>
-        </tr>
-    </table>
-
     <p style="margin-top: 15px;">
-        ខ្ញុំសូមសន្យាថា នឹងគោរពតាមបទបញ្ជាផ្ទៃក្នុងរបស់សាកលវិទ្យាល័យ និងបង់ថ្លៃសិក្សាឱ្យបានទៀងទាត់តាមការកំណត់។
+        ខ្ញុំសូមសន្យាថា នឹងគោរពតាមបទបញ្ជាផ្ទៃក្នុងរបស់សាកលវិទ្យាល័យ និងខិតខំសិក្សារៀនសូត្រឱ្យបានល្អបំផុត។
     </p>
 </div>
 

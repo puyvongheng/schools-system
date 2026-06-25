@@ -244,6 +244,7 @@ class TeacherRankingReportController extends BaseReportController
                 'student_avg' => round($studentAvg, 2),
                 'management_avg' => round($managementAvg, 2),
                 'avg_score' => (float) $avg,
+
                 'grade' => EvaluationScore::getScoreteacher($avg),
                 'grade_color' => EvaluationScore::getGradeColor($avg), // <-- កែសម្រួលត្រង់នេះ (ទាញពណ៌ពី Model ផ្ទាល់)
                 //
@@ -313,6 +314,7 @@ class TeacherRankingReportController extends BaseReportController
         return Inertia::render('Educational/Evaluation/Reports/TeacherRanking', [
             'rankedTeachers' => Inertia::defer($getRankedTeachers),
             'academicYears' => $academicYears,
+            'multiplication' => EvaluationScore::getMultiplication(),
 
             'semesters' => $semesters,
             'faculties' => $faculties,
@@ -329,15 +331,21 @@ class TeacherRankingReportController extends BaseReportController
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
         $facultyId = $this->getAuthorizedFacultyId($request->faculty_id);
+        $departmentId = $request->department_id ? (int) $request->department_id : null;
 
-        $rankedTeachers = $this->getComputedTeacherRankings($academicYearId, $semesterId, $facultyId);
+        $rankedTeachers = $this->getComputedTeacherRankings($academicYearId, $semesterId, $facultyId, $departmentId);
+
+        $academicYearName = $academicYearId ? AcademicYear::find($academicYearId)?->name : 'All';
+        $semesterName = $semesterId ? Semester::find($semesterId)?->name : 'All';
+        $facultyName = $facultyId ? Faculty::find($facultyId)?->name : null;
+        $departmentName = $departmentId ? \App\Models\Educational\Structure\Department::find($departmentId)?->name : null;
 
         if ($format === 'pdf') {
             $html = view('Educational.pdf.evaluation.rankings_report', [
                 'teachers' => $rankedTeachers,
-                'academicYear' => $academicYearId ? AcademicYear::find($academicYearId)->name : 'All',
-                'semester' => $semesterId ? Semester::find($semesterId)->name : 'All',
-                'faculty' => $facultyId ? Faculty::find($facultyId)->name : null,
+                'academicYear' => $academicYearName,
+                'semester' => $semesterName,
+                'faculty' => $facultyName,
                 'exportedBy' => auth()->user()->email ?? 'System',
                 'date' => now()->format('d/m/Y'),
             ])->render();
@@ -349,16 +357,211 @@ class TeacherRankingReportController extends BaseReportController
             return $mpdf->Output($filename.'.pdf', 'I');
         }
 
+        if ($format === 'word' || $format === 'docx') {
+            $phpWord = new \PhpOffice\PhpWord\PhpWord;
+            $phpWord->setDefaultFontName('Khmer OS Battambang');
+            $phpWord->setDefaultFontSize(11);
+
+            // Landscape layout for rankings table (A4-L)
+            $section = $phpWord->addSection([
+                'paperSize' => 'A4',
+                'orientation' => 'landscape',
+                'marginTop' => 1100,
+                'marginBottom' => 1100,
+                'marginLeft' => 1100,
+                'marginRight' => 1100,
+            ]);
+
+            // Styling definitions
+            $titleStyle = ['bold' => true, 'size' => 12, 'name' => 'Khmer OS Muol Light', 'color' => '000000'];
+            $subtitleStyle = ['size' => 10, 'name' => 'Khmer OS Battambang'];
+            $centerPara = ['alignment' => 'center'];
+            $leftPara = ['alignment' => 'left'];
+            $rightPara = ['alignment' => 'right'];
+
+            $thStyle = ['bold' => true, 'size' => 9, 'name' => 'Khmer OS Muol Light', 'color' => '000000'];
+            $tdStyle = ['size' => 9, 'name' => 'Khmer OS Battambang'];
+            $tdBoldStyle = ['bold' => true, 'size' => 9, 'name' => 'Khmer OS Battambang'];
+            $tdBoldBlueStyle = ['bold' => true, 'size' => 9, 'name' => 'Khmer OS Battambang', 'color' => '000000'];
+
+            $thBg = ['bgColor' => 'F2F2F2'];
+            $borderStyle = ['borderSize' => 6, 'borderColor' => '333333'];
+            $thCellOpts = array_merge($borderStyle, $thBg);
+
+            // ── UNIVERSITY & KINGDOM HEADER ───────────────────────────────
+            $headerTable = $section->addTable(['cellMargin' => 0, 'borderSize' => 0, 'borderColor' => 'FFFFFF']);
+            $headerRow = $headerTable->addRow(null, ['cantSplit' => true]);
+
+            $leftCell = $headerRow->addCell(7319);
+            $logoPath = public_path('img/logo/logo.png');
+            if (file_exists($logoPath)) {
+                $leftCell->addImage($logoPath, [
+                    'width' => 50,
+                    'height' => 50,
+                    'alignment' => 'center',
+                ]);
+            }
+            $leftCell->addText('សាកលវិទ្យាល័យជាតិបាត់ដំបង', ['bold' => true, 'size' => 10, 'name' => 'Khmer OS Muol Light', 'color' => '000000'], $centerPara);
+
+            $facultyName = $facultyId ? Faculty::find($facultyId)?->name : 'ការិយាល័យធានាគុណភាពផ្ទៃក្នុង';
+            $leftCell->addText($facultyName, ['bold' => true, 'size' => 9, 'name' => 'Khmer OS Battambang', 'color' => '000000'], $centerPara);
+            $leftCell->addText('5', ['size' => 10, 'name' => 'Tacteing'], $centerPara);
+
+            $rightCell = $headerRow->addCell(7319);
+            $rightCell->addText('ព្រះរាជាណាចក្រកម្ពុជា', ['bold' => true, 'size' => 11, 'name' => 'Khmer OS Muol Light', 'color' => '000000'], $centerPara);
+            $rightCell->addText('ជាតិ សាសនា ព្រះមហាក្សត្រ', ['bold' => true, 'size' => 10, 'name' => 'Khmer OS Muol Light', 'color' => '000000'], $centerPara);
+            $rightCell->addText('5', ['size' => 11, 'name' => 'Tacteing'], $centerPara);
+
+            $section->addTextBreak(1);
+
+            // Report Title
+            $section->addText('របាយការណ៍ចំណាត់ថ្នាក់គ្រូបង្រៀន (Teacher Performance Rankings)', $titleStyle, $centerPara);
+
+            // Subtitle filters
+            $filterParts = [];
+            if ($facultyName && $facultyId) {
+                $filterParts[] = 'មហាវិទ្យាល័យ៖ '.$facultyName;
+            }
+            if ($departmentName) {
+                $filterParts[] = 'ដេប៉ាតេម៉ង់៖ '.$departmentName;
+            }
+            $filterParts[] = 'ឆ្នាំសិក្សា៖ '.$this->toKhmerNumerals($academicYearName);
+            $filterParts[] = 'ឆមាស៖ '.$this->toKhmerNumerals($semesterName);
+            $section->addText(implode('  |  ', $filterParts), $subtitleStyle, $centerPara);
+            $section->addTextBreak(1);
+
+            // Table Columns & Widths (Total: 14,600 twips)
+            $colWidths = [
+                500,   // ល.រ
+                1800,  // ឈ្មោះគ្រូបង្រៀន
+                1800,  // មុខវិជ្ជា
+                700,   // ជំនាន់
+                600,   // ឆ្នាំទី
+                800,   // ពេលសិក្សា
+                1000,  // និស្សិតឆ្លើយតប
+                900,   // និស្សិតសរុប
+                1000,  // ថ្នាក់ដឹកនាំវាយតម្លៃ
+                900,   // ថ្នាក់ដឹកនាំសរុប
+                900,   // ពិន្ទុនិស្សិត
+                900,   // ពិន្ទុថ្នាក់ដឹកនាំ
+                1000,  // ពិន្ទុមធ្យមរួម
+                700,   // និទ្ទេស
+                700,   // ចំណាត់ថ្នាក់
+            ];
+
+            $table = $section->addTable(['cellMargin' => 40, 'borderSize' => 6, 'borderColor' => '333333']);
+
+            // Add Header Row
+            $row = $table->addRow(null, ['tblHeader' => true, 'cantSplit' => true]);
+            $headers = [
+                'ល.រ', 'ឈ្មោះគ្រូបង្រៀន', 'មុខវិជ្ជា', 'ជំនាន់', 'ឆ្នាំទី', 'ពេលសិក្សា',
+                'និស្សិតឆ្លើយតប', 'និស្សិតសរុប', 'ថ្នាក់ដឹកនាំវាយតម្លៃ', 'ថ្នាក់ដឹកនាំសរុប',
+                'ពិន្ទុនិស្សិត', 'ពិន្ទុថ្នាក់ដឹកនាំ', 'ពិន្ទុមធ្យមរួម', 'និទ្ទេស', 'ចំណាត់ថ្នាក់',
+            ];
+            foreach ($headers as $index => $headerText) {
+                $row->addCell($colWidths[$index], $thCellOpts)->addText($headerText, $thStyle, $centerPara);
+            }
+
+            // Populate Data
+            if ($rankedTeachers->isEmpty()) {
+                $row = $table->addRow(null, ['cantSplit' => true]);
+                $row->addCell(array_sum($colWidths), $borderStyle)->addText('គ្មានទិន្នន័យ', $tdStyle, $centerPara);
+            } else {
+                foreach ($rankedTeachers as $index => $teacher) {
+                    $row = $table->addRow(null, ['cantSplit' => true]);
+
+                    $cellOpts = $borderStyle;
+
+                    // Col 1: ល.រ
+                    $row->addCell($colWidths[0], $cellOpts)->addText($this->toKhmerNumerals($index + 1), $tdStyle, $centerPara);
+                    // Col 2: ឈ្មោះគ្រូបង្រៀន
+                    $row->addCell($colWidths[1], $cellOpts)->addText($teacher['name'] ?? '', $tdBoldStyle, $leftPara);
+                    // Col 3: មុខវិជ្ជា
+                    $row->addCell($colWidths[2], $cellOpts)->addText($teacher['subject'] ?? 'N/A', $tdStyle, $leftPara);
+                    // Col 4: ជំនាន់
+                    $row->addCell($colWidths[3], $cellOpts)->addText($this->toKhmerNumerals($teacher['generation'] ?? 'N/A'), $tdStyle, $centerPara);
+                    // Col 5: ឆ្នាំទី
+                    $row->addCell($colWidths[4], $cellOpts)->addText($this->toKhmerNumerals($teacher['year_level'] ?? 'N/A'), $tdStyle, $centerPara);
+                    // Col 6: ពេលសិក្សា
+                    $row->addCell($colWidths[5], $cellOpts)->addText($teacher['study_shift'] ?? 'N/A', $tdStyle, $centerPara);
+
+                    // Col 7: និស្សិតឆ្លើយតប
+                    $row->addCell($colWidths[6], $cellOpts)->addText($this->toKhmerNumerals($teacher['student_response_count'] ?? 0), $tdStyle, $centerPara);
+                    // Col 8: និស្សិតសរុប
+                    $row->addCell($colWidths[7], $cellOpts)->addText($this->toKhmerNumerals($teacher['student_limit'] ?? 0), $tdStyle, $centerPara);
+                    // Col 9: ថ្នាក់ដឹកនាំវាយតម្លៃ
+                    $row->addCell($colWidths[8], $cellOpts)->addText($this->toKhmerNumerals($teacher['management_response_count'] ?? 0), $tdStyle, $centerPara);
+                    // Col 10: ថ្នាក់ដឹកនាំសរុប
+                    $row->addCell($colWidths[9], $cellOpts)->addText($this->toKhmerNumerals($teacher['management_limit'] ?? 0), $tdStyle, $centerPara);
+
+                    // Col 11: ពិន្ទុនិស្សិត
+                    $row->addCell($colWidths[10], $cellOpts)->addText($this->toKhmerNumerals(number_format($teacher['student_avg'] ?? 0, 2)), $tdStyle, $centerPara);
+                    // Col 12: ពិន្ទុថ្នាក់ដឹកនាំ
+                    $row->addCell($colWidths[11], $cellOpts)->addText($this->toKhmerNumerals(number_format($teacher['management_avg'] ?? 0, 2)), $tdStyle, $centerPara);
+                    // Col 13: ពិន្ទុមធ្យមរួម
+                    $row->addCell($colWidths[12], $cellOpts)->addText($this->toKhmerNumerals(number_format($teacher['avg_score'] ?? 0, 2)), $tdBoldBlueStyle, $centerPara);
+
+                    // Col 14: និទ្ទេស
+                    $row->addCell($colWidths[13], $cellOpts)->addText($teacher['grade'] ?? '—', $tdBoldStyle, $centerPara);
+                    // Col 15: ចំណាត់ថ្នាក់
+                    $row->addCell($colWidths[14], $cellOpts)->addText($this->toKhmerNumerals($teacher['rank'] ?? '—'), $tdStyle, $centerPara);
+                }
+            }
+
+            $section->addTextBreak(2);
+
+            // Signature Section
+            $sigTable = $section->addTable(['cellMargin' => 0, 'borderSize' => 0, 'borderColor' => 'FFFFFF']);
+            $sigRow = $sigTable->addRow(500, ['cantSplit' => true]);
+            $sigRow->addCell(7300)->addText('បានឃើញ និងឯកភាព', $tdBoldStyle, $centerPara);
+
+            $dayText = $this->toKhmerNumerals(now()->format('d'));
+            $monthText = $this->toKhmerNumerals(now()->format('m'));
+            $yearText = $this->toKhmerNumerals(now()->format('Y'));
+            $dateText = 'បាត់ដំបង, ថ្ងៃទី '.$dayText.' ខែ '.$monthText.' ឆ្នាំ '.$yearText;
+            $sigRow->addCell(7300)->addText($dateText, $tdStyle, $centerPara);
+
+            $sigRow2 = $sigTable->addRow(500, ['cantSplit' => true]);
+            $sigRow2->addCell(7300)->addText('សាកលវិទ្យាធិការ', $tdBoldStyle, $centerPara);
+            $sigRow2->addCell(7300)->addText('អនុប្រធានទទួលបន្ទុកការិយាល័យ', $tdBoldStyle, $centerPara);
+
+            $sigRow3 = $sigTable->addRow(1200, ['cantSplit' => true]);
+            $sigRow3->addCell(7300)->addText('', $tdStyle);
+            $sigRow3->addCell(7300)->addText('', $tdStyle);
+
+            $sigRow4 = $sigTable->addRow(500, ['cantSplit' => true]);
+            $sigRow4->addCell(7300)->addText('.............................................', $tdStyle, $centerPara);
+            $sigRow4->addCell(7300)->addText('.............................................', $tdStyle, $centerPara);
+
+            // Stream Word document
+            $filenameWord = 'teacher_rankings_'.date('Ymd_His').'.docx';
+            $tempPath = sys_get_temp_dir().'/'.$filenameWord;
+
+            $writer = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007');
+            $writer->save($tempPath);
+
+            return response()->download($tempPath, $filenameWord, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            ])->deleteFileAfterSend(true);
+        }
+
         return \Maatwebsite\Excel\Facades\Excel::download(
             new \App\Exports\TeacherRankingExport(
                 $rankedTeachers,
-                $academicYearId ? AcademicYear::find($academicYearId)->name : '',
-                $semesterId ? Semester::find($semesterId)->name : '',
-                $facultyId ? Faculty::find($facultyId)->name : ''
+                $academicYearName,
+                $semesterName,
+                $facultyName ?? ''
             ),
             $filename.'.'.$format,
             $format === 'csv' ? \Maatwebsite\Excel\Excel::CSV : \Maatwebsite\Excel\Excel::XLSX
         );
+    }
+
+    private function toKhmerNumerals($number)
+    {
+        $khmerDigits = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+
+        return str_replace(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], $khmerDigits, (string) $number);
     }
 
     public function exportRankingCombined(Request $request, TeacherAnalysisReportController $analysisController)
@@ -374,61 +577,61 @@ class TeacherRankingReportController extends BaseReportController
         $facultyId = $this->getAuthorizedFacultyId($request->faculty_id);
 
         $rankedTeachers = $this->getComputedTeacherRankings($academicYearId, $semesterId, $facultyId);
-        
+
         $rankedTeachersArray = $rankedTeachers->toArray();
         $teachersData = [];
-        
+
         foreach ($rankedTeachersArray as &$t) {
             $teacher = Teacher::find($t['id']);
             if ($teacher) {
                 $teacherName = $t['name'] ?? 'Teacher';
                 // Ensure name is safe for sheet name (no special chars like ? * / \ [ ] :)
                 $safeName = preg_replace('/[?*\/\\\[\]:]/', '_', $teacherName);
-                
+
                 // Add ID to name, e.g. "Sok San_4"
-                $sheetNameStr = $safeName . '_' . $teacher->id;
-                
+                $sheetNameStr = $safeName.'_'.$teacher->id;
+
                 // Max length for Excel sheet name is 31 characters
                 if (mb_strlen($sheetNameStr) > 31) {
-                    $idLength = mb_strlen((string)$teacher->id) + 1; // +1 for the underscore
+                    $idLength = mb_strlen((string) $teacher->id) + 1; // +1 for the underscore
                     $allowedNameLength = 31 - $idLength;
                     $safeName = mb_substr($safeName, 0, $allowedNameLength);
-                    $sheetNameStr = $safeName . '_' . $teacher->id;
+                    $sheetNameStr = $safeName.'_'.$teacher->id;
                 }
-                
+
                 $sheetName = $sheetNameStr;
                 $t['sheetName'] = $sheetName;
 
                 $data = $analysisController->getTeacherData($request, $teacher, false);
                 $data['sheetName'] = $sheetName;
-                
+
                 // Calculate the row for averages exactly as teacher_analysis.blade.php does
                 $studentGroups = $data['studentMatrixGroups'] ?? [];
                 $managementGroups = $data['managementMatrixGroups'] ?? [];
                 $maxGroups = max(count($studentGroups), count($managementGroups));
                 $maxGroups = max($maxGroups, 1); // Ensure at least 1 group for empty tables
-                
+
                 $currentRow = 4;
                 for ($gIndex = 0; $gIndex < $maxGroups; $gIndex++) {
                     $sGroup = $studentGroups[$gIndex] ?? null;
                     $mGroup = $managementGroups[$gIndex] ?? null;
                     $sRows = ($sGroup && isset($sGroup['rows'])) ? $sGroup['rows'] : [];
                     $mRows = ($mGroup && isset($mGroup['rows'])) ? $mGroup['rows'] : [];
-                    
+
                     $sComments = [];
                     foreach ($sRows as $r) {
-                        if (!empty($r['comments']['good_points']) || !empty($r['comments']['improvements'])) {
+                        if (! empty($r['comments']['good_points']) || ! empty($r['comments']['improvements'])) {
                             $sComments[] = $r['comments'];
                         }
                     }
-                    
+
                     $mComments = [];
                     foreach ($mRows as $r) {
-                        if (!empty($r['comments']['good_points']) || !empty($r['comments']['improvements'])) {
+                        if (! empty($r['comments']['good_points']) || ! empty($r['comments']['improvements'])) {
                             $mComments[] = $r['comments'];
                         }
                     }
-                    
+
                     $maxDataRows = max(count($sRows), count($mRows), count($sComments), count($mComments));
                     if ($gIndex === 0) {
                         $maxDataRows = max($maxDataRows, count(($sGroup && isset($sGroup['questions'])) ? $sGroup['questions'] : []), count(($mGroup && isset($mGroup['questions'])) ? $mGroup['questions'] : []));
@@ -436,13 +639,13 @@ class TeacherRankingReportController extends BaseReportController
                     if ($maxDataRows === 0) {
                         $maxDataRows = 1;
                     }
-                    
+
                     $startDataRow = $currentRow + 4;
                     $currentRow = $startDataRow + $maxDataRows + 9;
                 }
-                
-                $t['student_avg_cell'] = 'D' . ($currentRow + 3);
-                $t['management_avg_cell'] = 'D' . ($currentRow + 4);
+
+                $t['student_avg_cell'] = 'D'.($currentRow + 3);
+                $t['management_avg_cell'] = 'D'.($currentRow + 4);
 
                 $convertedData = $analysisController->convertDataToArrays($data);
                 $teachersData[] = $convertedData;

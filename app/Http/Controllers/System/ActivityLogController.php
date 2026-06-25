@@ -20,7 +20,7 @@ class ActivityLogController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $query = Activity::with('causer','subject');
+        $query = Activity::with('causer', 'subject');
 
         // Filter by user email (causer or subject)
         if ($request->filled('email')) {
@@ -77,7 +77,6 @@ class ActivityLogController extends Controller implements HasMiddleware
                 'subject_name' => $a->subject ? ($a->subject->userInformation?->full_name ?? $a->subject->name) : 'System',
                 'subject_avatar' => $a->subject?->userInformation?->avatar,
                 'subject_email' => $a->subject?->email,
-                
 
                 'causer_id' => $a->causer_id,
                 'causer_type' => class_basename($a->causer_type),

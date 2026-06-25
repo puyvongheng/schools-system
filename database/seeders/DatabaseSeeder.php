@@ -2,9 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use Database\Seeders\Setup\RolesAndPermissionsSeeder;
-use Database\Seeders\Finance\PaymentMethodsSeeder;
+use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
@@ -13,8 +12,6 @@ class DatabaseSeeder extends Seeder
         // Call other seeders
         $this->call([
             RolesAndPermissionsSeeder::class,
-            PaymentMethodsSeeder::class,
-            \Database\Seeders\Educational\ScholarshipSeeder::class,
             \Database\Seeders\Educational\ScoreSeeder::class,
         ]);
     }

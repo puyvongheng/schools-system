@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\cms\CmsPost;
-use Illuminate\Http\Response;
 
 class SitemapController extends Controller
 {

@@ -3,21 +3,22 @@
 namespace App\Exports;
 
 use Maatwebsite\Excel\Concerns\FromArray;
-use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
-use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithEvents;
+use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Events\AfterSheet;
-use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
-use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class StudentScoreExport implements FromArray, ShouldAutoSize, WithStyles, WithEvents
+class StudentScoreExport implements FromArray, ShouldAutoSize, WithEvents, WithStyles
 {
     protected $students;
+
     protected $scoreTypes;
+
     protected $subjectName;
 
     // track layout for formula writing
@@ -25,8 +26,8 @@ class StudentScoreExport implements FromArray, ShouldAutoSize, WithStyles, WithE
 
     public function __construct($students, $scoreTypes, $subjectName = '')
     {
-        $this->students    = collect($students);
-        $this->scoreTypes  = collect($scoreTypes);
+        $this->students = collect($students);
+        $this->scoreTypes = collect($scoreTypes);
         $this->subjectName = $subjectName;
     }
 
@@ -36,7 +37,7 @@ class StudentScoreExport implements FromArray, ShouldAutoSize, WithStyles, WithE
 
         // Row 1: Title (merged externally via AfterSheet)
         $titleColCount = $this->scoreTypes->count() + 4; // No + Code + Name + scores + Total
-        $titleRow = ['តារាងពិន្ទុសិស្ស — ' . $this->subjectName];
+        $titleRow = ['តារាងពិន្ទុសិស្ស — '.$this->subjectName];
         for ($i = 1; $i < $titleColCount; $i++) {
             $titleRow[] = '';
         }
@@ -45,7 +46,7 @@ class StudentScoreExport implements FromArray, ShouldAutoSize, WithStyles, WithE
         // Row 2: Headers
         $headers = ['ល.រ', 'អត្តលេខ', 'ឈ្មោះសិស្ស'];
         foreach ($this->scoreTypes as $type) {
-            $headers[] = $type->name . ' (' . $type->max_score . ')';
+            $headers[] = $type->name.' ('.$type->max_score.')';
         }
         $headers[] = 'សរុប';
         $rows[] = $headers;
@@ -67,7 +68,7 @@ class StudentScoreExport implements FromArray, ShouldAutoSize, WithStyles, WithE
         // Summary row
         $summaryRow = ['', '', 'ចំនួនសិស្សសរុប'];
         foreach ($this->scoreTypes as $type) {
-            $summaryRow[] = $this->students->filter(fn($s) => isset($s['scores'][$type->id]) && $s['scores'][$type->id] !== '')->count() . ' នាក់';
+            $summaryRow[] = $this->students->filter(fn ($s) => isset($s['scores'][$type->id]) && $s['scores'][$type->id] !== '')->count().' នាក់';
         }
         $summaryRow[] = '';
         $rows[] = $summaryRow;
@@ -79,16 +80,16 @@ class StudentScoreExport implements FromArray, ShouldAutoSize, WithStyles, WithE
     {
         return [
             AfterSheet::class => function (AfterSheet $event) {
-                $sheet        = $event->sheet->getDelegate();
-                $typeCount    = $this->scoreTypes->count();
-                $totalCols    = $typeCount + 4; // No + Code + Name + scores + Total
+                $sheet = $event->sheet->getDelegate();
+                $typeCount = $this->scoreTypes->count();
+                $totalCols = $typeCount + 4; // No + Code + Name + scores + Total
                 $lastColLetter = Coordinate::stringFromColumnIndex($totalCols);
                 $totalColLetter = $lastColLetter; // Total is last col
                 $firstScoreColLetter = Coordinate::stringFromColumnIndex(4); // D
 
                 $studentCount = $this->students->count();
-                $dataEnd      = $this->dataStartRow + $studentCount - 1;
-                $summaryRow   = $dataEnd + 1;
+                $dataEnd = $this->dataStartRow + $studentCount - 1;
+                $summaryRow = $dataEnd + 1;
 
                 // 1. Merge title row
                 $sheet->mergeCells("A1:{$lastColLetter}1");
@@ -108,17 +109,17 @@ class StudentScoreExport implements FromArray, ShouldAutoSize, WithStyles, WithE
 
                 // 3. Style: Title row
                 $sheet->getStyle("A1:{$lastColLetter}1")->applyFromArray([
-                    'font'      => ['bold' => true, 'size' => 14, 'name' => 'Khmer OS Muol Light', 'color' => ['argb' => 'FF1F3864']],
-                    'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FFD9E1F2']],
+                    'font' => ['bold' => true, 'size' => 14, 'name' => 'Khmer OS Muol Light', 'color' => ['argb' => 'FF1F3864']],
+                    'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FFD9E1F2']],
                     'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
                 ]);
 
                 // 4. Style: Header row
                 $sheet->getStyle("A2:{$lastColLetter}2")->applyFromArray([
-                    'font'      => ['bold' => true, 'size' => 11, 'name' => 'Khmer OS Battambang', 'color' => ['argb' => 'FFFFFFFF']],
-                    'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FF4472C4']],
+                    'font' => ['bold' => true, 'size' => 11, 'name' => 'Khmer OS Battambang', 'color' => ['argb' => 'FFFFFFFF']],
+                    'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FF4472C4']],
                     'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
-                    'borders'   => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FF1F3864']]],
+                    'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FF1F3864']]],
                 ]);
                 $sheet->getRowDimension(2)->setRowHeight(22);
 
@@ -126,24 +127,24 @@ class StudentScoreExport implements FromArray, ShouldAutoSize, WithStyles, WithE
                 for ($i = $this->dataStartRow; $i <= $dataEnd; $i++) {
                     $bg = ($i % 2 === 0) ? 'FFF2F7FF' : 'FFFFFFFF';
                     $sheet->getStyle("A{$i}:{$lastColLetter}{$i}")->applyFromArray([
-                        'font'      => ['size' => 10, 'name' => 'Khmer OS Battambang'],
-                        'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => $bg]],
+                        'font' => ['size' => 10, 'name' => 'Khmer OS Battambang'],
+                        'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => $bg]],
                         'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
-                        'borders'   => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FFBFBFBF']]],
+                        'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FFBFBFBF']]],
                     ]);
                     // Name column left-aligned
                     $sheet->getStyle("C{$i}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
                     // Total column: green background, bold
                     $sheet->getStyle("{$totalColLetter}{$i}")->applyFromArray([
-                        'font'  => ['bold' => true, 'color' => ['argb' => 'FF375623']],
-                        'fill'  => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FFE2F0D9']],
+                        'font' => ['bold' => true, 'color' => ['argb' => 'FF375623']],
+                        'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FFE2F0D9']],
                     ]);
                 }
 
                 // 6. Style: Summary row
                 $sheet->getStyle("A{$summaryRow}:{$lastColLetter}{$summaryRow}")->applyFromArray([
-                    'font'  => ['bold' => true, 'size' => 11, 'name' => 'Khmer OS Battambang'],
-                    'fill'  => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FFFFD966']],
+                    'font' => ['bold' => true, 'size' => 11, 'name' => 'Khmer OS Battambang'],
+                    'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FFFFD966']],
                     'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FF000000']]],
                     'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
                 ]);

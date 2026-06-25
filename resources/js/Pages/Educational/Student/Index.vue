@@ -4,19 +4,17 @@
     import relativeTime from 'dayjs/plugin/relativeTime'
     dayjs.extend(relativeTime)
     import { router } from '@inertiajs/vue3'
-    import { message,} from 'ant-design-vue'
+    import { message, Modal } from 'ant-design-vue'
     import axios from 'axios'
-    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import PageHeader from '@/Pages/components/PageHeader.vue'
     import { useI18n } from 'vue-i18n'
     import PdfExporter from '@/Pages/components/PdfExporter.vue'
     import { formatDateLocalized, } from '@/utils/browser/dateFormatter'
     import { 
-        MoreOutlined, TeamOutlined, 
         SearchOutlined, PlusOutlined, 
         FilterOutlined, FileTextOutlined,
         GiftOutlined, UsergroupAddOutlined,
-        HistoryOutlined, PrinterOutlined
+        HistoryOutlined, UserDeleteOutlined,
     } from '@ant-design/icons-vue';
     import { usePermission } from '@/Pages/Permissions/usePermission';
     import AvatarTable from '@/Pages/components/AvatarTable.vue'
@@ -74,6 +72,7 @@
     })
 
     const applyFilter = () => {
+        filters.page = 1
         router.get(
             route('students.index'),
             { ...filters },
@@ -83,6 +82,7 @@
 
     watch(() => filters.academic_year_id, () => {
         filters.semesters_id = null
+        filters.page = 1
         router.get(
             route('students.index'),
             { ...filters },
@@ -94,6 +94,8 @@
     watch(() => filters.faculty_id, () => {
         filters.department_id = null
         filters.major_degree_level_id = null
+        filters.page = 1
+        
         router.get(
             route('students.index'),
             { ...filters },
@@ -104,12 +106,62 @@
     // Cascade: When department changes, reset major_degree_level
     watch(() => filters.department_id, () => {
         filters.major_degree_level_id = null
+        filters.page = 1
         router.get(
             route('students.index'),
             { ...filters },
             { preserveState: true, preserveScroll: true, replace: true }
         )
     })
+
+    // Watch for other filter changes to auto send to backend
+    watch(() => filters.major_degree_level_id, () => {
+        filters.page = 1
+        router.get(
+            route('students.index'),
+            { ...filters },
+            { preserveState: true, preserveScroll: true, replace: true }
+        )
+    })
+
+    watch(() => filters.semesters_id, () => {
+        filters.page = 1
+        router.get(
+            route('students.index'),
+            { ...filters },
+            { preserveState: true, preserveScroll: true, replace: true }
+        )
+    })
+
+    watch(() => filters.generation_id, () => {
+        filters.page = 1
+        router.get(
+            route('students.index'),
+            { ...filters },
+            { preserveState: true, preserveScroll: true, replace: true }
+        )
+    })
+
+    watch(() => filters.year_level, () => {
+        filters.page = 1
+        router.get(
+            route('students.index'),
+            { ...filters },
+            { preserveState: true, preserveScroll: true, replace: true }
+        )
+    })
+
+    watch(() => filters.shifts_id, () => {
+        filters.page = 1
+        router.get(
+            route('students.index'),
+            { ...filters },
+            { preserveState: true, preserveScroll: true, replace: true }
+        )
+    })
+ 
+
+
 
     const updateVerification = async (id, status) => {
         try {
@@ -126,14 +178,12 @@
             message.error(t('msg_op_failed'))
         }
     }
+
     const getCleanQueryString = () => {
         const params = new URLSearchParams();
 
         for (const key in filters) {
             const value = filters[key];
-
-            // យកតែតម្លៃណាដែលមានទិន្នន័យពិតប្រាកដ
-            // (ដក null, undefined, និងអក្សរទទេចោល)
             if (value !== null && value !== undefined && value !== '' && value !== 'null') {
                 params.append(key, value);
             }
@@ -165,7 +215,6 @@ const bulkEnrollModalVisible = ref(false)
 const bulkRegisterModalVisible = ref(false)
 const luckyDrawVisible = ref(false)
 const groupRandomizerVisible = ref(false)
-const activityVisible = ref(false)
 const importModalVisible = ref(false)
 const upgradeModalVisible = ref(false)
 
@@ -174,9 +223,7 @@ const selectedStudentsObjects = computed(() => {
 });
     const formMode = ref('create')
     const selectedStudent = ref(null)
-    const modalTitle = computed(() =>
-        formMode.value === 'create' ? t('add_student') : t('edit_student')
-    )
+
 
     // Computed: Filter departments by selected faculty
     const filteredDepartments = computed(() => {
@@ -213,7 +260,6 @@ const selectedStudentsObjects = computed(() => {
     function closeModal() {
         modalVisible.value = false
     }
-
     function onSaved() {
         modalVisible.value = false
         router.reload()  
@@ -222,12 +268,6 @@ const selectedStudentsObjects = computed(() => {
     function handleSaved() {
         onSaved()
     }
-
-
-
-
-
-
 
 
 
@@ -269,24 +309,6 @@ const selectedStudentsObjects = computed(() => {
     };
 
 
-
-
-    const windowWidth = ref(window.innerWidth)
-
-    // Update window width on resize
-    window.addEventListener('resize', () => {
-        windowWidth.value = window.innerWidth
-    })
-
-    // Compute drawer width based on screen size
-    const drawerWidth = computed(() => {
-        if (windowWidth.value < 640) return '100%'    // mobile
-        if (windowWidth.value < 1024) return 350      // tablet
-        return 750                                    // desktop
-    })
-    // size
-
-    const size = ref('1')
 
 
     // ១. បង្កើត Variable សម្រាប់រក្សាទុក ID ដែលបាន Select
@@ -423,7 +445,6 @@ const selectedMajorDegreeLevel = computed(() => {
     return item ? `${item.major?.name} (${item.degree_level?.name})` : null;
 })
 
-const searchInput = ref(null)
 
 // ── Column-level search (same pattern as Teacher/Index.vue) ──────
 const handleSearch = (selectedKeys, confirm) => {
@@ -496,9 +517,52 @@ const selectedSemesterName = computed(() => {
   return item ? item.name : '';
 });
 
-const handlePrint = () => {
-  window.print();
+const isClassFilterActive = computed(() => {
+    return !!(
+        filters.academic_year_id &&
+        filters.semesters_id &&
+        filters.shifts_id &&
+        filters.major_degree_level_id &&
+        filters.year_level
+    );
+});
+
+const bulkRemoveFromClass = () => {
+    if (selectedRowKeys.value.length === 0) return;
+    
+    Modal.confirm({
+        title: 'តើអ្នកប្រាកដជាចង់ដកសិស្សដែលបានជ្រើសរើសចេញពីថ្នាក់នេះមែនទេ?',
+        content: 'ការដកសិស្សចេញនឹងលុបប្រវត្តិចុះឈ្មោះសិក្សាក្នុងថ្នាក់នេះរបស់ពួកគេ។',
+        okText: 'យល់ព្រម',
+        okType: 'danger',
+        cancelText: 'បដិសេធ',
+        async onOk() {
+            try {
+                const response = await axios.post('/students/bulk-remove-class', {
+                    student_ids: selectedRowKeys.value,
+                    academic_year_id: filters.academic_year_id,
+                    semester_id: filters.semesters_id,
+                    shift_id: filters.shifts_id,
+                    major_degree_level_id: filters.major_degree_level_id,
+                    year_level: filters.year_level,
+                    generation_id: filters.generation_id,
+                });
+
+                if (response.data.success) {
+                    message.success(response.data.message);
+                    selectedRowKeys.value = [];
+                    router.reload();
+                } else {
+                    message.error(response.data.message || 'ប្រតិបត្តិការបរាជ័យ ❌');
+                }
+            } catch (error) {
+                console.error(error);
+                message.error(error.response?.data?.message || 'មានបញ្ហាក្នុងការតភ្ជាប់ទៅកាន់ម៉ាសិចនបម្រើ ❌');
+            }
+        }
+    });
 };
+
 </script>
 
 <style scoped>
@@ -580,6 +644,9 @@ const handlePrint = () => {
                         {{ $t('import_excel') || 'Import Excel' }}
                     </a-button>
 
+                    <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false" v-if="hasPermission('academic.students.view')" />
+                    <PdfExporter :pdfUrl="exportPdfUrl" v-if="hasPermission('academic.students.view')" />
+
                     <BtnCreate @click="openCreateModal" v-if="hasPermission('academic.students.create')" />
 
 
@@ -592,7 +659,113 @@ const handlePrint = () => {
 
         <Collapse>
 
-                <a-row :gutter="[16, 16]">
+                <a-row :gutter="[16, 1]">
+
+
+                    
+                    <a-col :xs="24" :sm="12" :md="12" :lg="8">
+                        <a-form-item :label="t('faculty')" :label-col="{ span: 24 }">
+                            <a-select v-model:value="filters.faculty_id" :placeholder="t('ph_select')" allow-clear
+                                style="width: 100%">
+                                <a-select-option v-for="faculty in dropdowns.faculties" :key="faculty.id" :value="faculty.id">
+                                    {{ faculty.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :xs="24" :sm="12" :md="12" :lg="8">
+                        <a-form-item :label="t('department')" :label-col="{ span: 24 }">
+                            <a-select v-model:value="filters.department_id" :placeholder="t('ph_select')" allow-clear
+                                :disabled="!filters.faculty_id"
+                                style="width: 100%">
+                                <a-select-option v-for="department in filteredDepartments" :key="department.id" :value="department.id">
+                                    {{ department.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :xs="24" :sm="12" :md="12" :lg="8">
+                        <a-form-item :label="t('major') + ' / ' + t('degree_level')" :label-col="{ span: 24 }">
+                            <a-select v-model:value="filters.major_degree_level_id" :placeholder="t('ph_select')" allow-clear
+                                show-search option-filter-prop="label"
+                                :disabled="!filters.department_id && !filters.faculty_id"
+                                style="width: 100%">
+                                <a-select-option v-for="mdl in (filters.department_id ? filteredMajorDegreeLevels : dropdowns.major_degree_levels)" :key="mdl.id" :value="mdl.id" :label="`${mdl.major?.name} (${mdl.degree_level?.name})`">
+                                    {{ mdl.major?.name }} ({{ mdl.degree_level?.name }})
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+              
+                    <a-col :xs="24" :sm="12" :md="12" :lg="4">
+                        <a-form-item :label="t('academic_year')" :label-col="{ span: 24 }">
+                            <a-select v-model:value="filters.academic_year_id" :placeholder="t('ph_select')" allow-clear
+                                style="width: 100%">
+                                <a-select-option v-for="year in dropdowns.academic_years" :key="year.id" :value="year.id">
+                                    {{ year.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :xs="24" :sm="12" :md="12" :lg="4">
+                        <a-form-item :label="t('semester')" :label-col="{ span: 24 }">
+                            <a-select v-model:value="filters.semesters_id" :placeholder="t('ph_select')" allow-clear
+                                :disabled="!filters.academic_year_id"
+                                style="width: 100%">
+                                <a-select-option v-for="semester in dropdowns.semesters" :key="semester.id"
+                                    :value="semester.id">
+                                    {{ semester.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+                    <a-col :xs="24" :sm="12" :md="12" :lg="3">
+                        <a-form-item :label="t('generation')" :label-col="{ span: 24 }">
+                            <a-select v-model:value="filters.generation_id" :placeholder="t('ph_select')" allow-clear
+                                style="width: 100%">
+                                <a-select-option v-for="generation in dropdowns.generations" :key="generation.id"
+                                    :value="generation.id">
+                                    {{ generation.generations }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                    
+                         <a-col :xs="24" :sm="12" :md="12" :lg="4">
+                        <a-form-item :label="t('shift')" :label-col="{ span: 24 }">
+                            <a-select v-model:value="filters.shifts_id" :placeholder="t('ph_select')" allow-clear
+                                :disabled="!filters.semesters_id"
+                                style="width: 100%">
+                                <a-select-option v-for="shift in dropdowns.shifts" :key="shift.id"
+                                    :value="shift.id">
+                                    {{ shift.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+
+
+                    <a-col :xs="24" :sm="12" :md="12" :lg="4">
+                        <a-form-item :label="t('year')" :label-col="{ span: 24 }">
+                            <a-radio-group v-model:value="filters.year_level"
+                              
+                                button-style="solid" class="w-full">
+                                <a-radio-button value="">{{ t('all') }}</a-radio-button>
+                                <a-radio-button value="1">1</a-radio-button>
+                                <a-radio-button value="2">2</a-radio-button>
+                                <a-radio-button value="3">3</a-radio-button>
+                                <a-radio-button value="4">4</a-radio-button>
+                            </a-radio-group>
+                        </a-form-item>
+                    </a-col>
+
+
+
+
+
+
                     <a-col :span="24">
                             <a-checkbox :checked="filters.address_show_details === 1"
                                 @change="e => { filters.address_show_details = e.target.checked ? 1 : 0; applyFilter() }">
@@ -634,7 +807,8 @@ const handlePrint = () => {
             @createsuccess="handleSaved" 
             @updatesuccess="applyFilter" 
         />
-        <a-drawer :title="t('advanced_filter')" placement="right" :width="drawerWidth" :open="drawerVisible"
+
+        <a-drawer :title="t('advanced_filter')" placement="right"  width="min(100vw, 900px)"  :open="drawerVisible"
             @close="onDrawerClose">
             <template #extra>
                 <a-button style="margin-right: 8px" @click="resetFilters">{{ t('reset') }}</a-button>
@@ -726,6 +900,8 @@ const handlePrint = () => {
                 <a-divider style="border-color: #1890ff; margin: 16px 0;" dashed orientation="left">
                     <span style="font-weight: 600;">🏛️ {{ t('academic_structure') }}</span>
                 </a-divider>
+
+
                 <a-row :gutter="[16, 16]">
                     <a-col :xs="24" :sm="12" :md="12" :lg="8">
                         <a-form-item :label="t('faculty')" :label-col="{ span: 24 }">
@@ -789,6 +965,7 @@ const handlePrint = () => {
                             </a-select>
                         </a-form-item>
                     </a-col>
+
                     <a-col :xs="24" :sm="12" :md="12" :lg="8">
                         <a-form-item :label="t('generation')" :label-col="{ span: 24 }">
                             <a-select v-model:value="filters.generation_id" :placeholder="t('ph_select')" allow-clear
@@ -802,11 +979,12 @@ const handlePrint = () => {
                     </a-col>
                 </a-row>
 
+
                 <a-row :gutter="[16, 16]">
                     <a-col :xs="24" :sm="12" :md="12" :lg="8">
                         <a-form-item :label="t('year')" :label-col="{ span: 24 }">
                             <a-radio-group v-model:value="filters.year_level"
-                                :disabled="!filters.generation_id"
+                              
                                 button-style="solid" class="w-full">
                                 <a-radio-button value="">{{ t('all') }}</a-radio-button>
                                 <a-radio-button value="1">1</a-radio-button>
@@ -970,6 +1148,10 @@ const handlePrint = () => {
                 <a-button type="dashed" size="small" @click="groupRandomizerVisible = true" style="border-color: #4f46e5; color: #4f46e5;" v-if="hasPermission('academic.students.view')">
                     <template #icon><UsergroupAddOutlined /></template>
                     ចាប់ក្រុម (Groups)
+                </a-button>
+                <a-button type="primary" danger size="small" @click="bulkRemoveFromClass" v-if="hasPermission('academic.students.delete') && isClassFilterActive">
+                    <template #icon><UserDeleteOutlined /></template>
+                    ដកចេញពីថ្នាក់ ({{ selectedRowKeys.length }})
                 </a-button>
                 <a-button type="primary" danger size="small" v-if="hasPermission('academic.students.delete')">
                     {{ t('delete_selected') }} ({{ selectedRowKeys.length }})

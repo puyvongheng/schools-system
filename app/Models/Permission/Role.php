@@ -11,7 +11,6 @@ class Role extends SpatieRole
     use LogsActivity;
 
     protected $guard_name = 'web';
-    
 
     public function getActivitylogOptions(): LogOptions
     {

@@ -1,4 +1,5 @@
 <?php
+
 $filePath = 'e:\\laravel\\laravel _vue\\New folder\\myapp\\resources\\js\\Pages\\Educational\\PublicRegister\\Register.vue';
 $content = file_get_contents($filePath);
 
@@ -26,4 +27,4 @@ $step1Replacement = '<div v-if="current === 1">
 $content = preg_replace($step1Pattern, $step1Replacement, $content);
 
 file_put_contents($filePath, $content);
-echo "Steps 0 and 1 integrated successfully.";
+echo 'Steps 0 and 1 integrated successfully.';

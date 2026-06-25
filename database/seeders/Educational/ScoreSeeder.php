@@ -2,15 +2,15 @@
 
 namespace Database\Seeders\Educational;
 
-use Illuminate\Database\Seeder;
-use App\Models\Educational\Score\ScoreType;
-use App\Models\Educational\Score\ScoreGradeSetting;
-use App\Models\Educational\Score\Score;
 use App\Models\Educational\Calendar\Semester;
+use App\Models\Educational\Score\Score;
+use App\Models\Educational\Score\ScoreGradeSetting;
+use App\Models\Educational\Score\ScoreType;
 use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Student\StudentEnrollment;
 use App\Models\Educational\Teacher\Teacher;
 use App\Models\User;
+use Illuminate\Database\Seeder;
 
 class ScoreSeeder extends Seeder
 {
@@ -30,7 +30,6 @@ class ScoreSeeder extends Seeder
         foreach ($scoreTypes as $type) {
             ScoreType::updateOrCreate(['id' => $type['id']], $type);
         }
-
 
         // 3. Seed Grade Settings (ការកំណត់និទ្ទេស)
         $grades = [

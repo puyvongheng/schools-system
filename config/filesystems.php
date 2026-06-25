@@ -41,7 +41,7 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => env('APP_URL') . '/storage',
+            'url' => env('APP_URL').'/storage',
             'visibility' => 'public',
             'throw' => false,
             'report' => false,
@@ -60,7 +60,6 @@ return [
             'report' => false,
         ],
 
-
         'bunny' => [
             'driver' => 'ftp',
             'host' => 'ny.storage.bunnycdn.com', // ប្ដូរទៅ ny តាម Region របស់បង
@@ -72,7 +71,6 @@ return [
             'ssl' => false,
             'url' => env('BUNNY_PULL_ZONE_URL'),
         ],
-
 
     ],
 

@@ -3,12 +3,11 @@
 namespace App\Http\Controllers\Educational\Student\Portal;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Timetable\{Timetable, TimeSlot};
+use App\Models\Educational\Timetable\TimeSlot;
+use App\Models\Educational\Timetable\Timetable;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
-use Illuminate\Routing\Controllers\Middleware;
+use Inertia\Inertia;
 
 class StudentTimetableController extends Controller implements HasMiddleware
 {
@@ -18,10 +17,11 @@ class StudentTimetableController extends Controller implements HasMiddleware
             'auth',
         ];
     }
+
     public function myTimetables(Request $request)
     {
         $user = auth()->user();
-        if (!$user->student) {
+        if (! $user->student) {
             return redirect()->back()->with('error', 'Only students can access their timetable.');
         }
 
@@ -52,7 +52,7 @@ class StudentTimetableController extends Controller implements HasMiddleware
         // even if they aren't enrolled in it? No, student timetable usually depends on enrollment.
         // But let's allow them to see what they are enrolled in.
 
-        if (!$enrollment || !$enrollment->curriculum) {
+        if (! $enrollment || ! $enrollment->curriculum) {
             // We still want to provide academicYears and semesters for the filter even if no timetable is found
             $academicYears = \App\Models\Educational\Calendar\AcademicYear::with('semesters')
                 ->orderBy('name', 'desc')
@@ -71,9 +71,9 @@ class StudentTimetableController extends Controller implements HasMiddleware
                 'student' => [
                     'id' => $student->id,
                     'code' => $student->code,
-                    'name' => ($student->userInformation->last_name ?? '') . ' ' . ($student->userInformation->first_name ?? '')
+                    'name' => ($student->userInformation->last_name ?? '').' '.($student->userInformation->first_name ?? ''),
                 ],
-                'message' => 'No enrollment found for the selected criteria.'
+                'message' => 'No enrollment found for the selected criteria.',
             ]);
         }
 
@@ -93,7 +93,7 @@ class StudentTimetableController extends Controller implements HasMiddleware
         $timeSlots = TimeSlot::orderBy('session_time_start')
             ->where('shift_id', $curriculum->shift_id)
             ->get()
-            ->map(fn($ts) => [
+            ->map(fn ($ts) => [
                 'id' => $ts->id,
                 'session_day' => trim($ts->session_day),
                 'session_time_start' => substr($ts->session_time_start, 0, 5),
@@ -109,17 +109,17 @@ class StudentTimetableController extends Controller implements HasMiddleware
         // Grouping logic for the grid
         $grouped = [];
         foreach ($timeSlots as $ts) {
-            $timeKey = $ts['session_time_start'] . ' - ' . $ts['session_time_end'];
-            if (!isset($grouped[$timeKey])) {
+            $timeKey = $ts['session_time_start'].' - '.$ts['session_time_end'];
+            if (! isset($grouped[$timeKey])) {
                 $grouped[$timeKey] = ['time' => $timeKey, 'days' => []];
             }
 
             $dayKey = trim($ts['session_day']);
-            $matched = $timetables->first(fn($t) => $t->time_slots_id == $ts['id']);
+            $matched = $timetables->first(fn ($t) => $t->time_slots_id == $ts['id']);
 
             $grouped[$timeKey]['days'][$dayKey] = $matched ? [
                 'subject' => $matched->subject->name ?? '-',
-                'teacher' => ($matched->teacher->userInformation->last_name ?? '') . ' ' . ($matched->teacher->userInformation->first_name ?? ''),
+                'teacher' => ($matched->teacher->userInformation->last_name ?? '').' '.($matched->teacher->userInformation->first_name ?? ''),
                 'room' => $matched->room->name ?? '-',
                 'academic_year' => $curriculum->academicYear->name ?? '',
                 'semester' => $curriculum->semester->name ?? '',
@@ -143,11 +143,11 @@ class StudentTimetableController extends Controller implements HasMiddleware
             'student' => [
                 'id' => $student->id,
                 'code' => $student->code,
-                'name' => ($student->userInformation->last_name ?? '') . ' ' . ($student->userInformation->first_name ?? '')
+                'name' => ($student->userInformation->last_name ?? '').' '.($student->userInformation->first_name ?? ''),
             ],
             'enrollment' => $enrollment,
             'currentAY' => $enrollment->curriculum->academicYear ?? null,
-            'message' => count($grouped) > 0 ? '' : 'No timetable found for your current enrollment.'
+            'message' => count($grouped) > 0 ? '' : 'No timetable found for your current enrollment.',
         ]);
     }
 
@@ -156,15 +156,15 @@ class StudentTimetableController extends Controller implements HasMiddleware
     {
         $user = auth()->user();
         $student = $user->student;
-        if (!$student) {
+        if (! $student) {
             return response()->json([
                 'error' => 'Student record not found',
-                'message' => 'The authenticated user (' . $user->email . ') is not associated with any student record in the database.'
+                'message' => 'The authenticated user ('.$user->email.') is not associated with any student record in the database.',
             ], 403);
         }
 
         $enrollment = $student->enrollments()->latest()->first();
-        if (!$enrollment || !$enrollment->curriculum) {
+        if (! $enrollment || ! $enrollment->curriculum) {
             return response()->json([]);
         }
 
@@ -188,7 +188,7 @@ class StudentTimetableController extends Controller implements HasMiddleware
                         'name' => $t->subject->name ?? 'Unknown',
                     ],
                     'teacher' => [
-                        'full_name' => ($t->teacher->userInformation->last_name ?? '') . ' ' . ($t->teacher->userInformation->first_name ?? ''),
+                        'full_name' => ($t->teacher->userInformation->last_name ?? '').' '.($t->teacher->userInformation->first_name ?? ''),
                     ],
                     'room' => [
                         'name' => $t->room->name ?? 'N/A',
@@ -196,7 +196,7 @@ class StudentTimetableController extends Controller implements HasMiddleware
                     'time_slot' => [
                         'session_day' => $t->timeSlot->session_day ?? '?',
                         'session_time_start' => $t->timeSlot->session_time_start ? substr($t->timeSlot->session_time_start, 0, 5) : '',
-                    ]
+                    ],
                 ];
             });
 
@@ -225,20 +225,22 @@ class StudentTimetableController extends Controller implements HasMiddleware
         }
 
         $user = auth()->user();
-        if (!$user)
+        if (! $user) {
             return response()->json(['error' => 'Unauthenticated'], 401);
+        }
 
         $student = $user->student;
-        if (!$student) {
+        if (! $student) {
             return response()->json([
                 'error' => 'Forbidden: User is not a student',
-                'message' => 'You must be registered as a student to access the timetable.'
+                'message' => 'You must be registered as a student to access the timetable.',
             ], 403);
         }
 
         $enrollment = $student->enrollments()->latest()->first();
-        if (!$enrollment)
+        if (! $enrollment) {
             return response()->json(['error' => 'No enrollment'], 404);
+        }
 
         $curriculum = $enrollment->curriculum;
 

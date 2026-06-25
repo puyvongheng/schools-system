@@ -342,25 +342,31 @@ const handleStepChange = (newStep) => {
 const submit = async () => {
   isSubmitting.value = true;
   try {
-    for (const t of d.value.teachers) {
-      const payload = {
-        form_id: d.value.id,
-        teacher_id: t.id,
-        ...teacherEvaluations[t.id]
-      };
-      await new Promise((resolve, reject) => {
-        router.post(route('evaluation.store'), payload, {
-          preserveScroll: true,
-          onSuccess: () => resolve(),
-          onError: (err) => reject(err)
-        });
-      });
-    }
-    showSuccess.value = true;
+    const evaluations = d.value.teachers.map(t => ({
+      teacher_id: t.id,
+      ...teacherEvaluations[t.id]
+    }));
+
+    const payload = {
+      form_id: d.value.id,
+      evaluations: evaluations
+    };
+
+    router.post(route('evaluation.store'), payload, {
+      preserveScroll: true,
+      onSuccess: () => {
+        showSuccess.value = true;
+        isSubmitting.value = false;
+      },
+      onError: (err) => {
+        isSubmitting.value = false;
+        const errMsg = Object.values(err)[0] || 'មានបញ្ហាក្នុងការបញ្ជូនមតិវាយតម្លៃ។';
+        message.error(errMsg);
+      }
+    });
   } catch (err) {
-    message.error('មានបញ្ហាក្នុងការបញ្ជូនមតិវាយតម្លៃ។');
-  } finally {
     isSubmitting.value = false;
+    message.error('មានបញ្ហាក្នុងការបញ្ជូនមតិវាយតម្លៃ។');
   }
 };
 

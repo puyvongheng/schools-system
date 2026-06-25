@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+
 // Auth Routes
 Route::prefix('auth')->group(base_path('routes/API/auth.php'));
 // Student Routes (Protected)
@@ -18,17 +19,8 @@ Route::prefix('test-telegram')->group(function () {
     Route::get('/realtime', [\App\Http\Controllers\Notifications\NotificationTestController::class, 'send']);
 });
 
-Route::get('/payment-methods', function () {
-    return \App\Models\Payment\PaymentMethod::where('status', true)->get();
-});
-
-use App\Http\Controllers\Finance\PaymentMethodController;
-
-Route::get('paymentmethods', [
-    PaymentMethodController::class,
-    'index'
-]);
 use App\Http\Controllers\Notifications\NotificationController;
+
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead']);

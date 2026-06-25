@@ -4,11 +4,10 @@ namespace App\Http\Controllers\Educational\Evaluation\Reports;
 
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
-use App\Models\Educational\Evaluation\EvaluationScore;
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Illuminate\Support\Facades\DB;
 use App\Traits\HasAcademicPeriodFilters;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class YearComparisonReportController extends BaseReportController
 {
@@ -34,9 +33,9 @@ class YearComparisonReportController extends BaseReportController
                 DB::raw('SUM(evaluation_scores.score) as total_points')
             )
             ->whereNotNull('evaluation_forms.year_level')
-            ->where(function($q) {
+            ->where(function ($q) {
                 $q->where('evaluation_forms.evaluator_type', 'student')
-                  ->orWhereNull('evaluation_forms.evaluator_type');
+                    ->orWhereNull('evaluation_forms.evaluator_type');
             });
 
         if ($authorizedFacultyId) {
@@ -61,9 +60,9 @@ class YearComparisonReportController extends BaseReportController
                 DB::raw('SUM(evaluation_forms.response_limit) as student_limit')
             )
             ->whereNotNull('evaluation_forms.year_level')
-            ->where(function($q) {
+            ->where(function ($q) {
                 $q->where('evaluation_forms.evaluator_type', 'student')
-                  ->orWhereNull('evaluation_forms.evaluator_type');
+                    ->orWhereNull('evaluation_forms.evaluator_type');
             });
 
         if ($authorizedFacultyId) {
@@ -83,23 +82,23 @@ class YearComparisonReportController extends BaseReportController
             $allYearLevels = collect([1, 2, 3, 4]);
         }
 
-        $results = collect($allYearLevels)->map(function($year) use ($statsResult, $limitsResult) {
+        $results = collect($allYearLevels)->map(function ($year) use ($statsResult, $limitsResult) {
             $stat = $statsResult->get($year);
             $limit = $limitsResult->get($year);
 
-            return (object)[
+            return (object) [
                 'id' => $year,
-                'name' => "ឆ្នាំទី " . $year,
-                'student_avg_score' => $stat ? (float)$stat->student_avg_score : 0,
+                'name' => 'ឆ្នាំទី '.$year,
+                'student_avg_score' => $stat ? (float) $stat->student_avg_score : 0,
                 'management_avg_score' => 0,
-                'avg_score' => $stat ? (float)$stat->student_avg_score : 0,
-                'response_count' => $stat ? (int)$stat->response_count : 0,
-                'student_response_count' => $stat ? (int)$stat->response_count : 0,
+                'avg_score' => $stat ? (float) $stat->student_avg_score : 0,
+                'response_count' => $stat ? (int) $stat->response_count : 0,
+                'student_response_count' => $stat ? (int) $stat->response_count : 0,
                 'management_response_count' => 0,
-                'total_points' => $stat ? (float)$stat->total_points : 0,
-                'student_limit' => $limit ? (int)$limit->student_limit : 0,
+                'total_points' => $stat ? (float) $stat->total_points : 0,
+                'student_limit' => $limit ? (int) $limit->student_limit : 0,
                 'management_limit' => 0,
-                'total_limit' => $limit ? (int)$limit->student_limit : 0,
+                'total_limit' => $limit ? (int) $limit->student_limit : 0,
             ];
         });
 
@@ -112,10 +111,10 @@ class YearComparisonReportController extends BaseReportController
 
         return Inertia::render('Educational/Evaluation/Reports/YearComparison', [
             'comparisonData' => $results,
-            'trends'         => $trends,
-            'academicYears'  => $academicYears,
-            'semesters'      => $semesters,
-            'filters'        => $request->only(['academic_year_id', 'semester_id']),
+            'trends' => $trends,
+            'academicYears' => $academicYears,
+            'semesters' => $semesters,
+            'filters' => $request->only(['academic_year_id', 'semester_id']),
         ]);
     }
 

@@ -1,9 +1,12 @@
 <?php
+
 namespace App\Models\Notification;
+
 use App\Models\User;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+
 class Notification extends Model
 {
     use HasFactory;
@@ -17,11 +20,10 @@ class Notification extends Model
     ];
 
     protected $casts = [
-          'title' => 'string',
-          'message' => 'string',
+        'title' => 'string',
+        'message' => 'string',
         'url' => 'string',
 
-    
     ];
 
     // ─── Relationships ────────────────────────────────────────────────────────

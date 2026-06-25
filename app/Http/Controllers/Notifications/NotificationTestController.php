@@ -1,17 +1,17 @@
 <?php
-namespace App\Http\Controllers\Notifications;
-use App\Http\Controllers\Controller;
-use App\Events\SystemNotificationEvent;
-use App\Models\User;
-use Illuminate\Http\Request;
-use Spatie\Permission\Models\Role;
-use App\Services\Notification\{NotificationService, TelegramService, EmailService, TelegramFluent};
-use App\Jobs\{SendEmail, SendTelegramNotification, SendNotification};
-use App\Models\UserInformation\TelegramUser;
-use App\Models\Educational\Leave\StudentLeaveRequest;
-use App\Models\Educational\Leave\LeaveApproval;
-use App\Models\Notification\UserNotification;
 
+namespace App\Http\Controllers\Notifications;
+
+use App\Events\SystemNotificationEvent;
+use App\Http\Controllers\Controller;
+use App\Jobs\SendEmail;
+use App\Jobs\SendTelegramNotification;
+use App\Models\User;
+use App\Services\Notification\EmailService;
+use App\Services\Notification\NotificationService;
+use App\Services\Notification\TelegramFluent;
+use App\Services\Notification\TelegramService;
+use Illuminate\Http\Request;
 
 class NotificationTestController extends Controller
 {
@@ -22,33 +22,31 @@ class NotificationTestController extends Controller
             $userId = $request->query('user_id');
             $user = $userId ? User::find($userId) : $request->user();
 
-            if (!$user) {
+            if (! $user) {
                 return response()->json(['message' => 'User not found. Please provide user_id query param or login.'], 404);
             }
 
             if ($user->notify_system) {
                 NotificationService::toUser($user->id)
                     ->title("សួស្តី {$user->name}!")
-                    ->subtitle("ការជូនដំណឹងតេស្ត")
-                    ->category("student_registration")
-                    ->message("នេះគឺជាការជូនដំណឹងតេស្តក្នុងប្រព័ន្ធ។")
+                    ->subtitle('ការជូនដំណឹងតេស្ត')
+                    ->category('student_registration')
+                    ->message('នេះគឺជាការជូនដំណឹងតេស្តក្នុងប្រព័ន្ធ។')
                     ->send();
             }
-
-
 
             // ២. Dispatch Telegram (ប្រើ Queue)
             if ($user && $user->notify_telegram) {
                 SendTelegramNotification::dispatch(
                     TelegramFluent::make()
-                        ->chat("6700143613")
-                        ->title("Test Telegram")
-                        ->message("This is a test telegram.")
+                        ->chat('6700143613')
+                        ->title('Test Telegram')
+                        ->message('This is a test telegram.')
                 );
             }
 
             // ៣. Dispatch Email (ប្រើ Queue)
-            // 💡 ហេតុអ្វីបានជា Email មិនផ្ញើចេញភ្លាមៗ? 
+            // 💡 ហេតុអ្វីបានជា Email មិនផ្ញើចេញភ្លាមៗ?
             // ដោយសារយើងប្រើ dispatch() វានឹងរុញទៅកាន់ Database Queue (QUEUE_CONNECTION=database)។
             // ដើម្បីឱ្យវាផ្ញើចេញ អ្នកត្រូវ៖
             // 1. រត់ពាក្យបញ្ជា: php artisan queue:work
@@ -62,9 +60,9 @@ class NotificationTestController extends Controller
                 SendEmail::$method(
                     new \App\Mail\InvoiceMail([
                         'title' => 'Test Invoice (Single)',
-                        'body' => 'This is a test invoice for ' . ($request->user()->name ?? 'User')
+                        'body' => 'This is a test invoice for '.($request->user()->name ?? 'User'),
                     ]),
-                    "vongheng2019@gmail.com"
+                    'vongheng2019@gmail.com'
                 );
             }
 
@@ -75,7 +73,7 @@ class NotificationTestController extends Controller
                     SendEmail::$method(
                         new \App\Mail\InvoiceMail([
                             'title' => 'Admin Alert: Test Notification',
-                            'body' => 'This is a test notification sent to all system administrators.'
+                            'body' => 'This is a test notification sent to all system administrators.',
                         ]),
                         $admin->email
                     );
@@ -84,22 +82,21 @@ class NotificationTestController extends Controller
 
             return response()->json([
                 'status' => 'success',
-                'message' => 'គ្រប់ Jobs ត្រូវបានរុញទៅកាន់ Queue រួចរាល់!'
+                'message' => 'គ្រប់ Jobs ត្រូវបានរុញទៅកាន់ Queue រួចរាល់!',
             ]);
 
         } catch (\Exception $e) {
             // បើមាន Error វានឹងបង្ហាញនៅទីនេះ
             return response()->json([
                 'status' => 'error',
-                'message' => 'មានបញ្ហាក្នុងការផ្ញើ៖ ' . $e->getMessage(),
-                'trace' => $e->getTraceAsString() // សម្រាប់ debug មើលថាខុសនៅបន្ទាត់ណា
+                'message' => 'មានបញ្ហាក្នុងការផ្ញើ៖ '.$e->getMessage(),
+                'trace' => $e->getTraceAsString(), // សម្រាប់ debug មើលថាខុសនៅបន្ទាត់ណា
             ], 500);
         }
     }
 
     public function send00(Request $request)
     {
-
 
         // 1. Prepare Data
         $products = [
@@ -120,8 +117,8 @@ class NotificationTestController extends Controller
                 // Truncate name to 9 chars
                 'item' => mb_strimwidth($p['name'], 0, 9, '.'),
                 // Combine Qty and Price (e.g., "2x2.5")
-                'qp' => $p['qty'] . 'x' . $p['price'],
-                'total' => number_format($total, 2)
+                'qp' => $p['qty'].'x'.$p['price'],
+                'total' => number_format($total, 2),
             ];
         }
 
@@ -139,22 +136,12 @@ class NotificationTestController extends Controller
         //     ->table($tableData, $columns, ['GRAND TOTAL:' => '$' . number_format($grandTotal, 2)])
         //     ->send();
 
-
-
-
-
-
-
-
-
         $studentFullName = isset($studentFullName) ? htmlspecialchars($studentFullName) : 'Sok Sao';
         $studentCode = isset($studentCode) ? htmlspecialchars($studentCode) : 'STU-001';
         $schoolName = isset($schoolName) ? htmlspecialchars($schoolName) : 'RUPP';
 
-
-
         // 1. Prepare the message with all HTML tags
-        $fullFormatMessage = <<<HTML
+        $fullFormatMessage = <<<'HTML'
 <b>Bold Text</b> (Ctrl+B)
 <i>Italic Text</i> (Ctrl+I)
 <u>Underline Text</u> (Ctrl+U)
@@ -169,40 +156,38 @@ class NotificationTestController extends Controller
 It is useful for replying or highlighting text.</blockquote>
 HTML;
 
-
-
         TelegramFluent::make()
-            ->title("🚀 New Update Available")
-            ->subtitle("Version 2.0 Released")
+            ->title('🚀 New Update Available')
+            ->subtitle('Version 2.0 Released')
 
             ->message($fullFormatMessage)
 
-            ->linkPreview("https://www.lazada.co.th/products/pdp-i2997678-s3581788.html?scm=1007.17760.398138.0&pvid=c45daafb-91f1-4ff9-bbb5-13611191fd4c&search=flashsale&spm=a2o4m.homepage.FlashSale.d_2997678")
+            ->linkPreview('https://www.lazada.co.th/products/pdp-i2997678-s3581788.html?scm=1007.17760.398138.0&pvid=c45daafb-91f1-4ff9-bbb5-13611191fd4c&search=flashsale&spm=a2o4m.homepage.FlashSale.d_2997678')
 
-            ->footer("System Notification")
+            ->footer('System Notification')
             ->send();
 
         TelegramService::sendDocumentUrl(
-            "https://tenesha-declivous-ila.ngrok-free.dev/idCardPdf",
-            "Here is your confirmation PDF!",
-            "7797068349"
+            'https://tenesha-declivous-ila.ngrok-free.dev/idCardPdf',
+            'Here is your confirmation PDF!',
+            '7797068349'
         );
 
         TelegramFluent::make()
             // ->chat("7797068349")
-            ->title("🧾 Invoicess132")
-            ->subtitle("Order #INV-2025-001")
-            ->nav(["Dashboard", "Orders", "Invoice"])
+            ->title('🧾 Invoicess132')
+            ->subtitle('Order #INV-2025-001')
+            ->nav(['Dashboard', 'Orders', 'Invoice'])
             ->message(
-                "<b>🧾 Invoice — INV-2025-001</b>\n" .
-                "<i>Date:</i> 2025-12-02\n\n" .
-                "<b>Customer:</b> Hengw\n\n" .
-                "<b>Items:</b>\n" .
-                "• Keyboard — 1 × <b>$35.50</b>\n" .
-                "• Mouse — 1 × <b>$15.00</b>\n" .
-                "• Monitor — 1 × <b>$85.00</b>\n\n" .
-                "<b>Total:</b> <b>$135.50</b>\n\n" .
-                "<a href=\"https://example.com/invoice/INV-2025-001\">View online</a>"
+                "<b>🧾 Invoice — INV-2025-001</b>\n".
+                "<i>Date:</i> 2025-12-02\n\n".
+                "<b>Customer:</b> Hengw\n\n".
+                "<b>Items:</b>\n".
+                "• Keyboard — 1 × <b>$35.50</b>\n".
+                "• Mouse — 1 × <b>$15.00</b>\n".
+                "• Monitor — 1 × <b>$85.00</b>\n\n".
+                "<b>Total:</b> <b>$135.50</b>\n\n".
+                '<a href="https://example.com/invoice/INV-2025-001">View online</a>'
             )
 
             // ->photo("https://png.pngtree.com/png-vector/20231019/ourmid/pngtree-user-profile-avatar-png-image_10211467.png", "📄 Invoice Preview")
@@ -212,11 +197,8 @@ HTML;
                 // ['text' => '❌ Cancel', 'callback_data' => 'cancel_INV_2025_001']
             ])
 
-
-            ->footer("Thank you for purchasing!")
+            ->footer('Thank you for purchasing!')
             ->send();
-
-
 
         // NotificationService::toUser(1)
         //     ->title("Verification Needed")
@@ -233,15 +215,8 @@ HTML;
         //     ->warning("Server restarting...")
         //     ->send();
 
-
-
-        $bot = new TelegramService();
-        $notify = new EmailService();
-
-
-
-
-
+        $bot = new TelegramService;
+        $notify = new EmailService;
 
         //         $html = '
         // <style>
@@ -291,7 +266,7 @@ HTML;
 
         //     <div class="email-text">
         //         Hello <b>User</b>, <br><br>
-        //         This is a modern HTML email UI sent from your Laravel controller.  
+        //         This is a modern HTML email UI sent from your Laravel controller.
         //         It supports buttons, colors, and beautiful modern styling.<br><br>
 
         //         Click the button below to continue:
@@ -305,7 +280,6 @@ HTML;
         // </div>
         // ';
 
-
         //         $notify->send(
         // 'vongheng2019@gmail.com',
         //         'Test Email from Laravel',
@@ -313,7 +287,6 @@ HTML;
         //         );
 
         // TelegramService::sendLocation(11.5564, 104.9282, "7797068349");
-
 
         // TelegramService::typing("7797068349");
 
@@ -332,7 +305,6 @@ HTML;
         // $chatJson = json_encode($chat, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
         // $memberJson = json_encode($member, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
 
-
         //             $message = "
         //     <b>📌 Chat Information</b>
 
@@ -350,17 +322,13 @@ HTML;
         // sleep(1);
         // TelegramService::sendDice("7797068349");
 
-
         // TelegramService::sendOtpAutoDelete("123456", 30, "7797068349");
-
 
         // TelegramService::broadcast("Hello everybody!", [
         //     "7797068349",
         //     "1234567890",
         //     "1122334455"
         // ]);
-
-
 
         // broadcast
         //     TelegramService::broadcast("Hello admins!",
@@ -369,15 +337,10 @@ HTML;
         //             "1234567890",
         //             "1122334455"
 
-
         //         ],200
         // );
 
-
         // Send a single message
-
-
-
 
         // $link = TelegramService::createInviteLink(null, [
         //     'member_limit' => 1,        // only 1 user can join
@@ -390,18 +353,16 @@ HTML;
         //     "7797068349" // user_id
         // );
 
-
-
         //         TelegramService::sendMessage(
         //             "
         // <b>🔔 New Notification</b>
 
-        // 👤 <b>User:</b> Heng  
+        // 👤 <b>User:</b> Heng
         // 📅 <b>Date:</b> " . now()->format('Y-m-d H:i') . "
 
         // —---------------------------
 
-        // <b>💬 Message:</b>  
+        // <b>💬 Message:</b>
         // Hello Heng, please confirm this action.
 
         // —---------------------------
@@ -431,9 +392,6 @@ HTML;
         // TelegramService::sendMessage("Total members: " . $count['result']);
         // TelegramService::sendMessage("User Info: " . json_encode($user));
 
-
-
-
         // TelegramService::sendMessage("Hello from Laravel7797068349!", 7797068349);
 
         // TelegramService::sendPhoto("https://images.ctfassets.net/hrltx12pl8hq/28ECAQiPJZ78hxatLTa7Ts/2f695d869736ae3b0de3e56ceaca3958/free-nature-images.jpg?fit=fill&w=1200&h=630", "Here is a photo!");
@@ -444,10 +402,6 @@ HTML;
         // );
 
         // NotificationService::sendToUser(1, "Hello user.");
-
-
-
-
 
         $message = $request->input('send', 'This is a notification.');
 
@@ -482,7 +436,7 @@ HTML;
 
                 // Build personalized payload
                 $personal = $payload;
-                $personal['message'] = "Hi " . ($admin->name ?? $admin->email) . ", " . $message;
+                $personal['message'] = 'Hi '.($admin->name ?? $admin->email).', '.$message;
 
                 event(new SystemNotificationEvent(
                     receiver_id: $admin->id,
@@ -495,7 +449,7 @@ HTML;
                 'success' => true,
                 'mode' => 'admins_role',
                 'count' => $admins->count(),
-                'payload' => $payload
+                'payload' => $payload,
             ]);
         }
 
@@ -512,7 +466,7 @@ HTML;
 
                 // Personalized payload
                 $personal = $payload;
-                $personal['message'] = "Hi " . ($user->name ?? $user->email) . ", " . $message;
+                $personal['message'] = 'Hi '.($user->name ?? $user->email).', '.$message;
 
                 event(new SystemNotificationEvent(
                     receiver_id: $user->id,
@@ -525,7 +479,7 @@ HTML;
                 'success' => true,
                 'mode' => 'all_users',
                 'count' => $users->count(),
-                'payload' => $payload
+                'payload' => $payload,
             ]);
         }
 
@@ -539,8 +493,7 @@ HTML;
 
         // personalized payload
         $personal = $payload;
-        $personal['message'] = "Hi " . ($user->name ?? $user->email) . ", " . $message;
-
+        $personal['message'] = 'Hi '.($user->name ?? $user->email).', '.$message;
 
         event(new SystemNotificationEvent(
             receiver_id: $userId,
@@ -552,7 +505,7 @@ HTML;
             'success' => true,
             'mode' => 'single_user',
             'send_to' => $userId,
-            'payload' => $payload
+            'payload' => $payload,
         ]);
     }
 
@@ -563,33 +516,34 @@ HTML;
     public function sendExample(Request $request)
     {
         // Get chat ID from request, or use default
-        $chatId = $request->input('chat_id', "7797068349");
+        $chatId = $request->input('chat_id', '7797068349');
 
-        $response = TelegramService::sendMessage("🚀 <b>Test Message</b>\nSent at: " . now()->format('H:i:s'), $chatId, [
+        $response = TelegramService::sendMessage("🚀 <b>Test Message</b>\nSent at: ".now()->format('H:i:s'), $chatId, [
             'reply_markup' => json_encode([
                 'inline_keyboard' => [
                     [
                         ['text' => '✏️ Edit this message', 'callback_data' => 'test_edit'],
-                        ['text' => '❌ Delete this message', 'callback_data' => 'test_delete']
-                    ]
-                ]
-            ])
+                        ['text' => '❌ Delete this message', 'callback_data' => 'test_delete'],
+                    ],
+                ],
+            ]),
         ]);
 
         if (isset($response['ok']) && $response['ok']) {
             $messageId = $response['result']['message_id'];
+
             return response()->json([
                 'success' => true,
                 'chat_id' => $chatId,
                 'message_id' => $messageId,
-                'full_response' => $response
+                'full_response' => $response,
             ]);
         }
 
         return response()->json([
             'success' => false,
             'message' => 'Failed to send message',
-            'error' => $response
+            'error' => $response,
         ], 500);
     }
 
@@ -601,7 +555,8 @@ HTML;
         $chatId = $request->input('chat_id');
         $messageId = $request->input('message_id');
 
-        $response = TelegramService::editMessageText($chatId, $messageId, "Message updated at " . now());
+        $response = TelegramService::editMessageText($chatId, $messageId, 'Message updated at '.now());
+
         return response()->json($response);
     }
 
@@ -614,6 +569,7 @@ HTML;
         $messageId = $request->input('message_id');
 
         $response = TelegramService::deleteMessage($chatId, $messageId);
+
         return response()->json($response);
     }
 }

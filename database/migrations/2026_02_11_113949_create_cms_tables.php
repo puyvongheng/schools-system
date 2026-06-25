@@ -4,7 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     /**
      * Optimized CMS migrations: all CMS tables in one file.
      */
@@ -41,7 +42,6 @@ return new class extends Migration {
             $table->timestamps();
         });
         // 5. Pivot: Category Post (Many-to-Many if needed)
-
 
     }
 

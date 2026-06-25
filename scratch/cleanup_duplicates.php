@@ -1,4 +1,5 @@
 <?php
+
 use App\Models\UserInformation\UserInformation;
 
 $targetUsers = [1, 36, 42];

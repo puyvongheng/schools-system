@@ -19,7 +19,7 @@ class SubjectController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:academic.subjects.view', only: ['index', 'pdf']),
-            new Middleware('permission:academic.subjects.create', only: ['store', 'assignTeachers']),
+            new Middleware('permission:academic.subjects.create', only: ['store', 'assignTeachers', 'exportTemplate', 'importExcel']),
             new Middleware('permission:academic.subjects.edit', only: ['update']),
             new Middleware('permission:academic.subjects.delete', only: ['destroy', 'batchDestroy']),
         ];
@@ -314,6 +314,51 @@ class SubjectController extends Controller implements HasMiddleware
             Log::error('Failed to batch delete subjects: '.$e->getMessage());
 
             return back()->with('error', 'បរាជ័យក្នុងការលុបមុខវិជ្ជា ❌');
+        }
+    }
+
+    public function exportTemplate()
+    {
+        $filename = 'subject_import_template.xlsx';
+
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\SubjectsTemplateExport,
+            $filename
+        );
+    }
+
+    public function importExcel(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|mimes:xlsx,xls',
+        ]);
+
+        try {
+            $import = new \App\Imports\SubjectsImport;
+            \Maatwebsite\Excel\Facades\Excel::import($import, $request->file('file'));
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Subjects imported successfully! Imported: '.$import->getImportedCount().', Skipped: '.$import->getSkippedCount(),
+            ]);
+        } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
+            $failures = $e->failures();
+            $errors = [];
+            foreach ($failures as $failure) {
+                $errors[] = 'Row '.$failure->row().': '.implode(', ', $failure->errors());
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation error: '.implode(' | ', $errors),
+            ], 422);
+        } catch (\Exception $e) {
+            Log::error('Subject Import failed: '.$e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to import subjects. '.$e->getMessage(),
+            ], 500);
         }
     }
 }

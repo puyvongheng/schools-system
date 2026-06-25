@@ -1,6 +1,7 @@
 <?php
-use Illuminate\Support\Facades\Route;
+
 use App\Http\Controllers\Educational\Score\ScoreSetting\ScoreSettingController;
+use Illuminate\Support\Facades\Route;
 
 Route::prefix('educational')->name('educational.')->middleware(['auth', 'can:scores.scoressettings.view'])->group(function () {
     Route::get('/scores/settings/Grade Settings', [ScoreSettingController::class, 'gradeSettingIndex'])->name('scores.settings.grade-settings');

@@ -30,13 +30,13 @@ return new class extends Migration
             $table->string('action')->nullable();
             $table->string('guard_name');
             $table->timestamps();
-      
+
             $table->unique(['name', 'guard_name']);
         });
 
         Schema::create($tableNames['roles'], static function (Blueprint $table) use ($teams, $columnNames) {
             $table->bigIncrements('id');
-            if ($teams || config('permission.testing')) { 
+            if ($teams || config('permission.testing')) {
                 $table->unsignedBigInteger($columnNames['team_foreign_key'])->nullable();
                 $table->index($columnNames['team_foreign_key'], 'roles_team_foreign_key_index');
             }
@@ -44,7 +44,7 @@ return new class extends Migration
             $table->string('display_name')->nullable();
             $table->string('color')->nullable();
             $table->integer('level')->default(0);
-            $table->string('guard_name'); 
+            $table->string('guard_name');
             $table->string('default_route')->nullable();
             $table->timestamps();
 

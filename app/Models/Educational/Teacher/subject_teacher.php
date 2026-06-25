@@ -2,9 +2,9 @@
 
 namespace App\Models\Educational\Teacher;
 
+use App\Models\Educational\Structure\Subject;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Educational\Structure\Subject;
 
 class SubjectTeacher extends Model
 {

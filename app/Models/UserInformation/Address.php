@@ -2,7 +2,6 @@
 
 namespace App\Models\UserInformation;
 
-use App\Models\Educational\Student\Student;
 use App\Models\UserInformation\cambodia_geography\Commune;
 use App\Models\UserInformation\cambodia_geography\District;
 use App\Models\UserInformation\cambodia_geography\Province;
@@ -17,6 +16,7 @@ class Address extends Model
     use HasFactory, LogsActivity; // ថែម LogsActivity ត្រង់នេះ
 
     protected $table = 'addresses';
+
     protected $fillable = [
         'address_line1',
         'village',
@@ -35,41 +35,41 @@ class Address extends Model
         'city' => 'string',
     ];
 
-
     public function getActivitylogOptions(): LogOptions
     {
         $logName = 'address';
 
-        $userInfo =$this->userInformationCurrent ?? $this->userInformationBirth;
+        $userInfo = $this->userInformationCurrent ?? $this->userInformationBirth;
 
         if ($userInfo?->teacher) {
-        $logName = 'teacher';
+            $logName = 'teacher';
         } elseif ($userInfo?->student) {
             $logName = 'student';
         }
+
         return LogOptions::defaults()
             ->logOnly(['address_line1', 'village', 'commune', 'district', 'province'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
-        ->useLogName($logName)
-        ->setDescriptionForEvent(fn (string $eventName) => 'student_updated|{"name":"បានកែប្រែអាសយដ្ឋាន"}');
+            ->useLogName($logName)
+            ->setDescriptionForEvent(fn (string $eventName) => 'student_updated|{"name":"បានកែប្រែអាសយដ្ឋាន"}');
     }
 
     public function userInformationCurrent()
-{
-    return $this->hasOne(
-        UserInformation::class,
-        'current_address_id'
-    );
-}
-public function userInformationBirth()
-{
-    return $this->hasOne(
-        UserInformation::class,
-        'birth_address_id'
-    );
-}
+    {
+        return $this->hasOne(
+            UserInformation::class,
+            'current_address_id'
+        );
+    }
 
+    public function userInformationBirth()
+    {
+        return $this->hasOne(
+            UserInformation::class,
+            'birth_address_id'
+        );
+    }
 
     public function provinceModel()
     {

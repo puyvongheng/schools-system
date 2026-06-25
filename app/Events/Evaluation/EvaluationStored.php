@@ -22,7 +22,7 @@ class EvaluationStored implements ShouldBroadcast
     public function broadcastOn(): array
     {
         return [
-            new Channel('evaluation.' . $this->formId),
+            new Channel('evaluation.'.$this->formId),
         ];
     }
 

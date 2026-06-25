@@ -1,4 +1,5 @@
 <?php
+
 $filePath = 'e:\\laravel\\laravel _vue\\New folder\\myapp\\resources\\js\\Pages\\Educational\\PublicRegister\\Register.vue';
 $content = file_get_contents($filePath);
 
@@ -17,7 +18,7 @@ $endPos = strpos($content, $endStr, $startPos);
 if ($startPos !== false && $endPos !== false) {
     $before = substr($content, 0, $startPos);
     $after = substr($content, $endPos);
-    
+
     $replacement = '<div v-if="current === 2">
                             <Step2FamilyAndDoc 
                                 :form="form" 
@@ -34,8 +35,8 @@ if ($startPos !== false && $endPos !== false) {
                         </div>
 
                   ';
-                  
-    $newContent = $before . $replacement . $after;
+
+    $newContent = $before.$replacement.$after;
     file_put_contents($filePath, $newContent);
     echo "Step 2 integrated successfully.\n";
 } else {

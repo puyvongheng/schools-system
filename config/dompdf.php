@@ -57,8 +57,6 @@ return [
          */
         'font_cache' => storage_path('fonts'),
 
-      
-
         /**
          * The location of a temporary directory.
          *
@@ -290,7 +288,6 @@ return [
          */
         'font_height_ratio' => 1.1,
 
-        
         /**
          * Use the HTML5 Lib parser
          *

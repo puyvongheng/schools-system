@@ -35,10 +35,10 @@ class Teacher extends Model
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('teacher')
-          
-             ->setDescriptionForEvent(function (string $eventName) {
-                $name = $this->userInformation ? ($this->userInformation->first_name . ' ' . $this->userInformation->last_name) : 'Unknown';
+            ->setDescriptionForEvent(function (string $eventName) {
+                $name = $this->userInformation ? ($this->userInformation->first_name.' '.$this->userInformation->last_name) : 'Unknown';
                 $key = "teacher_{$eventName}";
+
                 return "{$key}|{\"name\":\"{$this->code} - {$name}\"} - 'id :' {$this->id}";
             });
     }

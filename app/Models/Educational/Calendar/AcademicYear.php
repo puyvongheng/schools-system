@@ -2,22 +2,20 @@
 
 namespace App\Models\Educational\Calendar;
 
-use App\Models\Educational\Calendar\Semester;
-use App\Models\Educational\TuitionFee\TuitionFee;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Prunable;
-use Spatie\Activitylog\Traits\LogsActivity;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class AcademicYear extends Model
 {
-    use HasFactory, SoftDeletes, Prunable, LogsActivity;
-
+    use HasFactory, LogsActivity, Prunable, SoftDeletes;
 
     protected $table = 'academic_years';
+
     protected $fillable = [
         'name',
         'generations',
@@ -33,8 +31,6 @@ class AcademicYear extends Model
         'end_date' => 'date',
         'status' => 'boolean',
     ];
-
-
 
     /**
      * Get the prunable model query.
@@ -55,12 +51,12 @@ class AcademicYear extends Model
             ->logOnlyDirty()           // only log changed fields on update
             ->dontSubmitEmptyLogs()    // skip logging if nothing changed
             ->useLogName('academic_year')
-            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "academic_year_created|{\"name\":\"{$this->name}\"}",
-                'updated'  => "academic_year_updated|{\"name\":\"{$this->name}\"}",
-                'deleted'  => "academic_year_deleted|{\"name\":\"{$this->name}\"}",
+            ->setDescriptionForEvent(fn (string $eventName) => match ($eventName) {
+                'created' => "academic_year_created|{\"name\":\"{$this->name}\"}",
+                'updated' => "academic_year_updated|{\"name\":\"{$this->name}\"}",
+                'deleted' => "academic_year_deleted|{\"name\":\"{$this->name}\"}",
                 'restored' => "academic_year_restored|{\"name\":\"{$this->name}\"}",
-                default    => "academic_year_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
+                default => "academic_year_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
 
@@ -88,13 +84,7 @@ class AcademicYear extends Model
             ->orderByRaw('end_date IS NULL, end_date DESC, id DESC');
     }
 
-    /**
-     * Get the tuition fees for this academic year.
-     */
-    public function tuitionFees()
-    {
-        return $this->hasMany(TuitionFee::class, 'academic_year_id');
-    }
+
 
     public function curriculums()
     {
@@ -130,7 +120,7 @@ class AcademicYear extends Model
     public static function clearCache(int $id): void
     {
         Cache::forget("academic_year_{$id}");
-        Cache::forget("academic_years_list");
+        Cache::forget('academic_years_list');
     }
 
     /**
@@ -151,7 +141,7 @@ class AcademicYear extends Model
     public function scopeFilter($query, array $filters)
     {
         return $query->where(function ($q) use ($filters) {
-            if (!empty($filters['search'])) {
+            if (! empty($filters['search'])) {
                 $search = $filters['search'];
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('generations', 'like', "%{$search}%");

@@ -6,8 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
- 
-    // ្រូវកាចាំបាច់ សម្រាប់ចងចាំ token របស់ user 
+    // ្រូវកាចាំបាច់ សម្រាប់ចងចាំ token របស់ user
     public function up(): void
     {
         Schema::create('personal_access_tokens', function (Blueprint $table) {

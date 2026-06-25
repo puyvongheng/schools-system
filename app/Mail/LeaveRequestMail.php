@@ -2,12 +2,12 @@
 
 namespace App\Mail;
 
+use App\Models\Educational\Leave\StudentLeaveRequest;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
-use App\Models\Educational\Leave\StudentLeaveRequest;
 
 class LeaveRequestMail extends Mailable
 {
@@ -23,7 +23,7 @@ class LeaveRequestMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'New Student Leave Request: ' . ($this->leaveRequest->student->userInformation->full_name ?? 'Student'),
+            subject: 'New Student Leave Request: '.($this->leaveRequest->student->userInformation->full_name ?? 'Student'),
         );
     }
 

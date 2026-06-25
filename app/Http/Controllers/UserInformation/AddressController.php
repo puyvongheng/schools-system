@@ -1,19 +1,19 @@
 <?php
+
 namespace App\Http\Controllers\UserInformation;
+
 use App\Http\Controllers\Controller;
-use App\Models\UserInformation\UserInformation;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Auth, DB};
 use App\Models\UserInformation\Address;
+use Illuminate\Http\Request;
+
 class AddressController extends Controller
 {
-
-
-    // globle edit  user inframtion adress dob and other adress 
+    // globle edit  user inframtion adress dob and other adress
 
     public function show($id)
     {
         $address = Address::findOrFail($id);
+
         return response()->json([
             'address' => $address,
         ]);
@@ -33,7 +33,7 @@ class AddressController extends Controller
             'country' => 'nullable|string',
         ]);
 
-        $address_line1 = $data['village'] . ', ' . $data['commune'] . ', ' . $data['district'] . ', ' . $data['province'];
+        $address_line1 = $data['village'].', '.$data['commune'].', '.$data['district'].', '.$data['province'];
         \DB::transaction(
             function () use ($address, $data) {
 
@@ -53,11 +53,6 @@ class AddressController extends Controller
             }
         );
 
-
-
         return response()->json(['success' => true, 'message' => 'Addresses updated successfully']);
     }
-
-
-
 }

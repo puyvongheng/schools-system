@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Educational\Score;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Structure\{Major, Subject, MajorDegreeLevel};
-use App\Models\Educational\Calendar\{Semester, AcademicYear};
+use App\Models\Educational\Calendar\AcademicYear;
+use App\Models\Educational\Calendar\Semester;
+use App\Models\Educational\Structure\Major;
+use App\Models\Educational\Structure\MajorDegreeLevel;
+use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Timetable\Timetable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +36,7 @@ class MajorSubjectController extends Controller
                     'sub.credit',
                     't.year_level',
                     'sem.name as semester_name',
-                    'sem.id as semester_id'
+                    'sem.id as semester_id',
                 ])
                 ->distinct()
                 ->orderBy('t.year_level')
@@ -62,10 +65,10 @@ class MajorSubjectController extends Controller
 
         return Inertia::render('Educational/Structure/MajorSubject/Index', [
             'majors' => $majors,
-            'selectedMajorId' => (int)$selectedMajorId,
+            'selectedMajorId' => (int) $selectedMajorId,
             'curriculum' => $curriculum,
             'unscheduledSubjects' => $unscheduledSubjects,
-            'semesters' => Semester::all()
+            'semesters' => Semester::all(),
         ]);
     }
 
@@ -87,7 +90,7 @@ class MajorSubjectController extends Controller
             'name' => $request->name,
             'code' => $request->code,
             'credit' => $request->credit ?? 3,
-            'faculty_id' => $facultyId
+            'faculty_id' => $facultyId,
         ]);
 
         if ($request->filled('year_level') && $request->filled('semester_id')) {
@@ -118,8 +121,8 @@ class MajorSubjectController extends Controller
     public function destroy($id)
     {
         $subject = Subject::findOrFail($id);
-        
-        // Remove from timetables too if requested? 
+
+        // Remove from timetables too if requested?
         // For now, just delete the subject (cascading or restricted by DB)
         $subject->delete();
 
@@ -137,12 +140,12 @@ class MajorSubjectController extends Controller
 
         // Find MajorDegreeLevel for this major
         $mdl = MajorDegreeLevel::where('major_id', $request->major_id)->first();
-        if (!$mdl) {
+        if (! $mdl) {
             return back()->with('error', 'Major configuration (Degree Level) not found.');
         }
 
-        // We create a "template" timetable entry. 
-        // Usually curriculum needs a reference Academic Year. 
+        // We create a "template" timetable entry.
+        // Usually curriculum needs a reference Academic Year.
         // Let's use the current or latest one if not provided.
         $academicYear = AcademicYear::latest()->first();
 
@@ -152,7 +155,7 @@ class MajorSubjectController extends Controller
                 'major_degree_level_id' => $mdl->id,
                 'semester_id' => $request->semester_id,
                 'year_level' => $request->year_level,
-                'academic_year_id' => $academicYear?->id
+                'academic_year_id' => $academicYear?->id,
             ],
             [
                 // We default other fields to null for curriculum templates

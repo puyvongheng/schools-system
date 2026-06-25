@@ -1,13 +1,13 @@
 <?php
+
 namespace App\Http\Controllers\Educational\structure\Curriculum;
 
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Curriculum\Curriculum;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Log;
 
 class CurriculumSubjectController extends Controller implements HasMiddleware
 {
@@ -17,6 +17,7 @@ class CurriculumSubjectController extends Controller implements HasMiddleware
             new Middleware('permission:academic.curriculums.edit', only: ['addSubject', 'updateSubject', 'removeSubject']),
         ];
     }
+
     public function addSubject(Request $request, Curriculum $curriculum)
     {
         // Support both multi-select array AND legacy single subject_id
@@ -45,8 +46,9 @@ class CurriculumSubjectController extends Controller implements HasMiddleware
                 $order = $curriculum->subjects()->count();
 
                 foreach ($request->subjects as $sub) {
-                    if (in_array($sub['id'], $existing))
+                    if (in_array($sub['id'], $existing)) {
                         continue;
+                    }
                     $curriculum->subjects()->attach($sub['id'], [
                         'is_required' => $sub['is_required'] ?? true,
                         'teacher_id' => $sub['teacher_id'] ?? null,
@@ -56,6 +58,7 @@ class CurriculumSubjectController extends Controller implements HasMiddleware
                         'order' => ++$order,
                     ]);
                 }
+
                 return back()->with('success', 'បានបន្ថែមមុខវិជ្ជាទៅក្នុងកម្មវិធីសិក្សាដោយជោគជ័យ ✅');
             }
 
@@ -71,7 +74,8 @@ class CurriculumSubjectController extends Controller implements HasMiddleware
 
             return back()->with('success', 'បានបន្ថែមមុខវិជ្ជាទៅក្នុងកម្មវិធីសិក្សាដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to add subject to curriculum: " . $e->getMessage(), ['curriculum_id' => $curriculum->id, 'request' => $request->all()]);
+            Log::error('Failed to add subject to curriculum: '.$e->getMessage(), ['curriculum_id' => $curriculum->id, 'request' => $request->all()]);
+
             return back()->with('error', 'បរាជ័យក្នុងការបន្ថែមមុខវិជ្ជា ❌');
         }
     }
@@ -92,7 +96,8 @@ class CurriculumSubjectController extends Controller implements HasMiddleware
 
             return back()->with('success', 'បានធ្វើបច្ចុប្បន្នភាពមុខវិជ្ជាដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to update subject in curriculum: " . $e->getMessage(), ['curriculum_id' => $curriculum->id, 'subject_id' => $subjectId]);
+            Log::error('Failed to update subject in curriculum: '.$e->getMessage(), ['curriculum_id' => $curriculum->id, 'subject_id' => $subjectId]);
+
             return back()->with('error', 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាព ❌');
         }
     }
@@ -101,9 +106,11 @@ class CurriculumSubjectController extends Controller implements HasMiddleware
     {
         try {
             $curriculum->subjects()->detach($subjectId);
+
             return back()->with('success', 'បានដកមុខវិជ្ជាចេញពីកម្មវិធីសិក្សាដោយជោគជ័យ ✅');
         } catch (\Exception $e) {
-            Log::error("Failed to remove subject from curriculum: " . $e->getMessage(), ['curriculum_id' => $curriculum->id, 'subject_id' => $subjectId]);
+            Log::error('Failed to remove subject from curriculum: '.$e->getMessage(), ['curriculum_id' => $curriculum->id, 'subject_id' => $subjectId]);
+
             return back()->with('error', 'បរាជ័យក្នុងការដកមុខវិជ្ជា ❌');
         }
     }

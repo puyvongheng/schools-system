@@ -1,4 +1,5 @@
 <?php
+
 $filePath = 'e:\\laravel\\laravel _vue\\New folder\\myapp\\resources\\js\\Pages\\Educational\\PublicRegister\\Register.vue';
 $lines = file($filePath);
 
@@ -13,4 +14,4 @@ foreach ($lines as $idx => $line) {
 }
 
 file_put_contents($filePath, implode('', $newLines));
-echo "Cleanup successful";
+echo 'Cleanup successful';

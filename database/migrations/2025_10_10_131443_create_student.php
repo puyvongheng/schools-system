@@ -57,12 +57,14 @@ return new class extends Migration
                 ->comment('ជំនាញ + សញ្ញាបត្រ ex: ជំនាញ + សញ្ញាបត្រ');
 
             $table->foreignId('shift_id')
-                ->constrained('study_shifts')
+                ->constrained('academic_study_shifts')
                 ->restrictOnDelete()
                 ->comment('វេនសិក្សា (ឧ. ចន្ទ-សុក្រ, សៅរ៍-អាទិត្យ)');
 
             $table->integer('year_level')
                 ->comment('ឆ្នាំសិក្សា (1,2,3,4)');
+
+            $table->string('name')->nullable()->comment('ឈ្មោះកម្មវិធីសិក្សា/ឈ្មោះថ្នាក់');
 
             // តម្លៃបត់បែនតាម Curriculum
             $table->integer('max_students')->nullable()->comment('ចំនួនសិស្សអតិបរមា');
@@ -113,7 +115,7 @@ return new class extends Migration
             $table->foreignId('student_id')->constrained('students')->onDelete('cascade')->comment('សិស្សដែលបានចុះឈ្មោះ');
             $table->enum('status', ['pending', 'registered', 'active', 'graduated', 'dropped', 'transferred', 'suspended'])->default('pending')->comment(' ស្ថានភាពសិស្ស៖  pending=រង់ចាំចុះឈ្មោះ,  registered=បានចុះឈ្មោះ, active=សិក្សា,   graduated=បញ្ចប់, dropped=បោះបង់,  transferred=ផ្ទេរ,suspended=ព្យួរ');
             $table->foreignId('curriculum_id')->nullable()->constrained('curriculums')->nullOnDelete();
-            $table->foreignId('semester_id')->nullable()->constrained('semesters')->nullOnDelete()->comment('ឆមាស');
+            $table->foreignId('semester_id')->nullable()->constrained('academic_semesters')->nullOnDelete()->comment('ឆមាស');
             $table->foreignId('academic_year_id')->nullable()->constrained('academic_years')->nullOnDelete()->comment('ឆ្នាំសិក្សា');
             $table->foreignId('student_registration_id')->nullable()->constrained('student_registrations')->nullOnDelete();
             $table->text('remarks')->nullable()->comment('សម្គាល់');

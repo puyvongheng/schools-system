@@ -48,7 +48,8 @@ const props = defineProps({
   scoreSummary: Object,
   academicYears: Array,
   semesters: Array,
-  filters: Object
+  filters: Object,
+  multiplication: Object
 })
 
 const filterData = reactive({
@@ -477,6 +478,7 @@ const getExportUrl = (format) => {
           <TeacherEvaluationCard
               :teacher="teacher"
               :scoreSummary="scoreSummary"
+              :multiplication="multiplication"
               @subject-click="scrollToElement('subjects-section')"
               @class-click="scrollToElement('classes-section')"
             />

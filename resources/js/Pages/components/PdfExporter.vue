@@ -5,8 +5,8 @@
             :type="type" 
             @click="startGeneration" 
             :loading="isGenerating"
-            :gradient="isPdf ? 'danger' : 'success'"
-            :icon-name="isPdf ? FilePdfOutlined : FileExcelOutlined"
+            :style="buttonStyle"
+            :icon-name="fileIcon"
         >
             <slot name="button-label">{{ defaultButtonLabel }}</slot>
         </Btn>
@@ -49,7 +49,7 @@
                     <a-tooltip title="បើកក្នុង Tab ថ្មី (New Tab)">
                         <Btn @click="openInNewTabAction" :icon-name="ExportOutlined" text="New Tab" />
                     </a-tooltip>
-
+ 
                     <a-tooltip title="ទាញយកឯកសារ (Download)">
                         <Btn 
                             type="primary" 
@@ -81,7 +81,7 @@
 
 <script setup>
     import { ref, computed, onUnmounted } from 'vue'
-    import { FilePdfOutlined, FileExcelOutlined, DownloadOutlined, ExportOutlined } from '@ant-design/icons-vue'
+    import { FilePdfOutlined, FileExcelOutlined, FileWordOutlined, DownloadOutlined, ExportOutlined } from '@ant-design/icons-vue'
     import { message } from 'ant-design-vue'
     import Btn from './buttons/Btn.vue'
 
@@ -90,6 +90,7 @@
         modalTitle: { type: String, default: '' },
         drawerTitle: { type: String, default: 'មើលឯកសារ (Preview PDF)' },
         showDrawer: { type: Boolean, default: true }, // Logic: If true -> PDF Mode. If false -> Excel Mode (Direct Download).
+        exportType: { type: String, default: '' },
     })
 
     // State
@@ -100,38 +101,56 @@
     const pdfBlobUrl = ref(null) 
     const detectedFileName = ref('document') 
 
-    // Dynamic checks based on "showDrawer" prop
-    const isPdf = computed(() => props.showDrawer)
+    // Dynamic checks based on "showDrawer" and "exportType" props
+    const isWord = computed(() => props.exportType === 'word' || props.exportType === 'docx')
+    const isPdf = computed(() => props.showDrawer && !isWord.value)
     
     // UI Theme based on file type
     const buttonStyle = computed(() => {
-        if (isPdf.value) {
+        if (isWord.value) {
             return {
-                background: 'linear-gradient(135deg, #ff4d4f, #eb2f96)', // Red/Pink for PDF
+              //  background: 'linear-gradient(135deg, #1890ff, #096dd9)', // Blue for Word
                 border: 'none',
-                color: 'white',
+             //   color: 'white',
+                boxShadow: '0 4px 12px rgba(24, 144, 255, 0.3)'
+            }
+        } else if (isPdf.value) {
+            return {
+            //    background: 'linear-gradient(135deg, #ff4d4f, #eb2f96)', // Red/Pink for PDF
+                border: 'none',
+             //   color: 'white',
                 boxShadow: '0 4px 12px rgba(235, 47, 150, 0.3)'
             }
         } else {
             return {
-                background: 'linear-gradient(135deg, #10B981, #059669)', // Emerald Green for Excel
+             //   background: 'linear-gradient(135deg, #10B981, #059669)', // Emerald Green for Excel
                 border: 'none',
-                color: 'white',
+               // color: 'white',
                 boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)'
             }
         }
     })
 
     const progressColor = computed(() => {
+        if (isWord.value) {
+            return { '0%': '#1890ff', '100%': '#096dd9' }
+        }
         return isPdf.value ? { '0%': '#ff4d4f', '100%': '#eb2f96' } : { '0%': '#10B981', '100%': '#059669' }
     })
 
-    const fileIcon = computed(() => isPdf.value ? FilePdfOutlined : FileExcelOutlined)
+    const fileIcon = computed(() => {
+        if (isWord.value) return FileWordOutlined
+        return isPdf.value ? FilePdfOutlined : FileExcelOutlined
+    })
     
-    const defaultButtonLabel = computed(() => isPdf.value ? 'Export PDF' : 'Export Excel')
+    const defaultButtonLabel = computed(() => {
+        if (isWord.value) return 'Export Word'
+        return isPdf.value ? 'Export PDF' : 'Export Excel'
+    })
     
     const dynamicModalTitle = computed(() => {
         if (props.modalTitle) return props.modalTitle
+        if (isWord.value) return 'កំពុងបង្កើតឯកសារ Word...'
         return isPdf.value ? 'កំពុងបង្កើត PDF...' : 'កំពុងបង្កើតឯកសារ Excel...'
     })
 
@@ -172,7 +191,7 @@
             if (progress.value < 90) {
                 progress.value += Math.floor(Math.random() * 10)
                 if (progress.value > 30) {
-                    statusText.value = isPdf.value ? 'កំពុងបង្កើត PDF សូមរង់ចាំ...' : 'កំពុងបង្កើត Excel សូមរង់ចាំ...'
+                    statusText.value = isWord.value ? 'កំពុងបង្កើត Word សូមរង់ចាំ...' : (isPdf.value ? 'កំពុងបង្កើត PDF សូមរង់ចាំ...' : 'កំពុងបង្កើត Excel សូមរង់ចាំ...')
                 }
                 if (progress.value > 80) statusText.value = 'កំពុងបញ្ចប់...'
             }
@@ -184,7 +203,7 @@
 
             // Extract Filename from Headers
             const disposition = response.headers.get('Content-Disposition')
-            let fallbackExt = isPdf.value ? '.pdf' : '.xlsx'
+            let fallbackExt = isWord.value ? '.docx' : (isPdf.value ? '.pdf' : '.xlsx')
             
             if (disposition && disposition.includes('filename=')) {
                 const match = disposition.match(/filename="?([^"]+)"?/)

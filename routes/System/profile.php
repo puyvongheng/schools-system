@@ -1,6 +1,8 @@
 <?php
-use Illuminate\Support\Facades\Route;
+
 use App\Http\Controllers\UserInformation\ProfileController as p;
+use Illuminate\Support\Facades\Route;
+
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [p::class, 'Profile'])->name('profile.edit');
     Route::get('/profile/security', [p::class, 'Security'])->name('profile.security');

@@ -31,9 +31,9 @@ class TimeSlotController extends Controller implements HasMiddleware
                 ->map(function ($item) {
                     return [
                         'id' => $item->id,
-'session_day' => $item->session_day?->value,
+                        'session_day' => $item->session_day?->value,
 
-'session_time_start' => substr($item->session_time_start, 0, 5),
+                        'session_time_start' => substr($item->session_time_start, 0, 5),
                         'session_time_end' => substr($item->session_time_end, 0, 5),
                         'is_active' => $item->is_active,
                         'shift' => $item->shift,

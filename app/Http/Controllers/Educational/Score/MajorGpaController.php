@@ -3,9 +3,10 @@
 namespace App\Http\Controllers\Educational\Score;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Structure\Major;
 use App\Models\Educational\Calendar\AcademicYear;
-use App\Models\Educational\Score\{Score,ScoreType};
+use App\Models\Educational\Score\Score;
+use App\Models\Educational\Score\ScoreType;
+use App\Models\Educational\Structure\Major;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -32,7 +33,7 @@ class MajorGpaController extends Controller
                 ->join('major_degree_levels as mdl', 'mdl.id', '=', 'c.major_degree_level_id')
                 ->where('c.academic_year_id', $request->academic_year_id)
                 ->where('mdl.major_id', $request->major_id)
-                ->when($request->generation_id, fn($q, $gen) => $q->where('c.generation_id', $gen))
+                ->when($request->generation_id, fn ($q, $gen) => $q->where('c.generation_id', $gen))
                 ->select([
                     'se.id as enrollment_id',
                     'c.year_level',
@@ -65,11 +66,13 @@ class MajorGpaController extends Controller
                         }
 
                         $finalScore = round($totalWeighted, 2);
-                        if ($finalScore > 0) $yearTotalScores[] = $finalScore;
+                        if ($finalScore > 0) {
+                            $yearTotalScores[] = $finalScore;
+                        }
 
                         $studentList[] = [
-                            'code'  => $st->code,
-                            'name'  => "{$st->latin_last_name} {$st->latin_first_name}",
+                            'code' => $st->code,
+                            'name' => "{$st->latin_last_name} {$st->latin_first_name}",
                             'total' => $finalScore,
                         ];
                     }
@@ -79,25 +82,25 @@ class MajorGpaController extends Controller
                         : 0;
 
                     $rows[] = [
-                        'year_level' => (int)$year,
-                        'avg_score'  => $avg,
-                        'gpa'        => $this->calculateGpa($avg),
-                        'students'   => $studentList, // បញ្ជីសិស្សសម្រាប់ Expand
+                        'year_level' => (int) $year,
+                        'avg_score' => $avg,
+                        'gpa' => $this->calculateGpa($avg),
+                        'students' => $studentList, // បញ្ជីសិស្សសម្រាប់ Expand
                     ];
                 }
 
                 // តម្រៀបតាមឆ្នាំទី ១, ២, ៣...
-                usort($rows, fn($a, $b) => $a['year_level'] <=> $b['year_level']);
+                usort($rows, fn ($a, $b) => $a['year_level'] <=> $b['year_level']);
             }
         }
 
         return Inertia::render('Educational/Score/MajorGpa/Index', [
-            'data'      => $rows,
+            'data' => $rows,
             'dropdowns' => [
                 'academicYears' => $academicYears,
-                'majors'        => $majors,
+                'majors' => $majors,
             ],
-            'filters'   => $filters,
+            'filters' => $filters,
         ]);
     }
 
@@ -109,7 +112,7 @@ class MajorGpaController extends Controller
             $score >= 70 => 3.0,
             $score >= 60 => 2.0,
             $score >= 50 => 1.5,
-            default      => 0.0,
+            default => 0.0,
         };
     }
 }

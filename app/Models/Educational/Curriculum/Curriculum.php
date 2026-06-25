@@ -1,23 +1,28 @@
 <?php
+
 namespace App\Models\Educational\Curriculum;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use App\Models\Educational\Timetable\StudyShift;
-use Illuminate\Database\Eloquent\Model;
-use App\Models\Educational\Calendar\Semester;
+
 use App\Models\Educational\Calendar\AcademicYear;
+use App\Models\Educational\Calendar\Semester;
 use App\Models\Educational\Structure\MajorDegreeLevel;
 use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Student\StudentEnrollment;
-use Spatie\Activitylog\Traits\LogsActivity;
+use App\Models\Educational\Timetable\StudyShift;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Curriculum extends Model
 {
     use HasFactory;
     use LogsActivity;
+
     protected $table = 'curriculums';
+
     // ១. ដាក់ឱ្យវា Eager Load ជាប្រចាំដើម្បីការពារ N+1 Query (បង្កើន Performance)
     protected $with = ['semester', 'academicYear'];
+
     protected $fillable = [
         'name',
         'major_degree_level_id',
@@ -31,6 +36,7 @@ class Curriculum extends Model
 
         'telegram_chat_id',
     ];
+
     protected $casts = [
         'major_degree_level_id' => 'integer',
         'academic_year_id' => 'integer',
@@ -59,7 +65,7 @@ class Curriculum extends Model
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('curriculum')
-            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
+            ->setDescriptionForEvent(fn (string $eventName) => match ($eventName) {
                 'created' => "Curriculum \"{$this->name}\" was created.",
                 'updated' => "Curriculum \"{$this->name}\" was updated.",
                 'deleted' => "Curriculum \"{$this->name}\" was deleted.",
@@ -72,12 +78,14 @@ class Curriculum extends Model
     {
         return $this->belongsTo(AcademicYear::class);
     }
+
     // Helper សម្រាប់ឆែកថា តើក្រុមនេះពេញឬនៅ?
     public function isFull(): bool
     {
         // សន្មតថាបងមាន relationship enrollments()
         return $this->enrollments()->count() >= $this->max_students;
     }
+
     // ២. Scopes: ជួយឱ្យ Query ក្នុង Controller ខ្លី (ឧទាហរណ៍៖ Curriculum::active()->get())
     public function scopeActive($query)
     {
@@ -88,6 +96,7 @@ class Curriculum extends Model
     {
         return $this->belongsTo(Semester::class);
     }
+
     public function majorDegreeLevel()
     {
         return $this->belongsTo(MajorDegreeLevel::class, 'major_degree_level_id');
@@ -103,12 +112,11 @@ class Curriculum extends Model
         return $this->belongsTo(StudyShift::class, 'shift_id');
     }
 
-
     public function subjects()
     {
         return $this->belongsToMany(Subject::class, 'curriculum_subjects', 'curriculum_id', 'subject_id')
             ->using(CurriculumSubject::class)
-            ->withPivot( 'teacher_id', 'credit', 'hours', 'sessions')
+            ->withPivot('teacher_id', 'credit', 'hours', 'sessions')
             ->withTimestamps();
     }
 
@@ -132,4 +140,3 @@ class Curriculum extends Model
         return $this->belongsTo(\App\Models\UserInformation\TelegramChat::class, 'telegram_chat_id');
     }
 }
-

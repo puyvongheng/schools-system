@@ -1,9 +1,11 @@
 <?php
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\DB;
-return new class extends Migration {
+
+return new class extends Migration
+{
     public function up(): void
     {
 
@@ -59,8 +61,6 @@ return new class extends Migration {
             $table->timestamps();
         });
 
-
-
         Schema::create('faculties', function (Blueprint $table) {
             $table->id();
             $table->string('name', 200)->unique()->comment('ឈ្មោះមហាវិទ្យាល័យ');
@@ -73,6 +73,7 @@ return new class extends Migration {
             $table->string('name', 200)->unique()->comment('ឈ្មោះនាយកដ្ឋាន');
             $table->foreignId('faculty_id')->constrained('faculties')->onDelete('cascade')->comment('មហាវិទ្យាល័យ');
             $table->timestamps();
+            $table->softDeletes();
         });
         Schema::create('majors', function (Blueprint $table) {
             $table->id();
@@ -80,6 +81,7 @@ return new class extends Migration {
             $table->string('name', 200)->comment('ឈ្មោះជំនាញ ឧ. Computer Science, Accounting, English Literature');
             $table->string('code', 200)->nullable()->comment('កូដជំនាញ ឧ. CS, ACC, ENG');
             $table->timestamps();
+            $table->softDeletes();
         });
         Schema::create('degree_levels', function (Blueprint $table) {
             $table->id();
@@ -120,8 +122,6 @@ return new class extends Migration {
             // Unique constraint to prevent duplicate fee settings for the same major, level, year, and academic year
             $table->unique(['major_id', 'degree_level_id', 'academic_year_id', 'year_level'], 'tuition_fees_unique_constraint');
         });
-
-
 
     }
 

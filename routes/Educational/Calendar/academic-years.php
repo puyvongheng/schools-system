@@ -1,6 +1,7 @@
 <?php
-use Illuminate\Support\Facades\Route;
+
 use App\Http\Controllers\Educational\Calendar\AcademicYearController;
+use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
     Route::get('academic-years/export/pdf', [AcademicYearController::class, 'pdf'])->name('academic-years.pdf');

@@ -8,19 +8,20 @@ use Illuminate\Database\Eloquent\Model;
 class EvaluationTeacher extends Model
 {
     use HasFactory;
+
     protected $table = 'evaluation_form_teachers';
+
     protected $fillable = [
         'form_id',
         'teacher_id',
         'subject_id',
     ];
+
     protected $casts = [
         'form_id' => 'integer',
         'teacher_id' => 'integer',
         'subject_id' => 'integer',
     ];
-
-
 
     public function form()
     {

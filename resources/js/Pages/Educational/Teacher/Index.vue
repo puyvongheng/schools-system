@@ -18,6 +18,16 @@
                             <a-select-option v-for="f in faculties" :key="f.id" :value="f.id" :label="f.name">{{ f.name }}</a-select-option>
                         </a-select>
 
+                        <a-button type="dashed" href="/teachers/export-template" target="_blank" v-if="hasPermission('academic.teachers.create')" style="background-color: #e6f7ff; border-color: #91d5ff; color: #1890ff;">
+                            <template #icon><DownloadOutlined /></template>
+                            {{ t('export_template') || 'Export Template' }}
+                        </a-button>
+
+                        <a-button type="dashed" @click="showImportModal = true" v-if="hasPermission('academic.teachers.create')" style="background-color: #f6ffed; border-color: #b7eb8f; color: #389e0d;">
+                            <template #icon><UploadOutlined /></template>
+                            Import Excel
+                        </a-button>
+
                         <BtnCreate @click="openAddModal" :title="t('add_teacher')" v-if="hasPermission('academic.teachers.create')" />
             
                         <!-- <a-button @click="isDisplayModal = true">
@@ -193,8 +203,20 @@
 
                 <!-- Position -->
                 <template v-if="column.key === 'position'">
-{{                    record.position
-}}                    
+                    <a-select
+                        v-if="hasPermission('academic.teachers.edit')"
+                        :value="record.position"
+                        style="width: 140px"
+                        size="small"
+                        :loading="updatingPositionId === record.id"
+                        @change="val => handlePositionChange(record.id, val)"
+                    >
+                        <a-select-option value="teacher">{{ t('teacher') || 'Teacher' }}</a-select-option>
+                        <a-select-option value="principal">{{ t('principal') || 'Principal' }}</a-select-option>
+                        <a-select-option value="head_of_department">{{ t('head_of_department') || 'Head of Dept' }}</a-select-option>
+                        <a-select-option value="vice_principal">{{ t('vice_principal') || 'Vice Principal' }}</a-select-option>
+                    </a-select>
+                    <span v-else>{{ t(record.position) || record.position }}</span>
                 </template>
                 
                 <!-- Faculty -->
@@ -317,6 +339,7 @@
         <TeacherFormModal v-model:open="isModalOpen" :teacher-data="editingTeacher" :departments="departments" />
         <TeacherLoginModal :open="showLoginModal" :teacher="selectedTeacher" @close="showLoginModal = false" @success="refreshData" />
         <SubjectModal :open="showSubjectModal" :teacherId="selectedTeacher?.id" @close="showSubjectModal = false" @success="refreshData" />
+        <TeacherImportModal v-model:open="showImportModal" @success="refreshData" />
         <a-drawer v-model:open="showUserInfoDrawer" width="min(100vw, 900px)" :title="t('edit_user_info')">
             <UserInformationForm v-if="selectedUserInfoId" :user-information-id="selectedUserInfoId" mode="update" @cancel="showUserInfoDrawer = false" @updatesuccess="handleUserInfoSuccess" />
         </a-drawer>
@@ -375,6 +398,8 @@ import {
     UserAddOutlined,
   
     UndoOutlined,
+    UploadOutlined,
+    DownloadOutlined,
 } from '@ant-design/icons-vue';
 import { usePermission } from '@/Pages/Permissions/usePermission';
 import PrintReportLayout from '../Evaluation/Reports/components/PrintReportLayout.vue';
@@ -388,6 +413,7 @@ import TeacherLoginModal   from './Partials/TeacherLoginModal.vue';
 import SubjectModal        from './Partials/SubjectModal.vue';
 import UserInformationForm from '@/Pages/Educational/UserInformation/Form.vue';
 import PdfExporter from '@/Pages/components/PdfExporter.vue';
+import TeacherImportModal  from './Partials/TeacherImportModal.vue';
 
 const { t } = useI18n();
 
@@ -426,6 +452,7 @@ const showUserInfoDrawer    = ref(false);
 const selectedUserInfoId    = ref(null);
 const showAddressDrawer     = ref(false);
 const selectedAddressUserInfoId = ref(null);
+const showImportModal       = ref(false);
 
 const columns = computed(() => [
     { title: '',              key: 'avatar',   align: 'center', width: 60 },
@@ -603,6 +630,17 @@ const handleTrashToggle = (checked) => {
 const openAddModal  = () => { editingTeacher.value = null; isModalOpen.value = true; };
 const openEditModal = (record) => { editingTeacher.value = record; isModalOpen.value = true; };
 const openLoginModal = (record) => { selectedTeacher.value = record; showLoginModal.value = true; };
+
+const updatingPositionId = ref(null);
+const handlePositionChange = (id, newPosition) => {
+    updatingPositionId.value = id;
+    router.post(`/teachers/${id}/update-position`, { position: newPosition }, {
+        preserveScroll: true,
+        onSuccess: () => message.success(t('msg_op_success') || 'Position updated successfully'),
+        onError: () => message.error(t('msg_op_failed') || 'Failed to update position'),
+        onFinish: () => updatingPositionId.value = null
+    });
+};
 
 
 const handleUserInfoSuccess = () => {

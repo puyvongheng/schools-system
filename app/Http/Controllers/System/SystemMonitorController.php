@@ -3,17 +3,15 @@
 namespace App\Http\Controllers\System;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\File;
-use Inertia\Inertia;
-
-use Spatie\Activitylog\Models\Activity;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
-
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Inertia\Inertia;
+use Spatie\Activitylog\Models\Activity;
 
 class SystemMonitorController extends Controller implements HasMiddleware
 {
@@ -24,19 +22,20 @@ class SystemMonitorController extends Controller implements HasMiddleware
             new Middleware('permission:system.monitor.view', only: ['runCommand', 'clearLogs', 'retryJob', 'deleteJob', 'retryAllFailedJobs', 'clearAllFailedJobs', 'deleteErrorLog']),
         ];
     }
+
     public function index()
     {
         return Inertia::render('System/SystemControl', [
-            'stats' => Inertia::defer(fn() => $this->getSystemStats()),
-            'logs' => Inertia::defer(fn() => $this->getRecentLogs()),
-            'charts' => Inertia::defer(fn() => [
+            'stats' => Inertia::defer(fn () => $this->getSystemStats()),
+            'logs' => Inertia::defer(fn () => $this->getRecentLogs()),
+            'charts' => Inertia::defer(fn () => [
                 'activity' => $this->getActivityChartData(),
                 'errors' => $this->getErrorDistribution(),
                 'db_stats' => $this->getDbStats(),
             ]),
-            'recent_users' => Inertia::defer(fn() => \App\Models\User::latest()->take(5)->get(['id', 'email', 'created_at'])),
-            'activity_logs' => Inertia::defer(fn() => $this->getActivityHistory(5)),
-            'queue_stats' => Inertia::defer(fn() => $this->getQueueStats()),
+            'recent_users' => Inertia::defer(fn () => \App\Models\User::latest()->take(5)->get(['id', 'email', 'created_at'])),
+            'activity_logs' => Inertia::defer(fn () => $this->getActivityHistory(5)),
+            'queue_stats' => Inertia::defer(fn () => $this->getQueueStats()),
         ]);
     }
 
@@ -45,7 +44,7 @@ class SystemMonitorController extends Controller implements HasMiddleware
         $logs = Activity::with('causer')
             ->latest()
             ->paginate(20)
-            ->through(fn($activity) => [
+            ->through(fn ($activity) => [
                 'id' => $activity->id,
                 'log_name' => $activity->log_name,
                 'description' => $activity->description,
@@ -58,38 +57,38 @@ class SystemMonitorController extends Controller implements HasMiddleware
             ]);
 
         return Inertia::render('System/ActivityLogs', [
-            'logs' => $logs
+            'logs' => $logs,
         ]);
     }
 
     public function errorIntelligence(Request $request)
     {
         $allLogs = $this->getRecentLogs(1000); // Fetch more for analysis
-        
+
         $level = $request->input('level');
         if ($level) {
-            $allLogs = array_filter($allLogs, fn($log) => $log['level'] === strtoupper($level));
+            $allLogs = array_filter($allLogs, fn ($log) => $log['level'] === strtoupper($level));
         }
 
         // Pagination manually for arrays
         $page = $request->input('page', 1);
         $perPage = 15;
         $offset = ($page - 1) * $perPage;
-        
+
         $paginatedLogs = [
             'data' => array_slice($allLogs, $offset, $perPage),
-            'current_page' => (int)$page,
+            'current_page' => (int) $page,
             'per_page' => $perPage,
             'total' => count($allLogs),
-            'last_page' => ceil(count($allLogs) / $perPage)
+            'last_page' => ceil(count($allLogs) / $perPage),
         ];
 
         return Inertia::render('System/ErrorIntelligence', [
             'logs' => $paginatedLogs,
             'filters' => [
-                'level' => $level
+                'level' => $level,
             ],
-            'distribution' => $this->getErrorDistribution()
+            'distribution' => $this->getErrorDistribution(),
         ]);
     }
 
@@ -123,7 +122,7 @@ class SystemMonitorController extends Controller implements HasMiddleware
                     'ip' => $request->server('SERVER_ADDR'),
                     'protocol' => $request->server('SERVER_PROTOCOL'),
                 ],
-            ]
+            ],
         ]);
     }
 
@@ -137,10 +136,10 @@ class SystemMonitorController extends Controller implements HasMiddleware
                 'action' => $route->getActionName(),
                 'middleware' => $route->middleware(),
             ];
-        })->filter(fn($r) => !str_contains($r['uri'], '_debugbar') && !str_contains($r['uri'], 'telescope'));
+        })->filter(fn ($r) => ! str_contains($r['uri'], '_debugbar') && ! str_contains($r['uri'], 'telescope'));
 
         return Inertia::render('System/RoutesList', [
-            'routes' => $routes->values()
+            'routes' => $routes->values(),
         ]);
     }
 
@@ -148,9 +147,9 @@ class SystemMonitorController extends Controller implements HasMiddleware
     {
         $path = base_path('README.md');
         $content = File::exists($path) ? File::get($path) : '# No README.md found';
-        
+
         return Inertia::render('System/Readme', [
-            'content' => $content
+            'content' => $content,
         ]);
     }
 
@@ -161,7 +160,7 @@ class SystemMonitorController extends Controller implements HasMiddleware
 
     protected function getActivityHistory($limit = 20)
     {
-        if (!DB::getSchemaBuilder()->hasTable('activity_log')) {
+        if (! DB::getSchemaBuilder()->hasTable('activity_log')) {
             return [];
         }
 
@@ -196,7 +195,8 @@ class SystemMonitorController extends Controller implements HasMiddleware
             if (DB::getSchemaBuilder()->hasTable('failed_jobs')) {
                 $stats['failed'] = DB::table('failed_jobs')->count();
             }
-        } catch (\Exception $e) {}
+        } catch (\Exception $e) {
+        }
 
         return $stats;
     }
@@ -204,7 +204,7 @@ class SystemMonitorController extends Controller implements HasMiddleware
     public function runCommand(Request $request)
     {
         $command = $request->input('command');
-        
+
         // Define safe commands
         $safeCommands = [
             'cache:clear' => 'Cache cleared',
@@ -214,15 +214,16 @@ class SystemMonitorController extends Controller implements HasMiddleware
             'optimize' => 'Optimization complete',
         ];
 
-        if (!array_key_exists($command, $safeCommands)) {
+        if (! array_key_exists($command, $safeCommands)) {
             return back()->with('error', 'Unauthorized or unsafe command');
         }
 
         try {
             Artisan::call($command);
+
             return back()->with('success', $safeCommands[$command]);
         } catch (\Exception $e) {
-            return back()->with('error', 'Command failed: ' . $e->getMessage());
+            return back()->with('error', 'Command failed: '.$e->getMessage());
         }
     }
 
@@ -233,8 +234,8 @@ class SystemMonitorController extends Controller implements HasMiddleware
         $used = $total - $free;
 
         return [
-            'disk_free' => round($free / 1024 / 1024 / 1024, 2) . ' GB',
-            'disk_total' => round($total / 1024 / 1024 / 1024, 2) . ' GB',
+            'disk_free' => round($free / 1024 / 1024 / 1024, 2).' GB',
+            'disk_total' => round($total / 1024 / 1024 / 1024, 2).' GB',
             'disk_used_percent' => round(($used / $total) * 100, 1),
             'php_version' => PHP_VERSION,
             'laravel_version' => app()->version(),
@@ -258,6 +259,7 @@ class SystemMonitorController extends Controller implements HasMiddleware
                 'users' => \App\Models\User::whereDate('created_at', $date)->count(),
             ];
         }
+
         return $data;
     }
 
@@ -279,7 +281,7 @@ class SystemMonitorController extends Controller implements HasMiddleware
             }
         }
 
-        return array_filter($distribution, fn($i) => $i['value'] > 0);
+        return array_filter($distribution, fn ($i) => $i['value'] > 0);
     }
 
     protected function getDbStats()
@@ -296,7 +298,8 @@ class SystemMonitorController extends Controller implements HasMiddleware
                         'count' => DB::table($table)->count(),
                     ];
                 }
-            } catch (\Exception $e) {}
+            } catch (\Exception $e) {
+            }
         }
 
         return $stats;
@@ -305,8 +308,8 @@ class SystemMonitorController extends Controller implements HasMiddleware
     protected function getRecentLogs($lines = 1000)
     {
         $logPath = storage_path('logs/laravel.log');
-        
-        if (!File::exists($logPath)) {
+
+        if (! File::exists($logPath)) {
             return [];
         }
 
@@ -326,7 +329,7 @@ class SystemMonitorController extends Controller implements HasMiddleware
                 $currentIndex++;
             } else {
                 if ($currentIndex >= 0) {
-                    $parsedLogs[$currentIndex]['message'] .= "\n" . rtrim($line);
+                    $parsedLogs[$currentIndex]['message'] .= "\n".rtrim($line);
                 }
             }
         }
@@ -337,9 +340,10 @@ class SystemMonitorController extends Controller implements HasMiddleware
     public function clearLogs()
     {
         $logPath = storage_path('logs/laravel.log');
-        
+
         if (File::exists($logPath)) {
             File::put($logPath, '');
+
             return back()->with('success', 'Logs cleared successfully');
         }
 
@@ -351,11 +355,11 @@ class SystemMonitorController extends Controller implements HasMiddleware
         $query = DB::table('failed_jobs')->orderBy('failed_at', 'desc');
 
         if ($request->search) {
-            $query->where(function($q) use ($request) {
+            $query->where(function ($q) use ($request) {
                 $q->where('connection', 'like', "%{$request->search}%")
-                  ->orWhere('queue', 'like', "%{$request->search}%")
-                  ->orWhere('payload', 'like', "%{$request->search}%")
-                  ->orWhere('exception', 'like', "%{$request->search}%");
+                    ->orWhere('queue', 'like', "%{$request->search}%")
+                    ->orWhere('payload', 'like', "%{$request->search}%")
+                    ->orWhere('exception', 'like', "%{$request->search}%");
             });
         }
 
@@ -363,7 +367,7 @@ class SystemMonitorController extends Controller implements HasMiddleware
 
         return Inertia::render('System/FailedJobs', [
             'failedJobs' => $failedJobs,
-            'filters' => $request->only('search')
+            'filters' => $request->only('search'),
         ]);
     }
 
@@ -371,9 +375,10 @@ class SystemMonitorController extends Controller implements HasMiddleware
     {
         try {
             Artisan::call('queue:retry', ['id' => [$id]]);
+
             return back()->with('success', "Job #{$id} has been retried successfully.");
         } catch (\Exception $e) {
-            return back()->with('error', "Failed to retry job: " . $e->getMessage());
+            return back()->with('error', 'Failed to retry job: '.$e->getMessage());
         }
     }
 
@@ -381,9 +386,10 @@ class SystemMonitorController extends Controller implements HasMiddleware
     {
         try {
             DB::table('failed_jobs')->where('id', $id)->delete();
+
             return back()->with('success', "Job #{$id} has been deleted successfully.");
         } catch (\Exception $e) {
-            return back()->with('error', "Failed to delete job: " . $e->getMessage());
+            return back()->with('error', 'Failed to delete job: '.$e->getMessage());
         }
     }
 
@@ -391,9 +397,10 @@ class SystemMonitorController extends Controller implements HasMiddleware
     {
         try {
             Artisan::call('queue:retry', ['id' => ['all']]);
-            return back()->with('success', "All failed jobs have been retried successfully.");
+
+            return back()->with('success', 'All failed jobs have been retried successfully.');
         } catch (\Exception $e) {
-            return back()->with('error', "Failed to retry all jobs: " . $e->getMessage());
+            return back()->with('error', 'Failed to retry all jobs: '.$e->getMessage());
         }
     }
 
@@ -401,9 +408,10 @@ class SystemMonitorController extends Controller implements HasMiddleware
     {
         try {
             DB::table('failed_jobs')->truncate();
-            return back()->with('success', "All failed jobs have been cleared successfully.");
+
+            return back()->with('success', 'All failed jobs have been cleared successfully.');
         } catch (\Exception $e) {
-            return back()->with('error', "Failed to clear failed jobs: " . $e->getMessage());
+            return back()->with('error', 'Failed to clear failed jobs: '.$e->getMessage());
         }
     }
 
@@ -413,7 +421,7 @@ class SystemMonitorController extends Controller implements HasMiddleware
         $message = $request->input('message');
 
         $logPath = storage_path('logs/laravel.log');
-        if (!File::exists($logPath)) {
+        if (! File::exists($logPath)) {
             return back()->with('error', 'Log file not found');
         }
 
@@ -424,6 +432,7 @@ class SystemMonitorController extends Controller implements HasMiddleware
         foreach ($lines as $line) {
             if (str_contains($line, $date) && str_contains($line, $message)) {
                 $deleted = true;
+
                 continue;
             }
             $newLines[] = $line;
@@ -431,6 +440,7 @@ class SystemMonitorController extends Controller implements HasMiddleware
 
         if ($deleted) {
             File::put($logPath, implode('', $newLines));
+
             return back()->with('success', 'Log entry deleted successfully.');
         }
 

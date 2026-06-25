@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Services\Notification\TelegramService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -9,7 +10,6 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use App\Services\Notification\TelegramService;
 
 class SendSingleTelegramJob implements ShouldQueue
 {
@@ -47,28 +47,28 @@ class SendSingleTelegramJob implements ShouldQueue
             } else {
                 $response = TelegramService::sendMessage($this->message, $this->chatId);
             }
-            
+
             // Check Telegram API response
             if (isset($response['ok']) && $response['ok'] === true) {
                 $this->incrementProgress('sent');
             } else {
                 $errorCode = $response['error_code'] ?? 500;
                 $description = $response['description'] ?? 'Unknown error';
-                
+
                 // If Rate Limit (429) or Server Error (500+), throw exception to trigger retry
                 if ($errorCode == 429 || $errorCode >= 500) {
                     throw new \Exception("Telegram API Error {$errorCode}: {$description}");
                 }
-                
+
                 // For other errors (like 400 Bad Request / chat not found), it's a permanent failure
                 Log::error("Failed to send telegram message to {$this->chatId} in batch {$this->batchId}. Reason: {$description}");
                 $this->incrementProgress('failed', $description);
             }
-            
+
         } catch (\Exception $e) {
             // Connection errors or explicitly thrown rate limits
-            Log::warning("Retrying telegram message to {$this->chatId} due to: " . $e->getMessage());
-            
+            Log::warning("Retrying telegram message to {$this->chatId} due to: ".$e->getMessage());
+
             // If we have exceeded our max tries, record as failed
             if ($this->attempts() >= $this->tries) {
                 Log::error("Max retries reached for {$this->chatId} in batch {$this->batchId}");
@@ -83,13 +83,13 @@ class SendSingleTelegramJob implements ShouldQueue
     protected function incrementProgress(string $status, string $errorDesc = ''): void
     {
         $cacheKey = "telegram_bulk_{$this->batchId}";
-        
+
         Cache::increment("{$cacheKey}_{$status}");
 
         if ($status === 'failed') {
             $chatTitle = \App\Models\UserInformation\TelegramChat::where('chat_id', $this->chatId)->value('title') ?? 'Unknown Chat';
             $failedItem = "{$chatTitle} (ID: {$this->chatId})";
-            if (!empty($errorDesc)) {
+            if (! empty($errorDesc)) {
                 $failedItem .= " => Error: {$errorDesc}";
             }
 

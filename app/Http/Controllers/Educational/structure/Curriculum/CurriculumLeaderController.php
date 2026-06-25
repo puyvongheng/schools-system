@@ -6,10 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Educational\Curriculum\Curriculum;
 use App\Models\Educational\Curriculum\CurriculumLeader;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Log;
 
 class CurriculumLeaderController extends Controller implements HasMiddleware
 {
@@ -20,6 +19,7 @@ class CurriculumLeaderController extends Controller implements HasMiddleware
             new Middleware('permission:academic.curriculums.delete', only: ['destroy']),
         ];
     }
+
     public function store(Request $request, Curriculum $curriculum)
     {
         $request->validate([
@@ -39,6 +39,7 @@ class CurriculumLeaderController extends Controller implements HasMiddleware
                 if ($request->expectsJson()) {
                     return response()->json(['success' => false, 'message' => $msg], 422);
                 }
+
                 return back()->with('error', $msg);
             }
 
@@ -52,6 +53,7 @@ class CurriculumLeaderController extends Controller implements HasMiddleware
                 if ($request->expectsJson()) {
                     return response()->json(['success' => false, 'message' => $msg], 422);
                 }
+
                 return back()->with('error', $msg);
             }
 
@@ -66,16 +68,18 @@ class CurriculumLeaderController extends Controller implements HasMiddleware
             if ($request->expectsJson()) {
                 return response()->json(['success' => true, 'message' => $msg]);
             }
+
             return back()->with('success', $msg);
         } catch (\Exception $e) {
-            Log::error("Failed to assign curriculum leader: " . $e->getMessage(), [
+            Log::error('Failed to assign curriculum leader: '.$e->getMessage(), [
                 'curriculum_id' => $curriculum->id,
-                'request' => $request->all()
+                'request' => $request->all(),
             ]);
             $msg = 'បរាជ័យក្នុងការចាត់តាំងមុខតំណែង ❌';
             if ($request->expectsJson()) {
                 return response()->json(['success' => false, 'message' => $msg], 500);
             }
+
             return back()->with('error', $msg);
         }
     }
@@ -84,20 +88,22 @@ class CurriculumLeaderController extends Controller implements HasMiddleware
     {
         try {
             $leader->update([
-                'is_active' => !$leader->is_active
+                'is_active' => ! $leader->is_active,
             ]);
 
             $msg = 'ស្ថានភាពត្រូវបានកែប្រែ!';
             if (request()->expectsJson()) {
                 return response()->json(['success' => true, 'message' => $msg]);
             }
+
             return back()->with('success', $msg);
         } catch (\Exception $e) {
-            Log::error("Failed to toggle curriculum leader status: " . $e->getMessage(), ['id' => $leader->id]);
+            Log::error('Failed to toggle curriculum leader status: '.$e->getMessage(), ['id' => $leader->id]);
             $msg = 'បរាជ័យក្នុងការផ្លាស់ប្តូរស្ថានភាព ❌';
             if (request()->expectsJson()) {
                 return response()->json(['success' => false, 'message' => $msg], 500);
             }
+
             return back()->with('error', $msg);
         }
     }
@@ -110,13 +116,15 @@ class CurriculumLeaderController extends Controller implements HasMiddleware
             if (request()->expectsJson()) {
                 return response()->json(['success' => true, 'message' => $msg]);
             }
+
             return back()->with('success', $msg);
         } catch (\Exception $e) {
-            Log::error("Failed to remove curriculum leader: " . $e->getMessage(), ['id' => $leader->id]);
+            Log::error('Failed to remove curriculum leader: '.$e->getMessage(), ['id' => $leader->id]);
             $msg = 'បរាជ័យក្នុងការដកមុខតំណែង ❌';
             if (request()->expectsJson()) {
                 return response()->json(['success' => false, 'message' => $msg], 500);
             }
+
             return back()->with('error', $msg);
         }
     }

@@ -1,20 +1,26 @@
 <?php
+
 namespace App\Http\Controllers\UserInformation;
+
 use App\Http\Controllers\Controller;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Illuminate\Http\{RedirectResponse, Request};
-use Illuminate\Support\Facades\{Auth, Redirect, Validator, DB, Log};
-use Inertia\{Inertia, Response};
 use App\Models\UserInformation\UserInformation;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Validator;
+use Inertia\Inertia;
+use Inertia\Response;
+
 class ProfileController extends Controller
 {
-
-
     public function Profile(Request $request): Response
     {
         $user = Auth::user();
 
-        $getRecord = function() use ($user) {
+        $getRecord = function () use ($user) {
             // Load necessary information for the profile page
             $user->load([
                 'userInformation.birthAddress',
@@ -25,8 +31,9 @@ class ProfileController extends Controller
                 'student.academicYear',
                 'student.generation',
                 'teacher.subjects',
-                'roles:id,name,display_name,color'
+                'roles:id,name,display_name,color',
             ]);
+
             return $user;
         };
 
@@ -136,7 +143,8 @@ class ProfileController extends Controller
         $user = Auth::user();
         $user->load('userInformation.telegramChat');
         $botUsername = config('services.telegram.bot_username', 'tscbot_koy_bot');
-        $connectUrl = "https://t.me/{$botUsername}?start=link_" . base64_encode($user->id);
+        $connectUrl = "https://t.me/{$botUsername}?start=link_".base64_encode($user->id);
+
         return Inertia::render('Profile/Telegram', [
             'record' => $user,
             'bot_username' => $botUsername,
@@ -148,35 +156,35 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
         $user->load('userInformation.telegramChat');
-        
+
         $chatId = $user->userInformation?->telegramChat?->chat_id;
-                
-        if (!$chatId) {
+
+        if (! $chatId) {
             return back()->with('error', 'No connected Telegram account found.');
         }
 
         try {
             $response = \App\Services\Notification\TelegramFluent::make()
                 ->chat($chatId)
-                ->title("✅ Connection Successful!")
-                ->message("Your Telegram account is correctly linked.")
-                ->footer("Student Portal System")
+                ->title('✅ Connection Successful!')
+                ->message('Your Telegram account is correctly linked.')
+                ->footer('Student Portal System')
                 ->send();
 
             if (isset($response['ok']) && $response['ok'] === false) {
                 $errorMsg = $response['description'] ?? 'Unknown Telegram Error';
-                \Illuminate\Support\Facades\Log::error('Telegram test failed: ' . $errorMsg);
-                return back()->with('error', "Failed to send message: " . $errorMsg);
+                \Illuminate\Support\Facades\Log::error('Telegram test failed: '.$errorMsg);
+
+                return back()->with('error', 'Failed to send message: '.$errorMsg);
             }
 
             return back()->with('success', 'Test message sent successfully! Please check your Telegram.');
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Telegram test failed: ' . $e->getMessage());
-            return back()->with('error', 'Failed to send test message: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Telegram test failed: '.$e->getMessage());
+
+            return back()->with('error', 'Failed to send test message: '.$e->getMessage());
         }
     }
-
-
 
     public function updateProfile(Request $request)
     {
@@ -185,12 +193,11 @@ class ProfileController extends Controller
         // Validate  user
         $userValidator = Validator::make($request->all(), [
             'name' => 'nullable|string|max:255',
-            'email' => 'nullable|email|unique:users,email,' . $user->id,
+            'email' => 'nullable|email|unique:users,email,'.$user->id,
             'password' => 'nullable|string|min:6',
         ]);
-        // if user login 
+        // if user login
         $userValidator->validate();
-
 
         // Validator user_info
         $infoValidator = Validator::make($request->all(), [
@@ -205,10 +212,8 @@ class ProfileController extends Controller
             'current_address' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:20',
         ]);
-        //if not valid
+        // if not valid
         $infoValidator->validate();
-
-
 
         // ✅ Update user main info
         $user->fill($request->only(['name', 'email']));
@@ -217,8 +222,7 @@ class ProfileController extends Controller
         }
         $user->save();
 
-
-        //check if user not info create info ahve id    = user id
+        // check if user not info create info ahve id    = user id
         $profile = $user->userInformation ?? UserInformation::createForUser($user->id, []);
 
         // Update user
@@ -231,14 +235,10 @@ class ProfileController extends Controller
             'dob',
             'avatar',
 
-
             'birth_address',
             'current_address',
             'phone',
         ]));
-
-
-
 
         return Redirect::route('profile.edit');
     }
@@ -247,13 +247,12 @@ class ProfileController extends Controller
     public function show(Request $request)
     {
 
-
         return response()->json([
             'success' => true,
             'data' => $request->user()->load([
                 'userInformation.birthAddress',
-                'userInformation.currentAddress'
-            ])
+                'userInformation.currentAddress',
+            ]),
 
         ]);
     }
@@ -265,16 +264,16 @@ class ProfileController extends Controller
             'birthAddress',
             'currentAddress',
             'student',
-            'teacher'
+            'teacher',
         ])
             ->where('user_id', $id)
             // ->orWhere('id', $id)
             ->first();
 
-        if (!$profile) {
+        if (! $profile) {
             return response()->json([
                 'success' => false,
-                'message' => 'User information not found.'
+                'message' => 'User information not found.',
             ], 404);
         }
 
@@ -295,32 +294,24 @@ class ProfileController extends Controller
                 'gender' => $profile->gender,
                 'dob' => $profile->dob,
 
-
                 'birth_address' => $profile->birthAddress?->only(['id', 'address_line1']),
                 'current_address' => $profile->currentAddress?->only(['id', 'address_line1']),
-                'avatar' => $profile->avatar ? asset('storage/' . $profile->avatar) : null,
-
+                'avatar' => $profile->avatar ? asset('storage/'.$profile->avatar) : null,
 
                 'student' => $profile->student ? [
                     'id' => $profile->student->id,
                     'school' => $profile->student->school?->name,
 
-
-
-
                 ] : null,
-
 
                 'teacher' => $profile->teacher ? [
                     'id' => $profile->teacher->id,
                     'school' => $profile->teacher->school?->name,
 
-                ] : null
-            ]
+                ] : null,
+            ],
         ]);
     }
-
-
 
     public function update(Request $request): RedirectResponse
     {
@@ -358,10 +349,9 @@ class ProfileController extends Controller
         $user->delete();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return Redirect::to('/');
     }
-
-
 
     // ✅ API Endpoints for Mobile App
     public function apiSecurity(Request $request)
@@ -390,21 +380,19 @@ class ProfileController extends Controller
             });
 
         return response()->json([
-            'sessions' => $sessions
+            'sessions' => $sessions,
         ]);
     }
-
-
 
     public function apiTelegramStatus(Request $request)
     {
         $user = Auth::user()->load('userInformation.telegramChat');
-        
+
         return response()->json([
             'is_connected' => $user->userInformation?->telegramChat !== null,
             'telegram_user' => $user->userInformation?->telegramChat,
             'bot_username' => config('services.telegram.bot_username', 'StudentPortalBot'),
-            'connect_url' => "https://t.me/" . config('services.telegram.bot_username', 'StudentPortalBot') . "?start=link_" . base64_encode($user->id)
+            'connect_url' => 'https://t.me/'.config('services.telegram.bot_username', 'StudentPortalBot').'?start=link_'.base64_encode($user->id),
         ]);
     }
 
@@ -421,8 +409,6 @@ class ProfileController extends Controller
         return back()->with('success', 'Avatar updated successfully.');
     }
 
-
-
     public function Notifications(Request $request): Response
     {
         $user = Auth::user();
@@ -431,6 +417,4 @@ class ProfileController extends Controller
             'record' => $user,
         ]);
     }
-
-
 }

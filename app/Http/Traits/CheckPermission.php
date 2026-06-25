@@ -9,15 +9,15 @@ trait CheckPermission
     /**
      * Check if the logged-in user has the given permission(s)
      *
-     * @param string|array $permissions Single permission or array of permissions
-     * @param bool $requireAll If true, require all permissions; if false, require at least one
+     * @param  string|array  $permissions  Single permission or array of permissions
+     * @param  bool  $requireAll  If true, require all permissions; if false, require at least one
      * @return void
      */
     public function checkPermission(string|array $permissions, bool $requireAll = false)
     {
         $user = Auth::user();
 
-        if (!$user) {
+        if (! $user) {
             abort(403, 'Unauthorized'); // user not logged in
         }
 
@@ -28,7 +28,7 @@ trait CheckPermission
         if ($requireAll) {
             // Require all permissions
             foreach ($permissions as $permission) {
-                if (!$user->hasPermissionTo($permission)) {
+                if (! $user->hasPermissionTo($permission)) {
                     abort(403, 'Forbidden');
                 }
             }
@@ -41,7 +41,7 @@ trait CheckPermission
                     break;
                 }
             }
-            if (!$hasAny) {
+            if (! $hasAny) {
                 abort(403, 'Forbidden');
             }
         }

@@ -1,26 +1,38 @@
 <?php
-namespace App\Http\Controllers\Educational\Score;
-use App\Http\Controllers\Controller;
-use App\Models\Educational\Score\{Score, ScoreType, ScoreGradeSetting};
-use App\Models\Educational\Structure\{Major, Subject, MajorDegreeLevel};
-use App\Models\Educational\Calendar\{AcademicYear, Semester};
-use App\Models\Educational\Timetable\StudyShift;
-use App\Models\Educational\Student\StudentEnrollment;
-use App\Models\Educational\Curriculum\{Curriculum, CurriculumSubject};
-use Illuminate\Support\Facades\{Auth, DB, Log};
-use Illuminate\Http\Request;
-use App\Services\PdfService;
-use App\Services\Notification\{NotificationService, TelegramFluent};
-use App\Jobs\{SendEmail, SendTelegramNotification, SendNotification};
 
-use Inertia\Inertia;
+namespace App\Http\Controllers\Educational\Score;
+
+use App\Http\Controllers\Controller;
+use App\Jobs\SendNotification;
+use App\Jobs\SendTelegramNotification;
+use App\Models\Educational\Calendar\AcademicYear;
+use App\Models\Educational\Calendar\Semester;
+use App\Models\Educational\Curriculum\Curriculum;
+use App\Models\Educational\Curriculum\CurriculumSubject;
+use App\Models\Educational\Score\Score;
+use App\Models\Educational\Score\ScoreGradeSetting;
+use App\Models\Educational\Score\ScoreType;
+use App\Models\Educational\Structure\Major;
+use App\Models\Educational\Structure\MajorDegreeLevel;
+use App\Models\Educational\Structure\Subject;
+use App\Models\Educational\Student\StudentEnrollment;
+use App\Models\Educational\Timetable\StudyShift;
+use App\Services\Notification\NotificationService;
+use App\Services\Notification\TelegramFluent;
+use App\Services\PdfService;
+use App\Traits\HasAcademicPeriodFilters;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use App\Traits\HasAcademicPeriodFilters;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
 
 class ScoreController extends Controller implements HasMiddleware
 {
     use HasAcademicPeriodFilters;
+
     public static function middleware(): array
     {
         return [
@@ -28,6 +40,7 @@ class ScoreController extends Controller implements HasMiddleware
             new Middleware('permission:scores.scores.create', only: ['upsert']),
         ];
     }
+
     public function index(Request $request)
     {
         $request = $this->setDefaultAcademicPeriodFilters($request);
@@ -72,9 +85,9 @@ class ScoreController extends Controller implements HasMiddleware
                 $subjects = CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
                     ->with('subject')
                     ->get()
-                    ->map(fn($cs) => [
+                    ->map(fn ($cs) => [
                         'id' => $cs->subject_id,
-                        'name' => ($cs->subject->name ?? 'Unknown') . ($cs->subject->code ? ' (' . $cs->subject->code . ')' : '')
+                        'name' => ($cs->subject->name ?? 'Unknown').($cs->subject->code ? ' ('.$cs->subject->code.')' : ''),
                     ])
                     ->unique('id')
                     ->values();
@@ -87,30 +100,29 @@ class ScoreController extends Controller implements HasMiddleware
                 $subjects = CurriculumSubject::whereHas('curriculum', function ($q) use ($request) {
                     $q->where('major_degree_level_id', $request->major_degree_level_id);
                 })
-                ->with('subject')
-                ->get()
-                ->pluck('subject')
-                ->filter()
-                ->unique('id')
-                ->map(fn($s) => [
-                    'id' => $s->id,
-                    'name' => $s->name . ($s->code ? ' (' . $s->code . ')' : '')
-                ])
-                ->values();
+                    ->with('subject')
+                    ->get()
+                    ->pluck('subject')
+                    ->filter()
+                    ->unique('id')
+                    ->map(fn ($s) => [
+                        'id' => $s->id,
+                        'name' => $s->name.($s->code ? ' ('.$s->code.')' : ''),
+                    ])
+                    ->values();
 
                 if ($subjects->isEmpty()) {
                     $mdl = MajorDegreeLevel::with('major.department')->find($request->major_degree_level_id);
                     $facultyId = $mdl?->major?->department?->faculty_id;
                     if ($facultyId) {
-                        $subjects = Subject::where('faculty_id', $facultyId)->get()->map(fn($s) => [
+                        $subjects = Subject::where('faculty_id', $facultyId)->get()->map(fn ($s) => [
                             'id' => $s->id,
-                            'name' => $s->name . ($s->code ? ' (' . $s->code . ')' : '')
+                            'name' => $s->name.($s->code ? ' ('.$s->code.')' : ''),
                         ]);
                     }
                 }
             }
         }
-
 
         $user = Auth::user();
 
@@ -122,12 +134,10 @@ class ScoreController extends Controller implements HasMiddleware
                 ? MajorDegreeLevel::getMyMajorDegreeLevel($teacherId)
                 : collect();
         }
-        $majorsMapped = $majorsData->map(fn($mdl) => [
+        $majorsMapped = $majorsData->map(fn ($mdl) => [
             'id' => $mdl->id,
-            'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
+            'name' => ($mdl->major->name ?? '').' ('.($mdl->degreeLevel->name ?? '').')',
         ]);
-
-
 
         $dropdowns = [
             'academicYears' => $academicYears,
@@ -150,22 +160,22 @@ class ScoreController extends Controller implements HasMiddleware
             $students = Score::getRanking($filters, $dropdowns['scoreTypes']);
         }
 
-            $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'score')
+        $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'score')
             ->with('causer')
             ->latest()
             ->take(10)
             ->get()
-            ->map(fn($a) => [
+            ->map(fn ($a) => [
                 'id' => $a->id,
                 'description' => $a->description,
                 'event' => $a->event,
 
-                    'causer_id' => $a->causer_id,
-                    'causer_type' => class_basename($a->causer_type),
-                    'causer_name' => $a->causer ? ($a->causer->userInformation?->full_name ?? $a->causer->name) : 'System',
-                    'causer_avatar' => $a->causer?->userInformation?->avatar,
+                'causer_id' => $a->causer_id,
+                'causer_type' => class_basename($a->causer_type),
+                'causer_name' => $a->causer ? ($a->causer->userInformation?->full_name ?? $a->causer->name) : 'System',
+                'causer_avatar' => $a->causer?->userInformation?->avatar,
 
-                    'properties' => $a->properties,
+                'properties' => $a->properties,
                 'created_at' => $a->created_at?->format('d/m/Y H:i'),
             ]);
 
@@ -179,6 +189,7 @@ class ScoreController extends Controller implements HasMiddleware
                 ->get(),
         ]);
     }
+
     public function upsert(Request $request)
     {
         try {
@@ -193,9 +204,10 @@ class ScoreController extends Controller implements HasMiddleware
             $enrollment = StudentEnrollment::with('registration')->find($data['student_enrollment_id']);
             if ($enrollment && $enrollment->registration && $enrollment->registration->status == 'pending') {
                 Log::warning('Score Upsert Forbidden: Financial Status Pending', ['enrollment_id' => $data['student_enrollment_id']]);
+
                 return response()->json([
                     'success' => false,
-                    'message' => 'មិនអាចបញ្ចូលពិន្ទុបានទេ! សិស្សមិនទាន់បានបង់ប្រាក់ចុះឈ្មោះសិក្សា (Pending) ❌'
+                    'message' => 'មិនអាចបញ្ចូលពិន្ទុបានទេ! សិស្សមិនទាន់បានបង់ប្រាក់ចុះឈ្មោះសិក្សា (Pending) ❌',
                 ], 403);
             }
 
@@ -204,14 +216,15 @@ class ScoreController extends Controller implements HasMiddleware
                 ->where('subject_id', $data['subject_id'])
                 ->first();
 
-            if (!$curriculumSubject) {
+            if (! $curriculumSubject) {
                 Log::warning('Score Upsert Forbidden: Subject not in Curriculum', [
                     'curriculum_id' => $enrollment->curriculum_id,
-                    'subject_id' => $data['subject_id']
+                    'subject_id' => $data['subject_id'],
                 ]);
+
                 return response()->json([
                     'success' => false,
-                    'message' => 'មុខវិជ្ជានេះមិនស្ថិតក្នុងកម្មវិធីសិក្សារបស់សិស្សម្នាក់នេះទេ ❌'
+                    'message' => 'មុខវិជ្ជានេះមិនស្ថិតក្នុងកម្មវិធីសិក្សារបស់សិស្សម្នាក់នេះទេ ❌',
                 ], 403);
             }
 
@@ -220,14 +233,15 @@ class ScoreController extends Controller implements HasMiddleware
             $user = Auth::user();
             if ($user->teacher && $curriculumSubject->teacher_id != $user->teacher->id) {
                 // Admins can bypass this
-                if (!$user->hasRole('admin')) {
+                if (! $user->hasRole('admin')) {
                     Log::warning('Score Upsert Forbidden: Teacher Not Authorized', [
                         'teacher_id' => $user->teacher->id,
-                        'assigned_teacher_id' => $curriculumSubject->teacher_id
+                        'assigned_teacher_id' => $curriculumSubject->teacher_id,
                     ]);
+
                     return response()->json([
                         'success' => false,
-                        'message' => 'អ្នកមិនមានសិទ្ធិបញ្ចូលពិន្ទុសម្រាប់មុខវិជ្ជានេះទេ ព្រោះអ្នកមិនមែនជាគ្រូបង្រៀនទទួលបន្ទុក ❌'
+                        'message' => 'អ្នកមិនមានសិទ្ធិបញ្ចូលពិន្ទុសម្រាប់មុខវិជ្ជានេះទេ ព្រោះអ្នកមិនមែនជាគ្រូបង្រៀនទទួលបន្ទុក ❌',
                     ], 403);
                 }
             }
@@ -237,10 +251,9 @@ class ScoreController extends Controller implements HasMiddleware
             if ($scoreType && $data['score'] > $scoreType->max_score) {
                 return response()->json([
                     'success' => false,
-                    'message' => "ពិន្ទុដែលបញ្ចូល ({$data['score']}) គឺលើសពីពិន្ទុត្រុះកំណត់ ({$scoreType->max_score}) សម្រាប់ប្រភេទពិន្ទុនេះ ❌"
+                    'message' => "ពិន្ទុដែលបញ្ចូល ({$data['score']}) គឺលើសពីពិន្ទុត្រុះកំណត់ ({$scoreType->max_score}) សម្រាប់ប្រភេទពិន្ទុនេះ ❌",
                 ], 400);
             }
-
 
             Score::updateOrCreate(
                 [
@@ -270,11 +283,11 @@ class ScoreController extends Controller implements HasMiddleware
                 if ($studentUser->notify_system) {
                     SendNotification::dispatch(
                         NotificationService::toUser($studentUser->id)
-                            ->title("ជូនដំណឹងអំពីពិន្ទុ")
+                            ->title('ជូនដំណឹងអំពីពិន្ទុ')
                             ->subtitle($subjectName)
                             ->message("ពិន្ទុសម្រាប់ $typeName ត្រូវបានបញ្ចូល៖ $scoreValue")
-                            ->category("score_update")
-                            ->url("/myTranscript")
+                            ->category('score_update')
+                            ->url('/myTranscript')
                     );
                 }
 
@@ -286,9 +299,9 @@ class ScoreController extends Controller implements HasMiddleware
                             ->chat($telegramChat->chat_id)
                             ->title("📊 ពិន្ទុថ្មី៖ $subjectName")
                             ->message(
-                                "<b>ប្រភេទ៖</b> $typeName\n" .
-                                "<b>ពិន្ទុ៖</b> $scoreValue\n" .
-                                "<a href=\"" . url('/myTranscript') . "\">មើលលម្អិត</a>"
+                                "<b>ប្រភេទ៖</b> $typeName\n".
+                                "<b>ពិន្ទុ៖</b> $scoreValue\n".
+                                '<a href="'.url('/myTranscript').'">មើលលម្អិត</a>'
                             )
                     );
                 }
@@ -296,21 +309,18 @@ class ScoreController extends Controller implements HasMiddleware
 
             return response()->json(['success' => true]);
         } catch (\Exception $e) {
-            Log::error('Score Upsert Error: ' . $e->getMessage(), [
+            Log::error('Score Upsert Error: '.$e->getMessage(), [
                 'request' => $request->all(),
                 'user_id' => auth()->id(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'មានបញ្ហាបច្ចេកទេសក្នុងការរក្សាទុកពិន្ទុ។ សូមព្យាយាមម្តងទៀត ឬទាក់ទងអ្នកបច្ចេកទេស។'
+                'message' => 'មានបញ្ហាបច្ចេកទេសក្នុងការរក្សាទុកពិន្ទុ។ សូមព្យាយាមម្តងទៀត ឬទាក់ទងអ្នកបច្ចេកទេស។',
             ], 500);
         }
     }
-
-
-
 
     public function pdf(Request $request)
     {
@@ -335,9 +345,9 @@ class ScoreController extends Controller implements HasMiddleware
             ->join('major_degree_levels as mdl', 'mdl.id', '=', 'c.major_degree_level_id')
             ->where('c.academic_year_id', $request->academic_year_id)
             ->where('c.major_degree_level_id', $request->major_degree_level_id)
-            ->when($request->generation_id, fn($q, $id) => $q->where('c.generation_id', $id))
-            ->when($request->semester_id, fn($q, $id) => $q->where('c.semester_id', $id))
-            ->when($request->year_level, fn($q, $lvl) => $q->where('c.year_level', $lvl))
+            ->when($request->generation_id, fn ($q, $id) => $q->where('c.generation_id', $id))
+            ->when($request->semester_id, fn ($q, $id) => $q->where('c.semester_id', $id))
+            ->when($request->year_level, fn ($q, $lvl) => $q->where('c.year_level', $lvl))
             ->select(['se.id as enrollment_id', 's.id as student_id', 's.code', 'ui.latin_first_name', 'ui.latin_last_name', 'ui.gender', 'ui.dob'])
             ->get()
             ->unique('student_id')
@@ -364,6 +374,7 @@ class ScoreController extends Controller implements HasMiddleware
                 $total += $val;
             }
             $row['total'] = round($total, 2);
+
             return $row;
         })->sortByDesc('total')->values();
 
@@ -371,8 +382,9 @@ class ScoreController extends Controller implements HasMiddleware
         $rank = 0;
         $last = null;
         $students = $students->map(function ($row, $i) use (&$rank, &$last, $request) {
-            if ($row['total'] !== $last)
+            if ($row['total'] !== $last) {
                 $rank = $i + 1;
+            }
             $row['rank'] = $rank;
             $last = $row['total'];
 
@@ -403,15 +415,12 @@ class ScoreController extends Controller implements HasMiddleware
             'format' => 'A4-L',
         ]);
 
-
         $mpdf->dpi = 300;
 
         $mpdf->SetFontSize(12);
 
-
         // $mpdf->SetFooter('ទំព័រ {PAGENO} នៃ {nbpg} || កាលបរិច្ឆេទ៖ {DATE j-m-Y}');
         $mpdf->WriteHTML($html);
-
 
         return $mpdf->Output('student_scores.pdf', 'I');
     }
@@ -419,7 +428,7 @@ class ScoreController extends Controller implements HasMiddleware
     public function excel(Request $request)
     {
         $filters = $request->only(['academic_year_id', 'generation_id', 'semester_id', 'major_degree_level_id', 'subject_id', 'year_level', 'shift_id', 'search']);
-        
+
         $major = MajorDegreeLevel::find($request->major_degree_level_id)?->major;
         $subject = Subject::find($request->subject_id);
         $semester = Semester::find($request->semester_id);
@@ -435,9 +444,9 @@ class ScoreController extends Controller implements HasMiddleware
             ->join('major_degree_levels as mdl', 'mdl.id', '=', 'c.major_degree_level_id')
             ->where('c.academic_year_id', $request->academic_year_id)
             ->where('c.major_degree_level_id', $request->major_degree_level_id)
-            ->when($request->generation_id, fn($q, $id) => $q->where('c.generation_id', $id))
-            ->when($request->semester_id, fn($q, $id) => $q->where('c.semester_id', $id))
-            ->when($request->year_level, fn($q, $lvl) => $q->where('c.year_level', $lvl))
+            ->when($request->generation_id, fn ($q, $id) => $q->where('c.generation_id', $id))
+            ->when($request->semester_id, fn ($q, $id) => $q->where('c.semester_id', $id))
+            ->when($request->year_level, fn ($q, $lvl) => $q->where('c.year_level', $lvl))
             ->select(['se.id as enrollment_id', 's.id as student_id', 's.code', 'ui.latin_first_name', 'ui.latin_last_name', 'ui.gender', 'ui.dob'])
             ->get()
             ->unique('student_id')
@@ -464,14 +473,16 @@ class ScoreController extends Controller implements HasMiddleware
                 $total += $val;
             }
             $row['total'] = round($total, 2);
+
             return $row;
         })->sortByDesc('total')->values();
 
         $rank = 0;
         $last = null;
         $students = $students->map(function ($row, $i) use (&$rank, &$last, $request) {
-            if ($row['total'] !== $last)
+            if ($row['total'] !== $last) {
                 $rank = $i + 1;
+            }
             $row['rank'] = $rank;
             $last = $row['total'];
 
@@ -494,7 +505,7 @@ class ScoreController extends Controller implements HasMiddleware
             now()->format('d/m/Y')
         );
 
-        return \Maatwebsite\Excel\Facades\Excel::download($export, 'student_scores_' . now()->format('Y-m-d_H-i-s') . '.xlsx');
+        return \Maatwebsite\Excel\Facades\Excel::download($export, 'student_scores_'.now()->format('Y-m-d_H-i-s').'.xlsx');
     }
 
     public function certificatePdf(Request $request)
@@ -525,8 +536,9 @@ class ScoreController extends Controller implements HasMiddleware
             ])
             ->first();
 
-        if (!$e)
+        if (! $e) {
             return abort(404);
+        }
 
         $semester = Semester::find($semester_id);
 
@@ -572,6 +584,7 @@ class ScoreController extends Controller implements HasMiddleware
         ]);
 
         $mpdf->WriteHTML($html);
+
         return $mpdf->Output('certificate.pdf', 'I');
     }
 }

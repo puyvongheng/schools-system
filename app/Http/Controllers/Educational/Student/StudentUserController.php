@@ -3,17 +3,16 @@
 namespace App\Http\Controllers\Educational\Student;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\User;
 use App\Models\Educational\Student\Student;
+use App\Models\User;
 use App\Models\UserInformation\UserInformation;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
-
-use Illuminate\Routing\Controllers\HasMiddleware;
-use Illuminate\Routing\Controllers\Middleware;
 
 class StudentUserController extends Controller implements HasMiddleware
 {
@@ -23,11 +22,12 @@ class StudentUserController extends Controller implements HasMiddleware
             new Middleware('permission:academic.students.edit', only: ['createParentUser', 'createStudentUser']),
         ];
     }
+
     public function createParentUser(Request $request, $user_information_id)
     {
         $request->validate([
             'email' => 'required|email',
-            'password' => 'nullable|min:6'
+            'password' => 'nullable|min:6',
         ]);
 
         try {
@@ -43,7 +43,7 @@ class StudentUserController extends Controller implements HasMiddleware
             // 2. Find or create user
             $user = User::where('email', $request->email)->first();
 
-            if (!$user) {
+            if (! $user) {
                 $user = User::create([
                     'name' => $inputUserInfo->full_name ?? 'Parent User',
                     'email' => $request->email,
@@ -55,9 +55,9 @@ class StudentUserController extends Controller implements HasMiddleware
             $canonicalInfo = $user->userInformation;
 
             // 4. If no canonical record → attach input
-            if (!$canonicalInfo) {
+            if (! $canonicalInfo) {
                 $inputUserInfo->update([
-                    'user_id' => $user->id
+                    'user_id' => $user->id,
                 ]);
 
                 $canonicalInfo = $inputUserInfo;
@@ -69,7 +69,7 @@ class StudentUserController extends Controller implements HasMiddleware
             }
 
             // 6. Ensure role
-            if (!$user->hasRole('Parent')) {
+            if (! $user->hasRole('Parent')) {
                 $user->assignRole('Parent');
             }
 
@@ -77,7 +77,7 @@ class StudentUserController extends Controller implements HasMiddleware
 
             return redirect()->back()->with(
                 'success',
-                'បានភ្ជាប់គណនីជោគជ័យ: ' . $request->email
+                'បានភ្ជាប់គណនីជោគជ័យ: '.$request->email
             );
 
         } catch (\Exception $e) {
@@ -85,7 +85,7 @@ class StudentUserController extends Controller implements HasMiddleware
 
             Log::error('Create Parent User Error', [
                 'message' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return redirect()->back()->with('error', $e->getMessage());
@@ -103,7 +103,7 @@ class StudentUserController extends Controller implements HasMiddleware
 
         // Mark instead of delete (safe history tracking)
         $oldInfo->update([
-            'merged_to' => $canonicalInfo->id
+            'merged_to' => $canonicalInfo->id,
         ]);
     }
 
@@ -111,7 +111,7 @@ class StudentUserController extends Controller implements HasMiddleware
     {
         $request->validate([
             'email' => 'required|email',
-            'password' => 'required|min:6'
+            'password' => 'required|min:6',
         ]);
 
         try {
@@ -126,9 +126,9 @@ class StudentUserController extends Controller implements HasMiddleware
 
             if ($user) {
                 // Verify password
-                if (!Hash::check($request->password, $user->password)) {
+                if (! Hash::check($request->password, $user->password)) {
                     throw ValidationException::withMessages([
-                        'email' => 'Email ឬ password មិនត្រឹមត្រូវ'
+                        'email' => 'Email ឬ password មិនត្រឹមត្រូវ',
                     ]);
                 }
 
@@ -156,11 +156,12 @@ class StudentUserController extends Controller implements HasMiddleware
 
             DB::commit();
 
-            return redirect()->back()->with('success', 'បានភ្ជាប់គណនីសម្រាប់សិស្សជោគជ័យ។ Email: ' . $request->email);
+            return redirect()->back()->with('success', 'បានភ្ជាប់គណនីសម្រាប់សិស្សជោគជ័យ។ Email: '.$request->email);
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('❌ Create Student User Error', ['message' => $e->getMessage()]);
-            return redirect()->back()->with('error', 'មានបញ្ហាក្នុងការបង្កើតគណនី: ' . $e->getMessage());
+
+            return redirect()->back()->with('error', 'មានបញ្ហាក្នុងការបង្កើតគណនី: '.$e->getMessage());
         }
     }
 }

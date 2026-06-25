@@ -4,9 +4,7 @@ namespace App\Http\Controllers\Educational\Teacher;
 
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Timetable\TeacherTeachingTime;
-
 use Illuminate\Http\Request;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
@@ -19,6 +17,7 @@ class TeacherTeachingTimeController extends Controller implements HasMiddleware
             new Middleware('permission:academic.teachers.edit', only: ['toggle']),
         ];
     }
+
     /**
      * Get assigned time slot ids for a teacher.
      */
@@ -34,19 +33,19 @@ class TeacherTeachingTimeController extends Controller implements HasMiddleware
     public function toggle(Request $request)
     {
         $data = $request->validate([
-            'teacher_id'   => 'required|exists:teachers,id',
+            'teacher_id' => 'required|exists:teachers,id',
             'time_slot_id' => 'required|exists:timetables_time_slots,id',
-            'checked'      => 'required|boolean',
+            'checked' => 'required|boolean',
         ]);
 
         if ($data['checked']) {
             TeacherTeachingTime::firstOrCreate([
-                'teacher_id'   => $data['teacher_id'],
+                'teacher_id' => $data['teacher_id'],
                 'time_slot_id' => $data['time_slot_id'],
             ]);
         } else {
             TeacherTeachingTime::where([
-                'teacher_id'   => $data['teacher_id'],
+                'teacher_id' => $data['teacher_id'],
                 'time_slot_id' => $data['time_slot_id'],
             ])->delete();
         }

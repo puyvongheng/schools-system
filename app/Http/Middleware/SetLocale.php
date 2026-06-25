@@ -4,8 +4,8 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Support\Facades\App;
+use Symfony\Component\HttpFoundation\Response;
 
 class SetLocale
 {
@@ -19,7 +19,7 @@ class SetLocale
         // Check for X-Locale header, then Accept-Language, then default
         $locale = $request->header('X-Locale');
 
-        if (!$locale) {
+        if (! $locale) {
             $locale = $request->getPreferredLanguage(['en', 'km']);
         }
 

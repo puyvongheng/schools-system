@@ -15,7 +15,7 @@ class FacultyScope implements Scope
     public function apply(Builder $builder, Model $model): void
     {
         // Avoid infinite loop by checking if user is already resolved
-        if (!Auth::hasUser() || app()->runningInConsole()) {
+        if (! Auth::hasUser() || app()->runningInConsole()) {
             return;
         }
 
@@ -32,10 +32,10 @@ class FacultyScope implements Scope
 
             if ($model instanceof \App\Models\Educational\Structure\Faculty) {
                 // Can only see their own Faculty
-                $builder->where($table . '.id', $user->faculty_id);
+                $builder->where($table.'.id', $user->faculty_id);
             } elseif ($model instanceof \App\Models\Educational\Structure\Department) {
                 // Can only see Departments under their Faculty
-                $builder->where($table . '.faculty_id', $user->faculty_id);
+                $builder->where($table.'.faculty_id', $user->faculty_id);
             } elseif ($model instanceof \App\Models\Educational\Structure\Major) {
                 // Major belongs to Department which belongs to Faculty
                 $builder->whereHas('department', function ($q) use ($user) {
@@ -68,7 +68,7 @@ class FacultyScope implements Scope
                 });
             } else {
                 // Default fallback: assume the table has faculty_id
-                $builder->where($table . '.faculty_id', $user->faculty_id);
+                $builder->where($table.'.faculty_id', $user->faculty_id);
             }
         }
     }

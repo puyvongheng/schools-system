@@ -8,9 +8,9 @@ use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
 use App\Models\Educational\Evaluation\Evaluation;
 use App\Models\Educational\Evaluation\EvaluationForm;
+use App\Models\Educational\Evaluation\EvaluationScore;
 use App\Models\Educational\Teacher\Teacher;
 use App\Traits\HasAcademicPeriodFilters;
-use App\Models\Educational\Evaluation\EvaluationScore;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -62,11 +62,11 @@ class EvaluationDashboardController extends Controller implements HasMiddleware
 
             $totalEvaluationsManagement = $managementEvaluations->sum(function ($evaluation) {
                 $teacherCount = DB::table('evaluation_form_teachers')->where('form_id', $evaluation->form_id)->count();
+
                 return $teacherCount > 0 ? 1 / $teacherCount : 0;
             });
             $totalEvaluationsManagement = ceil($totalEvaluationsManagement);
 
-            
             $studentEvaluations = (clone $query)->where('evaluation_forms.evaluator_type', EvaluatorType::STUDENT)->get();
             $totalEvaluationsStudent = $studentEvaluations->sum(function ($evaluation) {
                 $teacherCount = DB::table('evaluation_form_teachers')->where('form_id', $evaluation->form_id)->count();
@@ -92,9 +92,7 @@ class EvaluationDashboardController extends Controller implements HasMiddleware
                 ->groupBy('evaluation_form_teachers.form_id')
                 ->get();
 
-
-                
-                // ── Per-teacher weighted average calculation ──
+            // ── Per-teacher weighted average calculation ──
             // Step 1: Student average score per teacher
             $studentAvgs = (clone $query)
                 ->where('evaluation_forms.evaluator_type', EvaluatorType::STUDENT)
@@ -111,76 +109,68 @@ class EvaluationDashboardController extends Controller implements HasMiddleware
                 ->groupBy('evaluations.teacher_id')
                 ->pluck('management_avg', 'teacher_id');
 
+            // ── ជំហានទី ១: ទាញយកគ្រូទាំងអស់ដែលត្រូវបានវាយតម្លៃមកគណនាពិន្ទុ Weighted Average ──────
+            $evaluatedTeachers = (clone $query)
+                ->select('evaluations.teacher_id', DB::raw('count(DISTINCT evaluations.id) as total_evaluations'))
+                ->with('teacher.userInformation:id,first_name,last_name,latin_first_name,latin_last_name,avatar')
+                ->groupBy('evaluations.teacher_id')
+                ->get()
+                ->map(function ($item) use ($studentAvgs, $managementAvgs) {
+                    $studentAvg = (float) ($studentAvgs[$item->teacher_id] ?? 0);
+                    $managementAvg = (float) ($managementAvgs[$item->teacher_id] ?? 0);
 
+                    // គណនាពិន្ទុ Weighted ពិតប្រាកដនៅទីនេះ
+                    $item->avg_score = round(
+                        EvaluationScore::calculateWeightedAverage($studentAvg, $managementAvg),
+                        2
+                    );
 
+                    $item->grade = EvaluationScore::getScoreTeacher($item->avg_score);
+                    $item->grade_color = EvaluationScore::getGradeColor($item->avg_score);
 
-                        // ── ជំហានទី ១: ទាញយកគ្រូទាំងអស់ដែលត្រូវបានវាយតម្លៃមកគណនាពិន្ទុ Weighted Average ──────
-                $evaluatedTeachers = (clone $query)
-                    ->select('evaluations.teacher_id', DB::raw('count(DISTINCT evaluations.id) as total_evaluations'))
-                    ->with('teacher.userInformation:id,first_name,last_name,latin_first_name,latin_last_name,avatar')
-                    ->groupBy('evaluations.teacher_id')
-                    ->get()
-                    ->map(function ($item) use ($studentAvgs, $managementAvgs) {
-                        $studentAvg    = (float) ($studentAvgs[$item->teacher_id]    ?? 0);
-                        $managementAvg = (float) ($managementAvgs[$item->teacher_id] ?? 0);
+                    return $item;
+                });
 
-                        // គណនាពិន្ទុ Weighted ពិតប្រាកដនៅទីនេះ
-                        $item->avg_score = round(
-                            EvaluationScore::calculateWeightedAverage($studentAvg, $managementAvg),
-                            2
-                        );
+            // ស្វែងរកតែគ្រូដែលមានពិន្ទុធំជាង ០ ដើម្បីកុំឱ្យទិន្នន័យទទេរញ៉េរញ៉ៃ
+            $validEvaluations = $evaluatedTeachers->filter(fn ($t) => $t->avg_score > 0);
 
-                        $item->grade       = EvaluationScore::getScoreTeacher($item->avg_score);
-                        $item->grade_color = EvaluationScore::getGradeColor($item->avg_score);
-                        return $item;
-                    });
+            // ── ជំហានទី ២: ធ្វើការ Sort នៅក្នុង PHP Collection វិញ ដើម្បីទទួលបានលទ្ធផលត្រឹមត្រូវ ១០០% ──────
 
-                // ស្វែងរកតែគ្រូដែលមានពិន្ទុធំជាង ០ ដើម្បីកុំឱ្យទិន្នន័យទទេរញ៉េរញ៉ៃ
-                $validEvaluations = $evaluatedTeachers->filter(fn ($t) => $t->avg_score > 0);
+            // Top 3 (តម្រៀបពីធំទៅតូច រួចយក ៣ នាក់)
+            $teacherStats = $validEvaluations->sortByDesc('avg_score')->take(3)->values();
 
-                // ── ជំហានទី ២: ធ្វើការ Sort នៅក្នុង PHP Collection វិញ ដើម្បីទទួលបានលទ្ធផលត្រឹមត្រូវ ១០០% ──────
+            // ── ១. ទាញយកគ្រូទាំងអស់ដែលត្រូវបានវាយតម្លៃមកគណនាពិន្ទុ Weighted ──────
+            $evaluatedTeachers = (clone $query)
+                ->select('evaluations.teacher_id', DB::raw('count(DISTINCT evaluations.id) as total_evaluations'))
+                ->with('teacher.userInformation:id,first_name,last_name,latin_first_name,latin_last_name,avatar')
+                ->groupBy('evaluations.teacher_id')
+                ->get()
+                ->map(function ($item) use ($studentAvgs, $managementAvgs) {
+                    $studentAvg = (float) ($studentAvgs[$item->teacher_id] ?? 0);
+                    $managementAvg = (float) ($managementAvgs[$item->teacher_id] ?? 0);
 
-                // Top 3 (តម្រៀបពីធំទៅតូច រួចយក ៣ នាក់)
-                $teacherStats = $validEvaluations->sortByDesc('avg_score')->take(3)->values();
+                    // គណនាពិន្ទុ Weighted Average ពិតប្រាកដ
+                    $item->avg_score = round(
+                        EvaluationScore::calculateWeightedAverage($studentAvg, $managementAvg),
+                        2
+                    );
 
+                    $item->grade = EvaluationScore::getScoreTeacher($item->avg_score);
+                    $item->grade_color = EvaluationScore::getGradeColor($item->avg_score);
 
+                    return $item;
+                });
 
+            // ស្វែករកតែគ្រូដែលមានពិន្ទុធំជាង ០ ដើម្បីកុំឱ្យជាប់គ្រូដែលមិនទាន់មានការវាយតម្លៃ
+            $validEvaluations = $evaluatedTeachers->filter(fn ($t) => $t->avg_score > 0);
 
+            // ── ២. ធ្វើការ Sort និងទាញយក Top 3 / Bottom 3 ពី PHP Collection ──────
 
- // ── ១. ទាញយកគ្រូទាំងអស់ដែលត្រូវបានវាយតម្លៃមកគណនាពិន្ទុ Weighted ──────
-$evaluatedTeachers = (clone $query)
-    ->select('evaluations.teacher_id', DB::raw('count(DISTINCT evaluations.id) as total_evaluations'))
-    ->with('teacher.userInformation:id,first_name,last_name,latin_first_name,latin_last_name,avatar')
-    ->groupBy('evaluations.teacher_id')
-    ->get()
-    ->map(function ($item) use ($studentAvgs, $managementAvgs) {
-        $studentAvg    = (float) ($studentAvgs[$item->teacher_id]    ?? 0);
-        $managementAvg = (float) ($managementAvgs[$item->teacher_id] ?? 0);
+            // Top 3 — គ្រូដែលមានពិន្ទុ Weighted ខ្ពស់ជាងគេ (Sort ពីធំទៅតូច)
+            $teacherStats = $validEvaluations->sortByDesc('avg_score')->take(3)->values();
 
-        // គណនាពិន្ទុ Weighted Average ពិតប្រាកដ
-        $item->avg_score = round(
-            EvaluationScore::calculateWeightedAverage($studentAvg, $managementAvg),
-            2
-        );
-
-        $item->grade       = EvaluationScore::getScoreTeacher($item->avg_score);
-        $item->grade_color = EvaluationScore::getGradeColor($item->avg_score);
-        return $item;
-    });
-
-    // ស្វែករកតែគ្រូដែលមានពិន្ទុធំជាង ០ ដើម្បីកុំឱ្យជាប់គ្រូដែលមិនទាន់មានការវាយតម្លៃ
-    $validEvaluations = $evaluatedTeachers->filter(fn ($t) => $t->avg_score > 0);
-
-    // ── ២. ធ្វើការ Sort និងទាញយក Top 3 / Bottom 3 ពី PHP Collection ──────
-
-    // Top 3 — គ្រូដែលមានពិន្ទុ Weighted ខ្ពស់ជាងគេ (Sort ពីធំទៅតូច)
-    $teacherStats = $validEvaluations->sortByDesc('avg_score')->take(3)->values();
-
-    // Bottom 3 — គ្រូដែលមានពិន្ទុ Weighted ទាបជាងគេ (Sort ពីតូចទៅធំ)
-    $teacherStatsUn = $validEvaluations->sortBy('avg_score')->take(3)->values();
-
-
-                
+            // Bottom 3 — គ្រូដែលមានពិន្ទុ Weighted ទាបជាងគេ (Sort ពីតូចទៅធំ)
+            $teacherStatsUn = $validEvaluations->sortBy('avg_score')->take(3)->values();
 
             $departmentStats = (clone $query)
                 ->join('teachers', 'evaluations.teacher_id', '=', 'teachers.id')
@@ -208,38 +198,35 @@ $evaluatedTeachers = (clone $query)
         $academicYears = AcademicYear::getCachedList();
         $semesters = $request->academic_year_id ? Semester::getCachedList($request->academic_year_id) : [];
 
-
-
         // ទាញទិន្នន័យសង្ខេបតាម year_level (ឆ្នាំទី១ ដល់ ឆ្នាំទី៤)
-     // ១. ទាញទិន្នន័យពី Database ធម្មតា (រក្សាទុកកូដចាស់របស់បង)
-            $dbData = DB::table('evaluation_forms')
-             ->where('evaluation_forms.academic_year_id', $request->academic_year_id)
-             ->where('evaluation_forms.semester_id', $request->semester_id)
-
+        // ១. ទាញទិន្នន័យពី Database ធម្មតា (រក្សាទុកកូដចាស់របស់បង)
+        $dbData = DB::table('evaluation_forms')
+            ->where('evaluation_forms.academic_year_id', $request->academic_year_id)
+            ->where('evaluation_forms.semester_id', $request->semester_id)
             ->where('evaluation_forms.evaluator_type', EvaluatorType::STUDENT) // ថែមត្រង់កន្លែងនេះបង
 
-                ->select(
-                    'evaluation_forms.year_level',
-                    DB::raw('SUM(DISTINCT evaluation_forms.response_limit) as total_student'),
-                    DB::raw('COUNT(evaluations.id) as joined_student')
-                )
-                ->leftJoin('evaluations', 'evaluations.form_id', '=', 'evaluation_forms.id')
-                ->whereIn('evaluation_forms.year_level', [1, 2, 3, 4])
-                ->groupBy('evaluation_forms.year_level')
-                ->get()
-                ->keyBy('year_level');
+            ->select(
+                'evaluation_forms.year_level',
+                DB::raw('SUM(DISTINCT evaluation_forms.response_limit) as total_student'),
+                DB::raw('COUNT(evaluations.id) as joined_student')
+            )
+            ->leftJoin('evaluations', 'evaluations.form_id', '=', 'evaluation_forms.id')
+            ->whereIn('evaluation_forms.year_level', [1, 2, 3, 4])
+            ->groupBy('evaluation_forms.year_level')
+            ->get()
+            ->keyBy('year_level');
 
-            // ២. បង្កើត Loop ឆ្នាំទី ១ ដល់ ៤ ជានិច្ច
-            $years = [1, 2, 3, 4];
-            $yearSummary = collect($years)->map(function($year) use ($dbData) {
-                $dataForYear = $dbData->get($year);
-                 return [
-                    'year' => $year,
-                    'total_student' => $dataForYear ? (int) $dataForYear->total_student : 0,
-                    'joined_student' => $dataForYear ? (int) $dataForYear->joined_student : 0
-                ];
-            });
+        // ២. បង្កើត Loop ឆ្នាំទី ១ ដល់ ៤ ជានិច្ច
+        $years = [1, 2, 3, 4];
+        $yearSummary = collect($years)->map(function ($year) use ($dbData) {
+            $dataForYear = $dbData->get($year);
 
+            return [
+                'year' => $year,
+                'total_student' => $dataForYear ? (int) $dataForYear->total_student : 0,
+                'joined_student' => $dataForYear ? (int) $dataForYear->joined_student : 0,
+            ];
+        });
 
         return Inertia::render('Educational/Evaluation/Dashboard', [
             'stats' => Inertia::defer($getStats),

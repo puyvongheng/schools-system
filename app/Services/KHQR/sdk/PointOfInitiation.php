@@ -2,19 +2,18 @@
 
 namespace App\Services\KHQR\sdk;
 
-use App\Services\KHQR\sdk\EMV;
-
 class PointOfInitiation
 {
     private string $dynamic_qr;
+
     private string $static_qr;
 
     public function __construct()
     {
-        $emv = new EMV();
+        $emv = new EMV;
 
         $this->dynamic_qr = $emv->default_dynamic_qr;
-        $this->static_qr  = $emv->default_static_qr;
+        $this->static_qr = $emv->default_static_qr;
     }
 
     /**

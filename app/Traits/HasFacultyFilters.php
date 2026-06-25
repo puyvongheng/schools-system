@@ -21,7 +21,7 @@ trait HasFacultyFilters
         $user = Auth::user();
 
         // If user is not authenticated or doesn't have a faculty_id, return the request as is
-        if (!$user || !$user->faculty_id) {
+        if (! $user || ! $user->faculty_id) {
             return $request;
         }
 

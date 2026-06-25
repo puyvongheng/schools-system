@@ -382,7 +382,7 @@ class TranscriptController extends Controller implements HasMiddleware
         return $mpdf->Output('Score_Sheet.pdf', 'I');
     }
 
-    public function myTranscript()
+    public function myTranscript(Request $request)
     {
 
         // get info and id auth and studnt
@@ -397,27 +397,48 @@ class TranscriptController extends Controller implements HasMiddleware
             'userInformation',
             'enrollments.curriculum.majorDegreeLevel.major.department.faculty',
             'enrollments.curriculum.majorDegreeLevel.degreeLevel',
-            'enrollments.curriculum.curriculumSubjects',
+            'enrollments.curriculum.curriculumSubjects.teacher.userInformation',
             'academicYear',
         ])->findOrFail($student_id);
 
+        // Get enrolled majors
+        $enrolledMajors = $student->enrollments->map(function ($en) {
+            $mdl = $en->curriculum->majorDegreeLevel ?? null;
+            return [
+                'id' => $mdl->major_id ?? null,
+                'name' => $mdl->major->name ?? 'Unknown',
+                'degree' => $mdl->degreeLevel->name ?? 'Unknown',
+                'faculty' => $mdl->major->department->faculty->name ?? 'Unknown',
+            ];
+        })->filter(fn($m) => !is_null($m['id']))->unique('id')->values();
+
+        $selectedMajorId = $request->input('major_id');
+        if (!$selectedMajorId && $enrolledMajors->isNotEmpty()) {
+            $selectedMajorId = $enrolledMajors->first()['id'];
+        }
+
+        $filteredEnrollments = $student->enrollments->filter(function ($en) use ($selectedMajorId) {
+            return ($en->curriculum->majorDegreeLevel->major_id ?? null) == $selectedMajorId;
+        });
+
         // get data name កាចុញឈ្មោះ
-        $majorName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
-        $degreeName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->degreeLevel?->name ?? 'N/A';
-        $facultyName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->department?->faculty?->name ?? 'N/A';
+        $firstEnrollment = $filteredEnrollments->first();
+        $majorName = $firstEnrollment?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
+        $degreeName = $firstEnrollment?->curriculum?->majorDegreeLevel?->degreeLevel?->name ?? 'N/A';
+        $facultyName = $firstEnrollment?->curriculum?->majorDegreeLevel?->major?->department?->faculty?->name ?? 'N/A';
         $yearName = $student->academicYear?->name ?? 'N/A';
         $generationName = $student->academicYear?->generations ?? 'N/A';
 
         // ចាប់យកកាចុះឈ្មោះតែ១ទ
-        $enrollmentIds = $student->enrollments->pluck('id');
+        $enrollmentIds = $filteredEnrollments->pluck('id');
 
         // sore of enroolment
-        $rawScores = Score::with(['subject', 'scoreType', 'studentEnrollment'])
+        $rawScores = Score::with(['subject', 'scoreType', 'studentEnrollment', 'teacher.userInformation'])
             ->whereIn('student_enrollment_id', $enrollmentIds)
             ->get();
 
         $csMap = [];
-        foreach ($student->enrollments as $enrollment) {
+        foreach ($filteredEnrollments as $enrollment) {
             if ($enrollment->curriculum && $enrollment->curriculum->curriculumSubjects) {
                 foreach ($enrollment->curriculum->curriculumSubjects as $cs) {
                     $csMap[$enrollment->curriculum_id][$cs->subject_id] = $cs;
@@ -426,11 +447,14 @@ class TranscriptController extends Controller implements HasMiddleware
         }
 
         // Fetch all relevant semesters (from enrollments and scores)
-        $enrollmentSemIds = $student->enrollments->pluck('semester_id')->unique()->filter()->toArray();
+        $enrollmentSemIds = $filteredEnrollments->pluck('semester_id')->unique()->filter()->toArray();
         $scoreSemIds = [];
         $allSemIds = array_unique(array_merge($enrollmentSemIds, $scoreSemIds));
 
         $allSemesters = Semester::with('academicYear')->whereIn('id', $allSemIds)->get();
+        $activeForms = \App\Models\Educational\Evaluation\EvaluationForm::where('is_active', true)
+            ->whereIn('semester_id', $allSemIds)
+            ->get();
 
         // Pre-fetch all subjects in the curriculum + any subjects in scores
         $curriculumSubjectIds = collect($csMap)->flatMap(fn ($subjects) => array_keys($subjects))->unique()->toArray();
@@ -440,10 +464,10 @@ class TranscriptController extends Controller implements HasMiddleware
 
         $grouped = $allSemesters->groupBy(function ($sem) {
             return $sem->academicYear->name ?? 'Unknown Year';
-        })->map(function ($semestersInYear, $year) use ($rawScores, $csMap, $student, $allSubjects) {
+        })->map(function ($semestersInYear, $year) use ($rawScores, $csMap, $student, $allSubjects, $activeForms, $filteredEnrollments) {
 
             // Inside Year, Group by Semester ID for stable sorting
-            $semesters = $semestersInYear->map(function ($semester) use ($rawScores, $csMap, $student, $allSubjects) {
+            $semesters = $semestersInYear->map(function ($semester) use ($rawScores, $csMap, $student, $allSubjects, $activeForms, $filteredEnrollments) {
                 $semId = $semester->id;
                 $scoresInSem = $rawScores->filter(function ($s) use ($semId) {
                     return optional($s->studentEnrollment)->semester_id == $semId;
@@ -452,7 +476,7 @@ class TranscriptController extends Controller implements HasMiddleware
                 $semDate = $semester->start_date ?? '';
 
                 // Identify ALL subjects for this semester context (From Curriculum)
-                $curriculumIdsInSem = $student->enrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
+                $curriculumIdsInSem = $filteredEnrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
                 $curriculumSubjectIds = [];
                 foreach ($curriculumIdsInSem as $cid) {
                     if (isset($csMap[$cid])) {
@@ -466,7 +490,7 @@ class TranscriptController extends Controller implements HasMiddleware
                 $teachersInSem = $scoresInSem->pluck('teacher_id')->filter()->unique()->toArray();
                 // Fallback 1: Get teachers from the Curriculum (since we follow Curriculum)
                 if (empty($teachersInSem)) {
-                    $curriculumIdsInSem = $student->enrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
+                    $curriculumIdsInSem = $filteredEnrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
                     foreach ($curriculumIdsInSem as $cid) {
                         if (isset($csMap[$cid])) {
                             $teachersFromCs = collect($csMap[$cid])->pluck('teacher_id')->filter()->unique()->toArray();
@@ -475,18 +499,17 @@ class TranscriptController extends Controller implements HasMiddleware
                     }
                 }
 
-                // get from active
-                $activeForm = \App\Models\Educational\Evaluation\EvaluationForm::where('is_active', true)
-                    ->where('academic_year_id', $semester->academic_year_id)
-                    ->where('semester_id', $semId)
-                    ->where(function ($q) use ($student, $semId) {
-                        $enrollment = $student->enrollments->where('semester_id', $semId)->first() ?? $student->enrollments->first();
-                        if ($enrollment && $enrollment->curriculum) {
-                            $q->whereNull('major_degree_level_id')
-                                ->orWhere('major_degree_level_id', $enrollment->curriculum->major_degree_level_id);
-                        }
-                    })
-                    ->first();
+                // get from active (in-memory lookup)
+                $activeForm = $activeForms->first(function ($form) use ($semester, $semId, $filteredEnrollments) {
+                    if ($form->academic_year_id != $semester->academic_year_id || $form->semester_id != $semId) {
+                        return false;
+                    }
+                    $enrollment = $filteredEnrollments->where('semester_id', $semId)->first() ?? $filteredEnrollments->first();
+                    if ($enrollment && $enrollment->curriculum) {
+                        return is_null($form->major_degree_level_id) || $form->major_degree_level_id == $enrollment->curriculum->major_degree_level_id;
+                    }
+                    return is_null($form->major_degree_level_id);
+                });
 
                 $hasActiveForm = (bool) $activeForm;
                 $evaluationSlug = $activeForm?->slug;
@@ -496,14 +519,14 @@ class TranscriptController extends Controller implements HasMiddleware
                 $isScoresComplete = ($totalSubjects > 0 && $subjectsWithScoresCount >= $totalSubjects);
 
                 $needsEvaluation = false;
-                if ($hasActiveForm && !empty($teachersInSem)) {
-                    $needsEvaluation = !$activeForm->isCompletedByStudent(auth()->id(), $teachersInSem);
+                if ($hasActiveForm && ! empty($teachersInSem)) {
+                    $needsEvaluation = ! $activeForm->isCompletedByStudent(auth()->id(), $teachersInSem);
                 }
 
                 $hideScores = false;
                 $showEvaluationButton = false;
 
-                if (!$isScoresComplete) {
+                if (! $isScoresComplete) {
                     $hideScores = true;
                     $showEvaluationButton = false;
                 } else {
@@ -519,7 +542,7 @@ class TranscriptController extends Controller implements HasMiddleware
                 $noEvaluationForm = ! $hasActiveForm && ! empty($teachersInSem);
 
                 // Inside Semester, process each subject (even without scores)
-                $subjects = collect($allSubjectIdsInSem)->map(function ($subjectId) use ($scoresInSem, $csMap, $student, $allSubjects, $hideScores) {
+                $subjects = collect($allSubjectIdsInSem)->map(function ($subjectId) use ($scoresInSem, $csMap, $student, $allSubjects, $hideScores, $filteredEnrollments) {
                     $subject = $allSubjects->get($subjectId);
                     if (! $subject) {
                         return null;
@@ -527,7 +550,7 @@ class TranscriptController extends Controller implements HasMiddleware
                     $subjectScores = $scoresInSem->where('subject_id', $subjectId);
                     // Find the curriculum subject record to get credits
                     $cs = null;
-                    foreach ($student->enrollments as $en) {
+                    foreach ($filteredEnrollments as $en) {
                         if (isset($csMap[$en->curriculum_id][$subjectId])) {
                             $cs = $csMap[$en->curriculum_id][$subjectId];
                             break;
@@ -543,6 +566,13 @@ class TranscriptController extends Controller implements HasMiddleware
                     $hasScore = $subjectScores->count() > 0;
                     $totalScore = $subjectScores->sum('score');
 
+                    $teacher = $subjectScores->first()?->teacher ?? $cs->teacher ?? null;
+                    $teacherName = $teacher && $teacher->userInformation 
+                        ? $teacher->userInformation->full_name 
+                        : null;
+                    $lastInput = $subjectScores->max('updated_at');
+                    $lastInputDate = $lastInput ? $lastInput->format('d/m/Y H:i') : null;
+
                     $details = $subjectScores->map(function ($s) {
                         return [
                             'type' => $s->scoreType->name ?? 'General',
@@ -554,19 +584,21 @@ class TranscriptController extends Controller implements HasMiddleware
                     return [
                         'subject' => $subject->name,
                         'credits' => $credits,
+                        'teacher_name' => $teacherName,
+                        'last_input_date' => $lastInputDate,
                         'score' => ($hideScores && $hasScore) ? null : round($totalScore, 2),
                         'grade' => ($hideScores && $hasScore) ? null : $this->calculateGrade($totalScore),
                         'gpa_point' => ($hideScores && $hasScore) ? null : $this->calculateGPAPoint($totalScore),
                         'details' => ($hideScores && $hasScore) ? [] : $details,
                         'has_score' => $hasScore,
-                        'hidden' => $hideScores
+                        'hidden' => $hideScores,
                     ];
                 })->filter();
 
                 $totalPoints = $hideScores ? 0 : $subjects->sum(fn ($s) => $s['gpa_point'] * $s['credits']);
                 $totalCredits = $subjects->sum('credits');
                 $gpa = $hideScores ? null : ($totalCredits > 0 ? round($totalPoints / $totalCredits, 2) : 0);
-                $enrollment = $student->enrollments->firstWhere('semester_id', $semId) ?? $student->enrollments->first();
+                $enrollment = $filteredEnrollments->firstWhere('semester_id', $semId) ?? $filteredEnrollments->first();
                 $shiftId = $enrollment->curriculum->shift_id ?? null;
                 $yearLevel = $enrollment->curriculum->year_level ?? null;
 
@@ -575,7 +607,7 @@ class TranscriptController extends Controller implements HasMiddleware
                     'semester_name' => $semName,
                     'start_date' => $semDate,
                     'academic_year_id' => $semester->academic_year_id ?? null,
-                    'major_degree_level_id' => $student->enrollments->first()?->curriculum?->major_degree_level_id ?? null,
+                    'major_degree_level_id' => $filteredEnrollments->first()?->curriculum?->major_degree_level_id ?? null,
                     'study_shift_id' => $shiftId,
                     'year_level' => $yearLevel,
                     'gpa' => $gpa,
@@ -615,12 +647,14 @@ class TranscriptController extends Controller implements HasMiddleware
                 'faculty' => $facultyName,
                 'year' => $yearName,
                 'generation' => $generationName,
+                'enrolled_majors' => $enrolledMajors,
+                'selected_major_id' => $selectedMajorId,
             ],
             'academic_history' => $grouped->values(),
         ]);
     }
 
-    public function show($student_id)
+    public function show(Request $request, $student_id)
     {
         $this->authorizeStudentView($student_id);
         // 1. Fetch Student
@@ -628,26 +662,47 @@ class TranscriptController extends Controller implements HasMiddleware
             'userInformation',
             'enrollments.curriculum.majorDegreeLevel.major.department.faculty',
             'enrollments.curriculum.majorDegreeLevel.degreeLevel',
-            'enrollments.curriculum.curriculumSubjects',
+            'enrollments.curriculum.curriculumSubjects.teacher.userInformation',
             'academicYear',
         ])->findOrFail($student_id);
 
-        $majorName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
-        $degreeName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->degreeLevel?->name ?? 'N/A';
-        $facultyName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->department?->faculty?->name ?? 'N/A';
+        // Get enrolled majors
+        $enrolledMajors = $student->enrollments->map(function ($en) {
+            $mdl = $en->curriculum->majorDegreeLevel ?? null;
+            return [
+                'id' => $mdl->major_id ?? null,
+                'name' => $mdl->major->name ?? 'Unknown',
+                'degree' => $mdl->degreeLevel->name ?? 'Unknown',
+                'faculty' => $mdl->major->department->faculty->name ?? 'Unknown',
+            ];
+        })->filter(fn($m) => !is_null($m['id']))->unique('id')->values();
+
+        $selectedMajorId = $request->input('major_id');
+        if (!$selectedMajorId && $enrolledMajors->isNotEmpty()) {
+            $selectedMajorId = $enrolledMajors->first()['id'];
+        }
+
+        $filteredEnrollments = $student->enrollments->filter(function ($en) use ($selectedMajorId) {
+            return ($en->curriculum->majorDegreeLevel->major_id ?? null) == $selectedMajorId;
+        });
+
+        $firstEnrollment = $filteredEnrollments->first();
+        $majorName = $firstEnrollment?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
+        $degreeName = $firstEnrollment?->curriculum?->majorDegreeLevel?->degreeLevel?->name ?? 'N/A';
+        $facultyName = $firstEnrollment?->curriculum?->majorDegreeLevel?->major?->department?->faculty?->name ?? 'N/A';
         $yearName = $student->academicYear?->name ?? 'N/A';
         $generationName = $student->academicYear?->generations ?? 'N/A';
 
         // 2. Fetch Scores
-        $enrollmentIds = $student->enrollments->pluck('id');
+        $enrollmentIds = $filteredEnrollments->pluck('id');
 
-        $rawScores = Score::with(['subject', 'scoreType', 'studentEnrollment'])
+        $rawScores = Score::with(['subject', 'scoreType', 'studentEnrollment', 'teacher.userInformation'])
             ->whereIn('student_enrollment_id', $enrollmentIds)
             ->get();
 
         // Build a lookup map for CurriculumSubject (curriculum_id -> subject_id -> curriculumSubject)
         $csMap = [];
-        foreach ($student->enrollments as $enrollment) {
+        foreach ($filteredEnrollments as $enrollment) {
             if ($enrollment->curriculum && $enrollment->curriculum->curriculumSubjects) {
                 foreach ($enrollment->curriculum->curriculumSubjects as $cs) {
                     $csMap[$enrollment->curriculum_id][$cs->subject_id] = $cs;
@@ -656,7 +711,7 @@ class TranscriptController extends Controller implements HasMiddleware
         }
 
         // Fetch all relevant semesters (from enrollments and scores)
-        $enrollmentSemIds = $student->enrollments->pluck('semester_id')->unique()->filter()->toArray();
+        $enrollmentSemIds = $filteredEnrollments->pluck('semester_id')->unique()->filter()->toArray();
         $scoreSemIds = [];
         $allSemIds = array_unique(array_merge($enrollmentSemIds, $scoreSemIds));
 
@@ -670,10 +725,10 @@ class TranscriptController extends Controller implements HasMiddleware
 
         $grouped = $allSemesters->groupBy(function ($sem) {
             return $sem->academicYear->name ?? 'Unknown Year';
-        })->map(function ($semestersInYear, $year) use ($rawScores, $csMap, $student, $allSubjects) {
+        })->map(function ($semestersInYear, $year) use ($rawScores, $csMap, $student, $allSubjects, $filteredEnrollments) {
 
             // Inside Year, Group by Semester ID for stable sorting
-            $semesters = $semestersInYear->map(function ($semester) use ($rawScores, $csMap, $student, $allSubjects) {
+            $semesters = $semestersInYear->map(function ($semester) use ($rawScores, $csMap, $student, $allSubjects, $filteredEnrollments) {
                 $semId = $semester->id;
                 $scoresInSem = $rawScores->filter(function ($s) use ($semId) {
                     return optional($s->studentEnrollment)->semester_id == $semId;
@@ -682,7 +737,7 @@ class TranscriptController extends Controller implements HasMiddleware
                 $semDate = $semester->start_date ?? '';
 
                 // Identify ALL subjects for this semester context (From Curriculum)
-                $curriculumIdsInSem = $student->enrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
+                $curriculumIdsInSem = $filteredEnrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
                 $curriculumSubjectIds = [];
                 foreach ($curriculumIdsInSem as $cid) {
                     if (isset($csMap[$cid])) {
@@ -694,7 +749,7 @@ class TranscriptController extends Controller implements HasMiddleware
                 $allSubjectIdsInSem = array_unique(array_merge($curriculumSubjectIds, $scoreSubjectIds));
 
                 // Inside Semester, process each subject (even without scores)
-                $subjects = collect($allSubjectIdsInSem)->map(function ($subjectId) use ($scoresInSem, $csMap, $student, $allSubjects) {
+                $subjects = collect($allSubjectIdsInSem)->map(function ($subjectId) use ($scoresInSem, $csMap, $student, $allSubjects, $filteredEnrollments) {
                     $subject = $allSubjects->get($subjectId);
                     if (! $subject) {
                         return null;
@@ -704,7 +759,7 @@ class TranscriptController extends Controller implements HasMiddleware
 
                     // Find the curriculum subject record to get credits
                     $cs = null;
-                    foreach ($student->enrollments as $en) {
+                    foreach ($filteredEnrollments as $en) {
                         if (isset($csMap[$en->curriculum_id][$subjectId])) {
                             $cs = $csMap[$en->curriculum_id][$subjectId];
                             break;
@@ -719,6 +774,13 @@ class TranscriptController extends Controller implements HasMiddleware
                     $credits = $cs->credit ?? 0;
                     $totalScore = $subjectScores->sum('score');
 
+                    $teacher = $subjectScores->first()?->teacher ?? $cs->teacher ?? null;
+                    $teacherName = $teacher && $teacher->userInformation 
+                        ? $teacher->userInformation->full_name 
+                        : null;
+                    $lastInput = $subjectScores->max('updated_at');
+                    $lastInputDate = $lastInput ? $lastInput->format('d/m/Y H:i') : null;
+
                     $details = $subjectScores->map(function ($s) {
                         return [
                             'type' => $s->scoreType->name ?? 'General',
@@ -730,6 +792,8 @@ class TranscriptController extends Controller implements HasMiddleware
                     return [
                         'subject' => $subject->name,
                         'credits' => $credits,
+                        'teacher_name' => $teacherName,
+                        'last_input_date' => $lastInputDate,
                         'score' => round($totalScore, 2),
                         'grade' => $this->calculateGrade($totalScore),
                         'gpa_point' => $this->calculateGPAPoint($totalScore),
@@ -783,29 +847,48 @@ class TranscriptController extends Controller implements HasMiddleware
                 'faculty' => $facultyName,
                 'year' => $yearName,
                 'generation' => $generationName,
-
+                'enrolled_majors' => $enrolledMajors,
+                'selected_major_id' => $selectedMajorId,
             ],
             'academic_history' => $grouped->values(),
         ]);
     }
 
-    public function showPdf($student_id)
+    public function showPdf(Request $request, $student_id)
     {
         $this->authorizeStudentView($student_id);
         // 1. Fetch Student
         $student = Student::with([
             'userInformation',
             'enrollments.curriculum.majorDegreeLevel.major',
-            'enrollments.curriculum.curriculumSubjects',
+            'enrollments.curriculum.curriculumSubjects.teacher.userInformation',
         ])->findOrFail($student_id);
 
-        $majorName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
-        $degreeName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->degreeLevel?->name ?? 'N/A';
+        $selectedMajorId = $request->input('major_id');
+        if (!$selectedMajorId) {
+            $enrolledMajors = $student->enrollments->map(function ($en) {
+                return $en->curriculum->majorDegreeLevel->major_id ?? null;
+            })->filter()->unique()->values();
+            if ($enrolledMajors->isNotEmpty()) {
+                $selectedMajorId = $enrolledMajors->first();
+            }
+        }
+
+        $filteredEnrollments = $student->enrollments;
+        if ($selectedMajorId) {
+            $filteredEnrollments = $student->enrollments->filter(function ($en) use ($selectedMajorId) {
+                return ($en->curriculum->majorDegreeLevel->major_id ?? null) == $selectedMajorId;
+            });
+        }
+
+        $firstEnrollment = $filteredEnrollments->first();
+        $majorName = $firstEnrollment?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
+        $degreeName = $firstEnrollment?->curriculum?->majorDegreeLevel?->degreeLevel?->name ?? 'N/A';
 
         // 2. Fetch Scores
-        $enrollmentIds = $student->enrollments->pluck('id');
+        $enrollmentIds = $filteredEnrollments->pluck('id');
 
-        $rawScores = Score::with(['subject', 'scoreType', 'studentEnrollment'])
+        $rawScores = Score::with(['subject', 'scoreType', 'studentEnrollment', 'teacher.userInformation'])
             ->whereIn('student_enrollment_id', $enrollmentIds)
             ->get();
 
@@ -821,11 +904,10 @@ class TranscriptController extends Controller implements HasMiddleware
                 $activeForm = \App\Models\Educational\Evaluation\EvaluationForm::where('is_active', true)
                     ->where('academic_year_id', \App\Models\Educational\Calendar\Semester::find($semId)?->academic_year_id)
                     ->where('semester_id', $semId)
-                    ->where(function ($q) use ($student) {
-                        $enrollment = $student->enrollments->first();
-                        if ($enrollment && $enrollment->curriculum) {
+                    ->where(function ($q) use ($firstEnrollment) {
+                        if ($firstEnrollment && $firstEnrollment->curriculum) {
                             $q->whereNull('major_degree_level_id')
-                                ->orWhere('major_degree_level_id', $enrollment->curriculum->major_degree_level_id);
+                                ->orWhere('major_degree_level_id', $firstEnrollment->curriculum->major_degree_level_id);
                         }
                     })
                     ->first();
@@ -838,10 +920,9 @@ class TranscriptController extends Controller implements HasMiddleware
 
                 // Fallback: Timetable lookup
                 if (empty($teachersInSem)) {
-                    $enrollment = $student->enrollments->first();
-                    if ($enrollment && $enrollment->curriculum) {
+                    if ($firstEnrollment && $firstEnrollment->curriculum) {
                         $teachersInSem = \App\Models\Educational\Timetable\Timetable::where('semester_id', $semId)
-                            ->where('major_degree_level_id', $enrollment->curriculum->major_degree_level_id)
+                            ->where('major_degree_level_id', $firstEnrollment->curriculum->major_degree_level_id)
                             ->pluck('teacher_id')
                             ->filter()
                             ->unique()
@@ -866,7 +947,7 @@ class TranscriptController extends Controller implements HasMiddleware
 
         // Build lookup map
         $csMap = [];
-        foreach ($student->enrollments as $enrollment) {
+        foreach ($filteredEnrollments as $enrollment) {
             if ($enrollment->curriculum && $enrollment->curriculum->curriculumSubjects) {
                 foreach ($enrollment->curriculum->curriculumSubjects as $cs) {
                     $csMap[$enrollment->curriculum_id][$cs->subject_id] = $cs;
@@ -994,23 +1075,41 @@ class TranscriptController extends Controller implements HasMiddleware
         return $mpdf->Output("Transcript_{$student->code}.pdf", 'I');
     }
 
-    public function showPdfDetail($student_id)
+    public function showPdfDetail(Request $request, $student_id)
     {
         $this->authorizeStudentView($student_id);
         // 1. Fetch Student
         $student = Student::with([
             'userInformation',
             'enrollments.curriculum.majorDegreeLevel.major',
-            'enrollments.curriculum.curriculumSubjects',
+            'enrollments.curriculum.curriculumSubjects.teacher.userInformation',
         ])->findOrFail($student_id);
 
-        $majorName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
-        $degreeName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->degreeLevel?->name ?? 'N/A';
+        $selectedMajorId = $request->input('major_id');
+        if (!$selectedMajorId) {
+            $enrolledMajors = $student->enrollments->map(function ($en) {
+                return $en->curriculum->majorDegreeLevel->major_id ?? null;
+            })->filter()->unique()->values();
+            if ($enrolledMajors->isNotEmpty()) {
+                $selectedMajorId = $enrolledMajors->first();
+            }
+        }
+
+        $filteredEnrollments = $student->enrollments;
+        if ($selectedMajorId) {
+            $filteredEnrollments = $student->enrollments->filter(function ($en) use ($selectedMajorId) {
+                return ($en->curriculum->majorDegreeLevel->major_id ?? null) == $selectedMajorId;
+            });
+        }
+
+        $firstEnrollment = $filteredEnrollments->first();
+        $majorName = $firstEnrollment?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
+        $degreeName = $firstEnrollment?->curriculum?->majorDegreeLevel?->degreeLevel?->name ?? 'N/A';
 
         // 2. Fetch Scores
-        $enrollmentIds = $student->enrollments->pluck('id');
+        $enrollmentIds = $filteredEnrollments->pluck('id');
 
-        $rawScores = Score::with(['subject', 'scoreType', 'studentEnrollment'])
+        $rawScores = Score::with(['subject', 'scoreType', 'studentEnrollment', 'teacher.userInformation'])
             ->whereIn('student_enrollment_id', $enrollmentIds)
             ->get();
 
@@ -1026,11 +1125,10 @@ class TranscriptController extends Controller implements HasMiddleware
                 $activeForm = \App\Models\Educational\Evaluation\EvaluationForm::where('is_active', true)
                     ->where('academic_year_id', \App\Models\Educational\Calendar\Semester::find($semId)?->academic_year_id)
                     ->where('semester_id', $semId)
-                    ->where(function ($q) use ($student) {
-                        $enrollment = $student->enrollments->first();
-                        if ($enrollment && $enrollment->curriculum) {
+                    ->where(function ($q) use ($firstEnrollment) {
+                        if ($firstEnrollment && $firstEnrollment->curriculum) {
                             $q->whereNull('major_degree_level_id')
-                                ->orWhere('major_degree_level_id', $enrollment->curriculum->major_degree_level_id);
+                                ->orWhere('major_degree_level_id', $firstEnrollment->curriculum->major_degree_level_id);
                         }
                     })
                     ->first();
@@ -1043,10 +1141,9 @@ class TranscriptController extends Controller implements HasMiddleware
 
                 // Fallback: Timetable lookup
                 if (empty($teachersInSem)) {
-                    $enrollment = $student->enrollments->first();
-                    if ($enrollment && $enrollment->curriculum) {
+                    if ($firstEnrollment && $firstEnrollment->curriculum) {
                         $teachersInSem = \App\Models\Educational\Timetable\Timetable::where('semester_id', $semId)
-                            ->where('major_degree_level_id', $enrollment->curriculum->major_degree_level_id)
+                            ->where('major_degree_level_id', $firstEnrollment->curriculum->major_degree_level_id)
                             ->pluck('teacher_id')
                             ->filter()
                             ->unique()
@@ -1071,7 +1168,7 @@ class TranscriptController extends Controller implements HasMiddleware
 
         // Build lookup map
         $csMap = [];
-        foreach ($student->enrollments as $enrollment) {
+        foreach ($filteredEnrollments as $enrollment) {
             if ($enrollment->curriculum && $enrollment->curriculum->curriculumSubjects) {
                 foreach ($enrollment->curriculum->curriculumSubjects as $cs) {
                     $csMap[$enrollment->curriculum_id][$cs->subject_id] = $cs;
@@ -1080,7 +1177,7 @@ class TranscriptController extends Controller implements HasMiddleware
         }
 
         // Fetch all relevant semesters (from enrollments and scores)
-        $enrollmentSemIds = $student->enrollments->pluck('semester_id')->unique()->filter()->toArray();
+        $enrollmentSemIds = $filteredEnrollments->pluck('semester_id')->unique()->filter()->toArray();
         $scoreSemIds = [];
         $allSemIds = array_unique(array_merge($enrollmentSemIds, $scoreSemIds));
 
@@ -1094,9 +1191,9 @@ class TranscriptController extends Controller implements HasMiddleware
 
         $grouped = $allSemesters->groupBy(function ($sem) {
             return $sem->academicYear->name ?? 'Unknown Year';
-        })->map(function ($semestersInYear, $year) use ($rawScores, $csMap, $student, $allSubjects) {
+        })->map(function ($semestersInYear, $year) use ($rawScores, $csMap, $student, $allSubjects, $filteredEnrollments) {
 
-            $semesters = $semestersInYear->map(function ($semester) use ($rawScores, $csMap, $student, $allSubjects) {
+            $semesters = $semestersInYear->map(function ($semester) use ($rawScores, $csMap, $student, $allSubjects, $filteredEnrollments) {
                 $semId = $semester->id;
                 $scoresInSem = $rawScores->filter(function ($s) use ($semId) {
                     return optional($s->studentEnrollment)->semester_id == $semId;
@@ -1105,7 +1202,7 @@ class TranscriptController extends Controller implements HasMiddleware
                 $semDate = $semester->start_date ?? '';
 
                 // Identify ALL subjects for this semester context (From Curriculum)
-                $curriculumIdsInSem = $student->enrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
+                $curriculumIdsInSem = $filteredEnrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
                 $curriculumSubjectIds = [];
                 foreach ($curriculumIdsInSem as $cid) {
                     if (isset($csMap[$cid])) {
@@ -1116,7 +1213,7 @@ class TranscriptController extends Controller implements HasMiddleware
                 $scoreSubjectIds = $scoresInSem->pluck('subject_id')->unique()->toArray();
                 $allSubjectIdsInSem = array_unique(array_merge($curriculumSubjectIds, $scoreSubjectIds));
 
-                $subjects = collect($allSubjectIdsInSem)->map(function ($subjectId) use ($scoresInSem, $csMap, $student, $allSubjects) {
+                $subjects = collect($allSubjectIdsInSem)->map(function ($subjectId) use ($scoresInSem, $csMap, $student, $allSubjects, $filteredEnrollments) {
                     $subject = $allSubjects->get($subjectId);
                     if (! $subject) {
                         return null;
@@ -1126,7 +1223,7 @@ class TranscriptController extends Controller implements HasMiddleware
 
                     // Find the curriculum subject record to get credits
                     $cs = null;
-                    foreach ($student->enrollments as $en) {
+                    foreach ($filteredEnrollments as $en) {
                         if (isset($csMap[$en->curriculum_id][$subjectId])) {
                             $cs = $csMap[$en->curriculum_id][$subjectId];
                             break;
@@ -1265,7 +1362,7 @@ class TranscriptController extends Controller implements HasMiddleware
         ]);
     }
 
-    public function apiMyTranscript()
+    public function apiMyTranscript(Request $request)
     {
         $user = Auth::user();
         if (! $user) {
@@ -1283,19 +1380,40 @@ class TranscriptController extends Controller implements HasMiddleware
             'userInformation',
             'enrollments.curriculum.majorDegreeLevel.major.department.faculty',
             'enrollments.curriculum.majorDegreeLevel.degreeLevel',
-            'enrollments.curriculum.curriculumSubjects',
+            'enrollments.curriculum.curriculumSubjects.teacher.userInformation',
             'academicYear',
         ])->findOrFail($student_id);
 
-        $majorName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
-        $degreeName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->degreeLevel?->name ?? 'N/A';
-        $facultyName = $student->enrollments->first()?->curriculum?->majorDegreeLevel?->major?->department?->faculty?->name ?? 'N/A';
+        // Get enrolled majors
+        $enrolledMajors = $student->enrollments->map(function ($en) {
+            $mdl = $en->curriculum->majorDegreeLevel ?? null;
+            return [
+                'id' => $mdl->major_id ?? null,
+                'name' => $mdl->major->name ?? 'Unknown',
+                'degree' => $mdl->degreeLevel->name ?? 'Unknown',
+                'faculty' => $mdl->major->department->faculty->name ?? 'Unknown',
+            ];
+        })->filter(fn($m) => !is_null($m['id']))->unique('id')->values();
+
+        $selectedMajorId = $request->input('major_id');
+        if (!$selectedMajorId && $enrolledMajors->isNotEmpty()) {
+            $selectedMajorId = $enrolledMajors->first()['id'];
+        }
+
+        $filteredEnrollments = $student->enrollments->filter(function ($en) use ($selectedMajorId) {
+            return ($en->curriculum->majorDegreeLevel->major_id ?? null) == $selectedMajorId;
+        });
+
+        $firstEnrollment = $filteredEnrollments->first();
+        $majorName = $firstEnrollment?->curriculum?->majorDegreeLevel?->major?->name ?? 'N/A';
+        $degreeName = $firstEnrollment?->curriculum?->majorDegreeLevel?->degreeLevel?->name ?? 'N/A';
+        $facultyName = $firstEnrollment?->curriculum?->majorDegreeLevel?->major?->department?->faculty?->name ?? 'N/A';
         $yearName = $student->academicYear?->name ?? 'N/A';
         $generationName = $student->academicYear?->generations ?? 'N/A';
 
         // Fetch Scores
-        $enrollmentIds = $student->enrollments->pluck('id');
-        $rawScores = Score::with(['subject', 'scoreType', 'studentEnrollment'])
+        $enrollmentIds = $filteredEnrollments->pluck('id');
+        $rawScores = Score::with(['subject', 'scoreType', 'studentEnrollment', 'teacher.userInformation'])
             ->whereIn('student_enrollment_id', $enrollmentIds)
             ->get();
 
@@ -1303,7 +1421,7 @@ class TranscriptController extends Controller implements HasMiddleware
 
         // Build lookup map
         $csMap = [];
-        foreach ($student->enrollments as $enrollment) {
+        foreach ($filteredEnrollments as $enrollment) {
             if ($enrollment->curriculum && $enrollment->curriculum->curriculumSubjects) {
                 foreach ($enrollment->curriculum->curriculumSubjects as $cs) {
                     $csMap[$enrollment->curriculum_id][$cs->subject_id] = $cs;
@@ -1312,11 +1430,14 @@ class TranscriptController extends Controller implements HasMiddleware
         }
 
         // Fetch all relevant semesters (from enrollments and scores)
-        $enrollmentSemIds = $student->enrollments->pluck('semester_id')->unique()->filter()->toArray();
+        $enrollmentSemIds = $filteredEnrollments->pluck('semester_id')->unique()->filter()->toArray();
         $scoreSemIds = [];
         $allSemIds = array_unique(array_merge($enrollmentSemIds, $scoreSemIds));
 
         $allSemesters = Semester::with('academicYear')->whereIn('id', $allSemIds)->get();
+        $activeForms = \App\Models\Educational\Evaluation\EvaluationForm::where('is_active', true)
+            ->whereIn('semester_id', $allSemIds)
+            ->get();
 
         // Pre-fetch all subjects in the curriculum + any subjects in scores
         $curriculumSubjectIds = collect($csMap)->flatMap(fn ($subjects) => array_keys($subjects))->unique()->toArray();
@@ -1326,8 +1447,8 @@ class TranscriptController extends Controller implements HasMiddleware
 
         $grouped = $allSemesters->groupBy(function ($sem) {
             return $sem->academicYear->name ?? 'Unknown Year';
-        })->map(function ($semestersInYear, $year) use ($rawScores, $csMap, $student, $allSubjects) {
-            $semesters = $semestersInYear->map(function ($semester) use ($rawScores, $csMap, $student, $allSubjects) {
+        })->map(function ($semestersInYear, $year) use ($rawScores, $csMap, $student, $allSubjects, $activeForms, $filteredEnrollments) {
+            $semesters = $semestersInYear->map(function ($semester) use ($rawScores, $csMap, $student, $allSubjects, $activeForms, $filteredEnrollments) {
                 $semId = $semester->id;
                 $scoresInSem = $rawScores->filter(function ($s) use ($semId) {
                     return optional($s->studentEnrollment)->semester_id == $semId;
@@ -1336,7 +1457,7 @@ class TranscriptController extends Controller implements HasMiddleware
                 $semDate = $semester->start_date ?? '';
 
                 // Identify ALL subjects for this semester context (From Curriculum)
-                $curriculumIdsInSem = $student->enrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
+                $curriculumIdsInSem = $filteredEnrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
                 $curriculumSubjectIds = [];
                 foreach ($curriculumIdsInSem as $cid) {
                     if (isset($csMap[$cid])) {
@@ -1352,7 +1473,7 @@ class TranscriptController extends Controller implements HasMiddleware
 
                 // Fallback 1: Get teachers from the Curriculum
                 if (empty($teachersInSem)) {
-                    $curriculumIdsInSem = $student->enrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
+                    $curriculumIdsInSem = $filteredEnrollments->where('semester_id', $semId)->pluck('curriculum_id')->unique();
                     foreach ($curriculumIdsInSem as $cid) {
                         if (isset($csMap[$cid])) {
                             $teachersFromCs = collect($csMap[$cid])->pluck('teacher_id')->filter()->unique()->toArray();
@@ -1363,7 +1484,7 @@ class TranscriptController extends Controller implements HasMiddleware
 
                 // Fallback 2: Timetable
                 if (empty($teachersInSem)) {
-                    $enrollment = $student->enrollments->where('semester_id', $semId)->first() ?? $student->enrollments->first();
+                    $enrollment = $filteredEnrollments->where('semester_id', $semId)->first() ?? $filteredEnrollments->first();
                     if ($enrollment && $enrollment->curriculum) {
                         $teachersInSem = \App\Models\Educational\Timetable\Timetable::where('semester_id', $semId)
                             ->where('major_degree_level_id', $enrollment->curriculum->major_degree_level_id)
@@ -1374,17 +1495,17 @@ class TranscriptController extends Controller implements HasMiddleware
                     }
                 }
 
-                $activeForm = EvaluationForm::where('is_active', true)
-                    ->where('academic_year_id', $semester->academic_year_id)
-                    ->where('semester_id', $semId)
-                    ->where(function ($q) use ($student, $semId) {
-                        $enrollment = $student->enrollments->where('semester_id', $semId)->first() ?? $student->enrollments->first();
-                        if ($enrollment && $enrollment->curriculum) {
-                            $q->whereNull('major_degree_level_id')
-                                ->orWhere('major_degree_level_id', $enrollment->curriculum->major_degree_level_id);
-                        }
-                    })
-                    ->first();
+                // get from active (in-memory lookup)
+                $activeForm = $activeForms->first(function ($form) use ($semester, $semId, $filteredEnrollments) {
+                    if ($form->academic_year_id != $semester->academic_year_id || $form->semester_id != $semId) {
+                        return false;
+                    }
+                    $enrollment = $filteredEnrollments->where('semester_id', $semId)->first() ?? $filteredEnrollments->first();
+                    if ($enrollment && $enrollment->curriculum) {
+                        return is_null($form->major_degree_level_id) || $form->major_degree_level_id == $enrollment->curriculum->major_degree_level_id;
+                    }
+                    return is_null($form->major_degree_level_id);
+                });
 
                 $hasActiveForm = (bool) $activeForm;
                 $evaluationSlug = $activeForm?->slug;
@@ -1396,7 +1517,7 @@ class TranscriptController extends Controller implements HasMiddleware
                 }
                 $noEvaluationForm = ! $hasActiveForm && ! empty($teachersInSem);
 
-                $subjects = collect($allSubjectIdsInSem)->map(function ($subjectId) use ($scoresInSem, $csMap, $student, $allSubjects) {
+                $subjects = collect($allSubjectIdsInSem)->map(function ($subjectId) use ($scoresInSem, $csMap, $student, $allSubjects, $filteredEnrollments) {
                     $subject = $allSubjects->get($subjectId);
                     if (! $subject) {
                         return null;
@@ -1406,7 +1527,7 @@ class TranscriptController extends Controller implements HasMiddleware
 
                     // Find the curriculum subject record to get credits
                     $cs = null;
-                    foreach ($student->enrollments as $en) {
+                    foreach ($filteredEnrollments as $en) {
                         if (isset($csMap[$en->curriculum_id][$subjectId])) {
                             $cs = $csMap[$en->curriculum_id][$subjectId];
                             break;
@@ -1420,9 +1541,18 @@ class TranscriptController extends Controller implements HasMiddleware
                     $credits = $cs->credit ?? 0;
                     $totalScore = $subjectScores->sum('score');
 
+                    $teacher = $subjectScores->first()?->teacher ?? $cs->teacher ?? null;
+                    $teacherName = $teacher && $teacher->userInformation 
+                        ? $teacher->userInformation->full_name 
+                        : null;
+                    $lastInput = $subjectScores->max('updated_at');
+                    $lastInputDate = $lastInput ? $lastInput->format('d/m/Y H:i') : null;
+
                     return [
                         'subject' => $subject->name,
                         'credits' => $credits,
+                        'teacher_name' => $teacherName,
+                        'last_input_date' => $lastInputDate,
                         'score' => round($totalScore, 2),
                         'grade' => $this->calculateGrade($totalScore),
                         'gpa_point' => $this->calculateGPAPoint($totalScore),
@@ -1438,7 +1568,7 @@ class TranscriptController extends Controller implements HasMiddleware
                     'semester_name' => $semName,
                     'start_date' => $semDate,
                     'academic_year_id' => \App\Models\Educational\Calendar\Semester::find($semId)?->academic_year_id ?? null,
-                    'major_degree_level_id' => $student->enrollments->first()?->curriculum?->major_degree_level_id ?? null,
+                    'major_degree_level_id' => $filteredEnrollments->first()?->curriculum?->major_degree_level_id ?? null,
                     'gpa' => $gpa,
                     'credits' => $totalCredits,
                     'courses' => ($needsEvaluation || $noEvaluationForm) ? [] : $subjects->values(),
@@ -1473,6 +1603,8 @@ class TranscriptController extends Controller implements HasMiddleware
                 'faculty' => $facultyName,
                 'year' => $yearName,
                 'generation' => $generationName,
+                'enrolled_majors' => $enrolledMajors,
+                'selected_major_id' => $selectedMajorId,
             ],
             'academic_history' => $grouped,
         ]);
@@ -1513,6 +1645,6 @@ class TranscriptController extends Controller implements HasMiddleware
             return response()->json(['error' => 'Unauthorized or student record not found'], 403);
         }
 
-        return $this->showPdf($user->student->id);
+        return $this->showPdf($request, $user->student->id);
     }
 }

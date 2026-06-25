@@ -2,14 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Models\Content\Slideshow;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Cache; // <--- កុំភ្លេច Import Cache
-
 use Illuminate\Routing\Controllers\HasMiddleware;
-use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Routing\Controllers\Middleware; // <--- កុំភ្លេច Import Cache
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class SlideshowController extends Controller implements HasMiddleware
 {
@@ -23,13 +21,15 @@ class SlideshowController extends Controller implements HasMiddleware
             new Middleware('permission:system.banners.delete', only: ['destroy']),
         ];
     }
+
     // 1. Get Slides (Clean & Cached)
     public function index()
     {
         try {
             return Slideshow::getSlides();
         } catch (\Exception $e) {
-            Log::error("Slideshow index error: " . $e->getMessage());
+            Log::error('Slideshow index error: '.$e->getMessage());
+
             return response()->json(['error' => 'Failed to load slides'], 500);
         }
     }
@@ -63,7 +63,7 @@ class SlideshowController extends Controller implements HasMiddleware
             $request->validate([
                 'image' => 'required|image|max:4096',
                 'link' => 'nullable|string',
-                'sort_order' => 'nullable|integer'
+                'sort_order' => 'nullable|integer',
             ]);
 
             $path = $request->file('image')->store('slideshows', 'public');
@@ -82,7 +82,8 @@ class SlideshowController extends Controller implements HasMiddleware
                 return response()->json(['error' => $e->getMessage()], 422);
             }
 
-            Log::error("Slideshow store error: " . $e->getMessage());
+            Log::error('Slideshow store error: '.$e->getMessage());
+
             return response()->json(['error' => 'Failed to create slide'], 500);
         }
     }
@@ -96,7 +97,7 @@ class SlideshowController extends Controller implements HasMiddleware
             $request->validate([
                 'image' => 'nullable|image|max:4096',
                 'link' => 'nullable|string',
-                'sort_order' => 'nullable|integer'
+                'sort_order' => 'nullable|integer',
             ]);
 
             if ($request->hasFile('image')) {
@@ -104,14 +105,19 @@ class SlideshowController extends Controller implements HasMiddleware
                 $slide->image = $path;
             }
 
-            if ($request->has('link')) $slide->link = $request->link;
-            if ($request->has('sort_order')) $slide->sort_order = $request->sort_order;
+            if ($request->has('link')) {
+                $slide->link = $request->link;
+            }
+            if ($request->has('sort_order')) {
+                $slide->sort_order = $request->sort_order;
+            }
 
             $slide->save(); // Trigger 'saved' event -> Clear Cache
 
             return response()->json($slide);
         } catch (\Exception $e) {
-            Log::error("Slideshow update error: " . $e->getMessage());
+            Log::error('Slideshow update error: '.$e->getMessage());
+
             return response()->json(['error' => 'Failed to update slide'], 500);
         }
     }
@@ -125,7 +131,8 @@ class SlideshowController extends Controller implements HasMiddleware
 
             return response()->json(['message' => 'Deleted successfully']);
         } catch (\Exception $e) {
-            Log::error("Slideshow delete error: " . $e->getMessage());
+            Log::error('Slideshow delete error: '.$e->getMessage());
+
             return response()->json(['error' => 'Failed to delete slide'], 500);
         }
     }

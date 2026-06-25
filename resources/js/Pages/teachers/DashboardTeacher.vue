@@ -1,371 +1,349 @@
 <script setup>
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { Link, router } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
 import { theme } from 'ant-design-vue'
 import {
-    CalendarOutlined,
-    UserOutlined,
-    RightOutlined,
-    ClockCircleOutlined,
-    EnvironmentOutlined,
-    BookOutlined,
-    FileTextOutlined,
-    BellOutlined,
-    FilePdfOutlined,
-    ArrowRightOutlined
+  StarFilled,
+  TrophyOutlined,
+  CheckCircleOutlined,
+  ExclamationCircleOutlined,
+  BulbOutlined,
+  ArrowRightOutlined
 } from '@ant-design/icons-vue'
 import WelcomeSection from './components/WelcomeSection.vue'
-import ActionCard from '@/Pages/components/ActionCard.vue'
-import dayjs from 'dayjs'
 import Btn from '@/Pages/components/buttons/Btn.vue'
 
 const { useToken } = theme
 const { token } = useToken()
 
 const props = defineProps({
-    data: Object,
-    options: Object,
-    filters: Object
+  data: Object,
+  options: Object,
+  filters: Object
 })
 
 const selectedYear = ref(props.filters.academic_year_id)
 const selectedSemester = ref(props.filters.semester_id)
 
 const handleFilterChange = () => {
-    router.get(route('dashboard.teachers'), {
-        academic_year_id: selectedYear.value,
-        semester_id: selectedSemester.value
-    }, {
-        preserveState: true,
-        preserveScroll: true
-    })
+  router.get(route('dashboard.teachers'), {
+    academic_year_id: selectedYear.value,
+    semester_id: selectedSemester.value
+  }, { preserveState: true, preserveScroll: true })
 }
 
 const teacher = computed(() => props.data.teacher)
-const schedules = computed(() => props.data.schedules || [])
-const announcements = computed(() => props.data.announcements || [])
 
-const detailVisible = ref(false)
-const selectedAnnouncement = ref(null)
-
-const showDetail = (item) => {
-    selectedAnnouncement.value = item
-    detailVisible.value = true
+const getScoreColor = (avg) => {
+  const v = parseFloat(avg)
+  if (v >= 4.5) return '#10b981'
+  if (v >= 4.0) return '#3b82f6'
+  if (v >= 3.0) return '#f59e0b'
+  return '#ef4444'
 }
 
-const formatDate = (date) => {
-    if (!date) return t('not_set')
-    return dayjs(date).format('DD MMM YYYY')
-}
-
-const translateDay = (dayEn) => {
-    const lowerDay = dayEn.toLowerCase();
-    return t(lowerDay);
-}
-
-const todayStr = dayjs().format('ddd')
-
-const getTimetablePdfUrl = (item) => {
-    const params = new URLSearchParams({
-        major_degree_level_id: item.major_degree_level_id,
-        academic_years_id: item.academic_year_id,
-        generation_id: item.generation_id,
-        shift_id: item.shift_id,
-        year_level: item.year_level,
-        semester_id: item.semester_id
-    })
-    return `/timetables/pdf?${params.toString()}`
+const getScoreGrade = (avg) => {
+  const v = parseFloat(avg)
+  if (v >= 4.5) return 'A (ល្អណាស់)'
+  if (v >= 4.0) return 'B (ល្អ)'
+  if (v >= 3.0) return 'C (មធ្យម)'
+  return 'D (ខ្សោយ)'
 }
 
 const hoveredIndex = ref(null)
+
+const evalSummary = computed(() => props.data.evaluationSummary || null)
+
+const getGroupColor = (score) => {
+  const v = parseFloat(score)
+  if (v >= 4.5) return { bar: '#10b981', text: '#059669', darkText: '#34d399', tag: 'success' }
+  if (v >= 4.0) return { bar: '#3b82f6', text: '#2563eb', darkText: '#60a5fa', tag: 'processing' }
+  if (v >= 3.0) return { bar: '#f59e0b', text: '#d97706', darkText: '#fbbf24', tag: 'warning' }
+  return { bar: '#ef4444', text: '#dc2626', darkText: '#f87171', tag: 'error' }
+}
 </script>
 
 <template>
-            <PageHeader :title="$t('dashboard')" >
-                <template #extra>
-                      
-                            <a-select 
-                                 v-model:value="selectedYear" 
-                                placeholder="Academic Year"
-                                class="min-w-[160px] "
-                                @change="() => { selectedSemester = null; handleFilterChange(); }"
-                            >
-                                <a-select-option v-for="y in options.academicYears" :key="y.id" :value="y.id">
-                                    {{ y.name }}
-                                </a-select-option>
-                            </a-select>
-                       
+  <PageHeader :title="$t('dashboard')">
+    <template #extra>
+      <a-space :size="8">
+        <a-select
+        class="w-[200px]"
+          v-model:value="selectedYear"
+          placeholder="ឆ្នាំសិក្សា"
+          allow-clear
+          @change="() => { selectedSemester = null; handleFilterChange() }"
+        >
+          <a-select-option v-for="y in options.academicYears" :key="y.id" :value="y.id">
+            {{ y.name }}
+          </a-select-option>
+        </a-select>
 
-                      <a-select 
-                                 v-model:value="selectedSemester" 
-                                placeholder="Semester"
-                                class="min-w-[130px]"
-                                @change="handleFilterChange"
-                            >
-                                <a-select-option v-for="s in options.semesters" :key="s.id" :value="s.id">
-                                    {{ s.name }}
-                                </a-select-option>
-                            </a-select>
-                </template>
-            </PageHeader>
+        <a-select
+        class="w-[200px]"
+          v-model:value="selectedSemester"
+          placeholder="ឆមាស"
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                <div class="lg:col-span-8 space-y-8">
-                    <WelcomeSection :teacher="teacher" />
-                    
-                    <!-- Management Evaluation Banner -->
-                    <div v-if="$props.data.isManagement && $props.data.managementEvaluationForm" class="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-[2rem] p-6 shadow-xl text-white">
-                        <div class="flex items-center justify-between gap-4 flex-wrap">
-                            <div>
-                                <h3 class="text-xl font-bold mb-1">{{ $t('management_evaluation') || 'ការវាយតម្លៃដោយថ្នាក់ដឹកនាំ' }}</h3>
-                                <p class="text-blue-100 text-sm m-0">
-                                    {{ $t('management_eval_desc') || 'សូមចូលរួមវាយតម្លៃសាស្ត្រាចារ្យក្នុងមហាវិទ្យាល័យរបស់អ្នក' }}
-                                </p>
-                            </div>
-                            <div>
-                                <Link :href="`/evaluation/f/${$props.data.managementEvaluationForm.slug}`">
-                                    <a-button type="primary" size="large" class="!bg-white !text-indigo-600 hover:!bg-indigo-50 border-0 font-bold px-8 shadow-md">
-                                        {{ $props.data.needsEvaluation ? 'វាយតម្លៃឥឡូវនេះ' : 'មើលលទ្ធផល' }}
-                                    </a-button>
-                                </Link>
-                            </div>
-                        </div>
-                    </div>
+          allow-clear
+          @change="handleFilterChange"
+        >
+          <a-select-option v-for="s in options.semesters" :key="s.id" :value="s.id">
+            {{ s.name }}
+          </a-select-option>
+        </a-select>
+      </a-space>
+    </template>
+  </PageHeader>
+
+  <div class="grid  items-start">
+
+    <!-- ══════════════════════════ LEFT COLUMN (8/12) ══════════════════════════ -->
+    <div class="lg:col-span-8 space-y-6">
+
+      <!-- Hero Welcome — gradient adapts in both modes -->
+      <WelcomeSection :teacher="teacher" />
 
 
-                    <!-- Teaching Schedule -->
-                    <div class="bg-white hidden dark:bg-antdark rounded-[2.8rem] shadow-2xl border-0 dark:border dark:border-slate-800 overflow-hidden transition-all duration-500 hover:shadow-primary/5">
-                        <div class="p-8 md:p-10 border-b dark:border-slate-800 flex flex-wrap items-center justify-between gap-6 bg-slate-50/30 dark:bg-white/2">
-                            <div class="flex items-center gap-4">
-                                <div class="w-12 h-12 rounded-2xl flex items-center justify-center bg-primary/10 text-primary shadow-inner"
-                                    :style="{ backgroundColor: token.colorPrimary + '15', color: token.colorPrimary }">
-                                    <CalendarOutlined class="text-xl" />
-                                </div>
-                                <div>
-                                    <h3 class="!text-xl font-black !text-slate-900 dark:!text-white !m-0 tracking-tight">
-                                        {{ $t('teaching_schedule') }}
-                                    </h3>
-                                    <p class="m-0 text-slate-400 text-xs font-medium">Your assigned classes and teaching slots</p>
-                                </div>
-                            </div>
-                             <div class="flex items-center gap-4">
-                                <a-tag color="success" class="!px-4 !py-1 !rounded-xl !border-none font-black text-[10px] shadow-sm uppercase tracking-wider">
-                                    {{ $t('current_day') }}: {{ translateDay(todayStr) }}
-                                </a-tag>
-                                <Btn 
-                                     routeName="teachers.myTimetable"
-                                    gradient="primary"
-                                    class="!px-6 !py-2.5 !rounded-2xl !text-[11px] shadow-xl shadow-primary/20 hover:scale-105 transition-transform"
-                                    :icon-name="CalendarOutlined"
-                                    :text="$t('my_timetable')"
-                                />
-                            </div>
-                        </div>
-
-                        <div class="p-8 md:p-10">
-                            <div v-if="schedules.length === 0" class="py-24 text-center">
-                                <a-empty :description="$t('no_teaching_schedule')" />
-                            </div>
-                            <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div v-for="(item, index) in schedules" :key="index" 
-                                    class="group relative bg-white dark:bg-antdark rounded-[2.5rem] p-8 border-2 transition-all duration-500 overflow-hidden"
-                                    :class="item.time_slot?.session_day === todayStr 
-                                        ? 'border-primary/20 bg-primary/2 shadow-2xl shadow-primary/10' 
-                                        : 'border-slate-100 dark:border-white/5 bg-slate-50 dark:bg-white/2 hover:border-slate-200'"
-                                    @mouseenter="hoveredIndex = index"
-                                    @mouseleave="hoveredIndex = null">
-                                    
-                                    <div class="flex items-start justify-between mb-6">
-                                        <div class="space-y-1">
-                                            <a-tag :color="item.time_slot?.session_day === todayStr ? 'success' : 'processing'" class="m-0 rounded-lg !px-3 !py-0.5 !border-none font-black text-[9px] uppercase tracking-widest mb-3">
-                                                {{ translateDay(item.time_slot?.session_day) }}
-                                            </a-tag>
-                                            <h4 class="text-base font-black text-slate-900 dark:text-white leading-tight m-0">{{ item.subject?.name }}</h4>
-                                        </div>
-                                        <div class="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 flex items-center justify-center shadow-sm group-hover:shadow-md transition-all">
-                                            <BookOutlined class="text-xl text-slate-400 group-hover:text-primary transition-colors" />
-                                        </div>
-                                    </div>
-
-                                    <div class="space-y-4 pt-6 border-t border-slate-200/50 dark:border-white/5">
-                                        <div class="grid grid-cols-2 gap-4">
-                                            <div class="flex items-center gap-2.5">
-                                                <div class="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center text-xs shadow-inner">
-                                                    <ClockCircleOutlined />
-                                                </div>
-                                                <span class="text-[11px] font-bold text-slate-500">{{ item.time_slot?.session_time_start }} - {{ item.time_slot?.session_time_end }}</span>
-                                            </div>
-                                            <div class="flex items-center gap-2.5">
-                                                <div class="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center text-xs shadow-inner">
-                                                    <EnvironmentOutlined />
-                                                </div>
-                                                <span class="text-[11px] font-bold text-slate-500">{{ item.room?.name || 'N/A' }}</span>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="flex items-center gap-2.5">
-                                            <div class="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center text-xs shadow-inner">
-                                                <UserOutlined />
-                                            </div>
-                                            <span class="text-[11px] font-bold text-slate-400 truncate">{{ item.major_degree_level?.major?.name }}</span>
-                                            <a-tag v-if="item.semester" class="m-0 !px-2 !py-0 !rounded-md !bg-slate-200/50 dark:!bg-white/10 !text-[9px] !text-slate-500 !border-none font-black uppercase ml-auto">
-                                                {{ item.semester.name }}
-                                            </a-tag>
-                                        </div>
-                                    </div>
-
-                                    <!-- Modern Quick Actions Overlay -->
-                                    <div class="absolute inset-0 bg-slate-900/90 backdrop-blur-md flex flex-col items-center justify-center gap-4 p-8 rounded-[2.5rem] opacity-0 translate-y-8 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-500 z-20">
-                                        <div class="grid grid-cols-2 gap-3 w-full">
-                                             <Btn 
-                                                routeName="teachers.students.score"
-                                                gradient="primary"
-                                                class="!w-full !py-6 !rounded-2xl !text-[10px] shadow-2xl shadow-blue-500/40 font-black uppercase tracking-widest"
-                                                :icon-name="FileTextOutlined"
-                                                :text="$t('input_scores_action') || 'Scores'"
-                                            />
-
-                                             <Btn 
-                                                routeName="teachers.students"
-                                                gradient="warning"
-                                                class="!w-full !py-6 !rounded-2xl !text-[10px] shadow-2xl shadow-amber-500/40 font-black uppercase tracking-widest"
-                                                :icon-name="UserOutlined"
-                                                :text="$t('student_list') || 'Students'"
-                                            />
-                                             <Btn 
-                                                :href="getTimetablePdfUrl(item)"
-                                                gradient="danger"
-                                                class="!w-full !py-6 !rounded-2xl !text-[10px] shadow-2xl shadow-red-500/40 font-black uppercase tracking-widest"
-                                                :icon-name="FilePdfOutlined"
-                                                text="PDF REPORT"
-                                            />
-                                        </div>
-                                        <a-button type="link" class="!text-white/40 !text-[9px] !font-bold !uppercase !tracking-widest hover:!text-white transition-colors">
-                                            Close Overlay
-                                        </a-button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+      <div v-if="$props.data.needsEvaluation">
+        sssssss
+      </div>
+   
+      <!-- Management Evaluation Banner -->
+      <div
+    
+        v-if="$props.data.isManagement && $props.data.managementEvaluationForm "
+        class="relative overflow-hidden rounded-3xl p-7 shadow-xl"
+        style="background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 50%, #2563eb 100%);"
+      >
+        <div   class="absolute -top-8 -right-8 w-32 h-32 rounded-full pointer-events-none"
+          style="background: radial-gradient(circle, rgba(147,197,253,0.15), transparent)"></div>
+        <div class="flex items-center justify-between gap-4 flex-wrap">
+          <div>
+            <h3 class="text-xl font-black mb-1" style="color: #fff;">
+              {{ 'ការវាយតម្លៃដោយថ្នាក់ដឹកនាំ' }}
+            </h3>
+            <p class="text-sm m-0" style="color: rgba(191,219,254,0.9);">
+              {{  'សូមចូលរួមវាយតម្លៃសាស្ត្រាចារ្យក្នុងមហាវិទ្យាល័យ' }}
+            </p>
+          </div>
 
 
-
-                </div>
-
-                <!-- Sidebar Column -->
-                <div class="lg:col-span-4 space-y-8">
-
-
-
-
-
-                              <!-- Performance Evaluation Analytics -->
-              
-
-  <a-typography-title :level="4" style="margin:0">
-                                    {{ $t('performance_evaluation') }}
-                                </a-typography-title>
-
-                        <!-- <template #extra>
-                            <div style="text-align:right">
-                                <div class="text-uppercase text-secondary">
-                                    Selected Period Avg
-                                </div>
-
-                                <a-typography-title :level="3" style="margin:0;color:#1677ff">
-                                    {{ props.data.evaluationStats?.current_avg || 0 }}/5
-                                </a-typography-title>
-                            </div>
-                        </template> -->
-
-                        <a-empty v-if="!props.data.evaluationStats?.history?.length"
-                            description="No evaluation history available yet." />
-
-                        <a-row v-else :gutter="[16, 16]">
-                            <a-col v-for="(hist, index) in props.data.evaluationStats.history" :key="index" :xs="24"
-                             >
-                              
-                                <a-card hoverable size="small">
-                                    <div class="flex justify-between">
-                                        <div>
-                                            <a-typography-text type="secondary">
-                                                {{ hist.academic_year }}
-                                            </a-typography-text>
-
-                                            <br>
-
-                                            <a-typography-text strong>
-                                                Semester {{ hist.semester }}
-                                            </a-typography-text>
-                                        </div>
-
-                                        <a-statistic :value="hist.avg_score" :precision="2" />
-                                    </div>
-
-                                    <a-progress :percent="(hist.avg_score / 5) * 100" :show-info="false"
-                                        status="active" />
-
-                                    <div style="
-                        display:flex;
-                        justify-content:space-between;
-                        align-items:center;
-                    ">
-                                        <a-typography-text type="secondary">
-                                            {{ hist.responses }} Responses
-                                        </a-typography-text>
-
-                                        <Link :href="route(
-                                            'dashboard.teachers.evaluation',
-                                            {
-                                                academic_year_id:
-                                                    hist.academic_year_id,
-                                                semester_id:
-                                                    hist.semester_id
-                                            }
-                                        )">
-                                            <a-button type="link">
-                                                {{ $t('view_details') }}
-                                            </a-button>
-                                        </Link>
-                                    </div>
-                                </a-card>
-                            </a-col>
-                        </a-row>
+          <Link v-if="$props.data.needsEvaluation" :href="`/evaluation/f/${$props.data.managementEvaluationForm.slug}`" >
+            <a-button size="large" class="!border-0 !font-bold !rounded-2xl !px-8"
+            
+              style="background: rgba(255,255,255,0.15); color: white; backdrop-filter: blur(8px);">
+              {{ $props.data.needsEvaluation ? 'វាយតម្លៃឥឡូវនេះ' : 'បានវាយតម្លៃហើយ' }}
+            </a-button>
+          </Link>
 
 
+        </div>
 
 
+      </div>
 
 
-                    <!-- Quick Links -->
-                    <!-- <div class="space-y-4">
-
-                        <ActionCard 
-                            :title="$t('input_scores_action') || 'បញ្ចូលពិន្ទុ'"
-                            :description="$t('student_grading_subtitle') || 'Grading & Scores'"
-                            icon="FileTextOutlined"
-                            href="/teacher-portal/students/score"
-                        />
-                        <ActionCard 
-                            :title="$t('my_students') || 'សិស្សរបស់ខ្ញុំ'"
-                            :description="$t('view_your_student_list') || 'Student Directory'"
-                            icon="UserOutlined"
-                            href="/teacher-portal/students"
-                        />
-                    </div> -->
-
-               
-                </div>
+      <!-- ══════════ EVALUATION SUMMARY & RECOMMENDATIONS ══════════ -->
+      <div
+        v-if="evalSummary"
+      >
+        <!-- Section Header -->
+        <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-4 bg-slate-50 dark:bg-slate-800/80">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0"
+              style="background: linear-gradient(135deg, #6366f1, #8b5cf6); box-shadow: 0 4px 12px rgba(99,102,241,0.25);">
+              <TrophyOutlined class="text-white text-base" />
             </div>
+            <div>
+              <h3 class="text-base font-black m-0 text-slate-800 dark:text-white">លទ្ធផលវាយតម្លៃ &amp; អនុសាសន៍</h3>
+            </div>
+          </div>
 
-            <!-- Announcement Modal -->
-        
+
+
+          <!-- Overall avg badge -->
+          <div v-if="evalSummary.has_data">
+
+
+
+            <div class="text-2xl font-black" :style="{ color: getGroupColor(evalSummary.current_avg).bar }">
+              {{ parseFloat(evalSummary.current_avg || 0).toFixed(2) }}
+            </div>
+          </div>
+        </div>
+
+        <!-- No data -->
+        <div v-if="!evalSummary.has_data" class="py-16 text-center">
+          <a-empty description="មិនទាន់មានទិន្នន័យវាយតម្លៃ" class="opacity-40" />
+        </div>
+
+        <div v-else class="p-6 space-y-8">
+
+          <!-- 1. Criteria Group Progress Bars -->
+          <div>
+   <a-card 
+  :bordered="false" 
+  class="shadow-sm rounded-2xl border-l-4 border-indigo-500 mb-4" 
+  style="background: rgba(99, 102, 241, 0.04)"
+>
+  <div class="flex items-center">
+    <BulbOutlined class="text-indigo-500 dark:text-indigo-400 text-lg mr-2" />
+    <h4 class="text-xs font-bold text-indigo-850 dark:text-indigo-300 m-0">ពិន្ទុតាមក្រុមលក្ខណៈ</h4>
+  </div>
+  
+  </a-card>
+          
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div
+                v-for="group in evalSummary.groups"
+                :key="group.group_id"
+                class="rounded-2xl p-4 border border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:shadow-sm transition-shadow"
+              >
+                <div class="flex justify-between items-center mb-2">
+                  <span class="text-[12px] font-bold text-slate-700 dark:text-slate-200 flex-1 leading-snug pr-2">{{ group.name }}</span>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="font-black text-base" :style="{ color: getGroupColor(group.average_score).bar }">
+                      {{ parseFloat(group.average_score).toFixed(2) }}
+                    </span>
+                    <span class="text-[10px] text-slate-400 dark:text-slate-500 font-medium">/5</span>
+                  </div>
+                </div>
+
+                <a-progress
+                  :percent="Math.round((group.average_score / 5) * 100)"
+                  :show-info="false"
+                  :stroke-color="getGroupColor(group.average_score).bar"
+                  :stroke-width="7"
+                />
+              </div>
+
+            </div>
+          </div>
+
+          <!-- 2. Strengths & Improvements side-by-side -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+
+
+
+
+            
+  <a-card 
+  v-if="evalSummary.strengths?.length" 
+  :bordered="false" 
+  class="shadow-sm rounded-2xl border-l-4 border-emerald-500 mb-4" 
+  style="background: rgba(16, 185, 129, 0.04)"
+>
+  <div class="flex items-center mb-3">
+    <LikeOutlined class="text-emerald-600 text-lg mr-2" />
+    <h4 class="text-xs font-bold text-emerald-850 dark:text-emerald-300 m-0">ចំណុចខ្លាំង</h4>
+  </div>
+  
+  <div class="space-y-3">
+    <div 
+      v-for="s in evalSummary.strengths" 
+      :key="s.group_id" 
+      class="flex items-start text-xs text-emerald-950 dark:text-emerald-200 leading-relaxed"
+    >
+      <CheckCircleFilled class="text-emerald-500 mr-2 mt-0.5 shrink-0" />
+      <div>
+        <div class="font-bold text-emerald-800 dark:text-emerald-300">{{ s.name }}</div>
+        <div class="text-emerald-600 dark:text-emerald-400 mt-0.5">{{ s.feedback }}</div>
+      </div>
+    </div>
+  </div>
+</a-card>
+
+<a-card 
+  v-else 
+  :bordered="false" 
+  class="shadow-sm rounded-2xl border-l-4 border-slate-300 mb-4" 
+  style="background: rgba(148, 163, 184, 0.04)"
+>
+  <div class="text-xs text-slate-500 italic">
+    មិនមានចំណុចលេចធ្លោពិន្ទុខ្ពស់ (>= 4.0) នៅឡើយទេ។
+  </div>
+</a-card>
+
+
+<a-card 
+  v-if="evalSummary.improvements?.length" 
+  :bordered="false" 
+  class="shadow-sm rounded-2xl border-l-4 border-amber-500" 
+  style="background: rgba(245, 158, 11, 0.04)"
+>
+  <div class="flex items-center mb-3">
+    <BulbOutlined class="text-amber-600 text-lg mr-2" />
+    <h4 class="text-xs font-bold text-amber-850 dark:text-amber-300 m-0">ចំណុចត្រូវកែលម្អ</h4>
+  </div>
+  
+  <div class="space-y-3">
+    <div 
+      v-for="imp in evalSummary.improvements" 
+      :key="imp.group_id" 
+      class="flex items-start text-xs text-amber-955 dark:text-amber-200 leading-relaxed"
+    >
+      <InfoCircleFilled class="text-amber-500 mr-2 mt-0.5 shrink-0" />
+      <div>
+        <div class="font-bold text-amber-800 dark:text-amber-300">{{ imp.name }}</div>
+        <div class="text-amber-600 dark:text-amber-400 mt-0.5">{{ imp.feedback }}</div>
+      </div>
+    </div>
+  </div>
+</a-card>
+
+
+<a-card 
+  v-else 
+  :bordered="false" 
+  class="shadow-sm rounded-2xl border-l-4 border-emerald-500" 
+  style="background: rgba(16, 185, 129, 0.04)"
+>
+  <div class="text-xs text-slate-500 italic">
+    គ្រូទទួលបានពិន្ទុខ្ពស់គ្រប់ផ្នែកទាំងអស់! (រក្សាគុណភាពបង្រៀនឱ្យបានល្អបន្តទៀត)
+  </div>
+</a-card>
+
+
+
+
+
+
+
+
+
+
+
+
+
+          </div>
+
+          <!-- 3. Link to full report -->
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-700">
+            <Link :href="route('dashboard.teachers.evaluation', { academic_year_id: filters.academic_year_id, semester_id: filters.semester_id })">
+              <a-button
+                block
+                type="default"
+                class="!rounded-2xl !font-bold !h-11 !text-[12px] !border-indigo-200 dark:!border-indigo-700 !text-indigo-600 dark:!text-indigo-400 hover:!border-indigo-400 dark:hover:!border-indigo-500 hover:!text-indigo-700 dark:hover:!text-indigo-300"
+              >
+                <ArrowRightOutlined class="mr-1" />
+                មើលរបាយការណ៍ពេញលេញ
+              </a-button>
+            </Link>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ══════════════════════════ RIGHT SIDEBAR (4/12) ══════════════════════════ -->
+    <div class="lg:col-span-4 space-y-6">
+
+ 
+
+    </div>
+  </div>
 </template>
-
-
-

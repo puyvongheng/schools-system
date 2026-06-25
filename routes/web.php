@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Dashboard\DashboardController;
-use App\Http\Controllers\Dashboard\DashboardParentController;
 use App\Http\Controllers\Dashboard\DashboardStudentController;
 use App\Http\Controllers\Dashboard\DashboardTeacherController;
 use Illuminate\Support\Facades\Auth;
@@ -58,7 +57,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard/students', [DashboardStudentController::class, 'index'])->name('dashboard.students');
     Route::get('/dashboard/teachers', [DashboardTeacherController::class, 'index'])->name('dashboard.teachers');
     Route::get('/dashboard/teachers/evaluations', [DashboardTeacherController::class, 'myEvaluation'])->name('dashboard.teachers.evaluation');
-    Route::get('/dashboard/parents', [DashboardParentController::class, 'index'])->middleware(['role:Parent'])->name('dashboard.parents');
     Route::get('/dashboard', [DashboardController::class, 'index'])->middleware(['role:Admin|Accountant|Super-Admin|Department Admin|AcademicManager'])->name('dashboard');
     Route::post('/dashboard/pdf', [DashboardController::class, 'pdf'])->middleware(['role:Admin|Accountant|Super-Admin|Department Admin|AcademicManager'])->name('dashboard.pdf');
     Route::get('/dashboard/tuition-fee-distribution', [DashboardController::class, 'tuitionFeeDistribution'])->middleware(['role:Admin|Accountant|Super-Admin|Department Admin|AcademicManager'])->name('dashboard.tuition.distribution');
@@ -172,8 +170,4 @@ Route::middleware('auth')->group(function () {
     Route::post('/notifications/settings', [NotificationController::class, 'updateSettings']);
     Route::post('/notifications/subscription', [NotificationController::class, 'updateSubscription']);
     Route::get('/notifications/vapid-key', [NotificationController::class, 'vapidPublicKey']);
-
-    Route::get('/payment-methods-list', function () {
-        return \App\Models\Payment\PaymentMethod::where('status', true)->get();
-    });
 });

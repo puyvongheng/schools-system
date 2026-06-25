@@ -36,7 +36,7 @@ class CmsPublicController extends Controller
 
         return Inertia::render('cms/Public/Index', [
             'posts' => Inertia::defer($getPosts),
-            'categories' => Inertia::defer(fn() => Cache::remember('cms_categories_all', 3600, fn () => CmsCategory::all())),
+            'categories' => Inertia::defer(fn () => Cache::remember('cms_categories_all', 3600, fn () => CmsCategory::all())),
             'filters' => $request->only(['search', 'category']),
         ])->withViewData([
             'meta_title' => 'ព័ត៌មាន និងព្រឹត្តិការណ៍',
@@ -60,7 +60,7 @@ class CmsPublicController extends Controller
                 'description' => Str::limit(strip_tags($post->content), 160),
                 'image' => $post->featured_image ? asset('storage/'.$post->featured_image) : null,
             ],
-            'relatedPosts' => Inertia::defer(fn() => CmsPost::where('status', 'published')
+            'relatedPosts' => Inertia::defer(fn () => CmsPost::where('status', 'published')
                 ->where('id', '!=', $post->id)
                 ->where(function ($q) use ($post) {
                     if ($post->category_id) {

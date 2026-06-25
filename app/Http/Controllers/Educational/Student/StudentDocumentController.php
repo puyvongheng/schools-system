@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Educational\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Student\StudentDocument;
 use Illuminate\Http\Request;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
@@ -22,17 +21,19 @@ class StudentDocumentController extends Controller implements HasMiddleware
     public function show($studentId)
     {
         $document = StudentDocument::where('student_id', $studentId)->first();
+
         return response()->json([
             'success' => true,
             'data' => $document,
         ]);
     }
+
     public function update(Request $request, $studentId)
     {
         $data = $request->validate([
-            'identity_card_no'          => 'nullable|string|max:50',
-            'identity_card_photo'        => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
-            'high_school_diploma_image'  => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'identity_card_no' => 'nullable|string|max:50',
+            'identity_card_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'high_school_diploma_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
         ]);
 
         $document = StudentDocument::where('student_id', $studentId)->first();

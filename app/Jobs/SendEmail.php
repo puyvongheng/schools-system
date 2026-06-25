@@ -1,9 +1,12 @@
 <?php
+
 namespace App\Jobs;
+
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Mail;
+
 class SendEmail implements ShouldQueue
 {
     use Queueable;

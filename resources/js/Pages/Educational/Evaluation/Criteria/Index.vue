@@ -4,34 +4,9 @@
       <template #extra>
            <BtnCreate   v-if="hasPermission('evaluations.evaluationcriteria.create')"  @click="openCreateModal"/>
           <BtnCreate :text="t('manage_templates')" v-if="hasPermission('evaluations.evaluationcriteria.edit')" @click="openCategoryModal()"/>
-        <!-- Export Dropdown -->
-          <!-- <PdfExporter 
-            :pdf-url="route('evaluation.criteria.export', { ...filterData, format: 'xlsx' })" 
-            :show-drawer="false"
-          >
-            <template #button-label>Export Excel</template>
-          </PdfExporter>
+          <BtnCreate text="គ្រប់គ្រងក្រុម (Manage Groups)" v-if="hasPermission('evaluations.evaluationcriteria.edit')" @click="openGroupModal()"/>
 
-          <PdfExporter 
-            :pdf-url="route('evaluation.criteria.export.pdf', { ...filterData })" 
-            :show-drawer="true"
-          >
-            <template #button-label>Export PDF</template>
-          </PdfExporter> -->
-        <!-- <a-upload
-          name="file"
-          :show-upload-list="false"
-          :before-upload="beforeImport"
-          accept=".xlsx,.csv,.xls"
-        >
-          <a-button >
-            <template #icon><UploadOutlined /></template>
-            {{ t('import') }}
-          </a-button>
-        </a-upload> -->
-
-   
-            <A_log :activities="activities" />
+          <A_log :activities="activities" />
 
       </template>
     </PageHeader>
@@ -55,27 +30,16 @@
           </a-form-item>
         </a-col>
 
+
          <a-button v-if="filterData.category_id" @click="openCategoryModal(currentCategory)">
                  <template #icon><EditOutlined /></template> {{ t('edit_template') }}
-               </a-button>
-    
-        <!-- <a-col>
-          <a-form-item class="!mb-0">
-            <a-space>
-               <a-button @click="resetFilters">
-                 <template #icon><ReloadOutlined /></template>
-                 {{ t('clear_filter') }}
-               </a-button>
-               <a-button v-if="filterData.category_id" @click="openCategoryModal(currentCategory)">
-                 <template #icon><EditOutlined /></template> {{ t('edit_template') }}
-               </a-button>
-            </a-space>
-          </a-form-item>
-        </a-col> -->
+          </a-button>
+
       </a-row>
     </a-form>
 
     <br/>
+
       <Deferred data="criteria">
         <template #fallback>
           <div class="p-8 space-y-4">
@@ -83,6 +47,7 @@
           </div>
         </template>
         <div>
+          
       <a-table :columns="columns" :data-source="filteredCriteria" row-key="id">
         <template #bodyCell="{ column, record }">
       
@@ -124,6 +89,14 @@
             </a-select-option>
           </a-select>
         </a-form-item>
+
+        <a-form-item label="ក្រុម (Group)" :validate-status="form.errors.criteria_group_id ? 'error' : ''" :help="form.errors.criteria_group_id">
+          <a-select v-model:value="form.criteria_group_id" placeholder="Select Group" allow-clear>
+            <a-select-option v-for="grp in groups" :key="grp.id" :value="grp.id">
+              {{ grp.name }}
+            </a-select-option>
+          </a-select>
+        </a-form-item>
         
         <a-row :gutter="16">
           <a-col :span="18">
@@ -141,9 +114,7 @@
         <a-form-item :label="t('question_label')" required :validate-status="form.errors.question ? 'error' : ''" :help="form.errors.question">
           <a-textarea v-model:value="form.question" :placeholder="t('enter_question_placeholder')" :rows="4" />
         </a-form-item>
-        <a-form-item :label="t('status')">
-          <a-switch v-model:checked="form.is_active" />
-        </a-form-item>
+   
       </a-form>
     </a-modal>
 
@@ -177,16 +148,58 @@
         <a-form-item :label="t('template_name_label')" required :validate-status="categoryForm.errors.name ? 'error' : ''" :help="categoryForm.errors.name">
           <a-input v-model:value="categoryForm.name" :placeholder="t('example_template_name_placeholder')" />
         </a-form-item>
-        <!-- <a-form-item :label="t('description')">
-          <a-textarea v-model:value="categoryForm.description" :placeholder="t('additional_info_placeholder')" :rows="3" />
-        </a-form-item> -->
-        <!-- <a-form-item :label="t('status')">
-          <a-switch v-model:checked="categoryForm.is_active" />
-        </a-form-item> -->
+
       </a-form>
     </a-modal>
 
  
+
+    <!-- Group Modal -->
+    <a-modal
+      v-model:visible="groupModalVisible"
+      :title="groupForm.id ? 'កែប្រែក្រុម (Edit Group)' : 'បន្ថែមក្រុមថ្មី (Add New Group)'"
+      @ok="submitGroupForm"
+      :confirm-loading="groupForm.processing"
+    >
+      <template #footer>
+        <div class="flex justify-between items-center w-full">
+           <div>
+              <a-popconfirm
+                 v-if="groupForm.id"
+                 :title="t('delete_confirm_title')"
+                 :ok-text="t('delete')"
+                 :cancel-text="t('cancel')"
+                 @confirm="deleteGroup(groupForm.id)"
+              >
+                 <a-button type="primary" danger>លុបក្រុម (Delete Group)</a-button>
+              </a-popconfirm>
+           </div>
+           <a-space>
+              <a-button @click="groupModalVisible = false">{{ t('cancel') }}</a-button>
+              <a-button type="primary" @click="submitGroupForm" :loading="groupForm.processing">{{ t('save') }}</a-button>
+           </a-space>
+        </div>
+      </template>
+      <a-form layout="vertical">
+        <a-form-item label="ឈ្មោះក្រុម (Group Name)" required :validate-status="groupForm.errors.name ? 'error' : ''" :help="groupForm.errors.name">
+          <a-input v-model:value="groupForm.name" placeholder="ឧទាហរណ៍៖ ផ្នែកទី១: គរុកោសល្យ" />
+        </a-form-item>
+        
+        <div class="mt-4" v-if="!groupForm.id">
+          <p class="font-bold mb-2">បញ្ជីក្រុម (Existing Groups):</p>
+          <a-list size="small" :data-source="groups" bordered>
+             <template #renderItem="{ item }">
+                <a-list-item class="flex justify-between">
+                   <span>{{ item.name }}</span>
+                   <a-button type="link" size="small" @click="openGroupModal(item)"><EditOutlined /></a-button>
+                </a-list-item>
+             </template>
+          </a-list>
+        </div>
+      </a-form>
+    </a-modal>
+
+
 
   <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->
   <PrintReportLayout
@@ -210,7 +223,7 @@
           <tr v-for="(item, index) in filteredCriteria" :key="item.id">
             <td class="text-center">{{ index + 1 }}</td>
             <td class="text-center font-bold">{{ item.code }}</td>
-            <td class="font-bold">{{ item.category?.name || '-' }}</td>
+            <td class="font-bold">{{ item.category?.name || '-' }}<br/><span class="text-xs font-normal text-gray-500">{{ item.group?.name || '' }}</span></td>
             <td style="text-align: left; font-size: 11px;">{{ item.question }}</td>
             <td class="text-center">{{ item.sort_order }}</td>
             <td class="text-center">
@@ -250,6 +263,7 @@ const { hasPermission } = usePermission();
 const props = defineProps({
   criteria: Array,
   categories: Array,
+  groups: Array,
   filters: Object,
   activities: { type: Array, default: () => [] }
 });
@@ -259,6 +273,7 @@ const columns = computed(() => [
   { title: t('code_label'), dataIndex: 'code', key: 'code' },
   // { title: t('id'), dataIndex: 'id', key: 'id' },
   { title: t('template_label'), dataIndex: ['category', 'name'], key: 'category' },
+  { title: 'ក្រុម (Group)', dataIndex: ['group', 'name'], key: 'group' },
   { title: t('question_label'), dataIndex: 'question', key: 'question' },
   { title: t('actions'), key: 'action' },
 ]);
@@ -288,6 +303,7 @@ const resetFilters = () => {
 
 const form = useForm({
   category_id: null,
+  criteria_group_id: null,
   code: '',
   question: '',
   sort_order: 0,
@@ -300,6 +316,12 @@ const categoryForm = useForm({
   name: '',
   description: '',
   is_active: true
+});
+
+const groupModalVisible = ref(false);
+const groupForm = useForm({
+  id: null,
+  name: '',
 });
 
 const currentCategory = computed(() => props.categories.find(c => c.id === filterData.category_id));
@@ -335,6 +357,7 @@ const openCreateModal = () => {
 const openEditModal = (record) => {
   editId.value = record.id;
   form.category_id = record.category_id;
+  form.criteria_group_id = record.criteria_group_id;
   form.code = record.code;
   form.question = record.question;
   form.sort_order = record.sort_order;
@@ -397,6 +420,45 @@ const deleteCategory = (id) => {
       filterData.category_id = null;
     },
     onError: (errors) => {
+    }
+  });
+};
+
+const openGroupModal = (grp = null) => {
+  if (grp) {
+    groupForm.id = grp.id;
+    groupForm.name = grp.name;
+  } else {
+    groupForm.reset();
+    groupForm.id = null;
+  }
+  groupModalVisible.value = true;
+};
+
+const submitGroupForm = () => {
+  if (groupForm.id) {
+    groupForm.put(route('evaluation.groups.update', groupForm.id), {
+      onSuccess: () => {
+        groupModalVisible.value = false;
+      }
+    });
+  } else {
+    groupForm.post(route('evaluation.groups.store'), {
+      onSuccess: () => {
+        groupForm.reset();
+        message.success('Group created successfully');
+      }
+    });
+  }
+};
+
+const deleteGroup = (id) => {
+  groupForm.delete(route('evaluation.groups.destroy', id), {
+    onSuccess: () => {
+      groupModalVisible.value = false;
+    },
+    onError: (errors) => {
+        message.error(errors.error || 'Cannot delete group');
     }
   });
 };

@@ -2,10 +2,10 @@
 
 namespace App\Services\Notification\Telegram\Handlers;
 
-use App\Services\Notification\TelegramService;
-use App\Models\UserInformation\UserInformation;
-use App\Models\UserInformation\TelegramChat;
 use App\Models\User;
+use App\Models\UserInformation\TelegramChat;
+use App\Models\UserInformation\UserInformation;
+use App\Services\Notification\TelegramService;
 
 class PrivateChatHandler
 {
@@ -20,7 +20,7 @@ class PrivateChatHandler
                 $user = User::find($userId);
                 if ($user) {
                     $userInfo = $user->userInformation;
-                    if (!$userInfo) {
+                    if (! $userInfo) {
                         $userInfo = UserInformation::createForUser($user->id, [
                             'first_name' => $update['message']['from']['first_name'] ?? $user->name ?? '',
                             'last_name' => $update['message']['from']['last_name'] ?? '',
@@ -29,16 +29,16 @@ class PrivateChatHandler
 
                     // Check if this telegram_id is already linked to ANOTHER user
                     $existingLink = UserInformation::whereHas('telegramChat', function ($q) use ($chatId) {
-                        $q->where('chat_id', (string)$chatId);
+                        $q->where('chat_id', (string) $chatId);
                     })->where('user_id', '!=', $user->id)->first();
 
                     if ($existingLink) {
                         TelegramService::sendMessage("❌ Telegram នេះត្រូវបានភ្ជាប់ជាមួយគណនីផ្សេងរួចហើយ。\n(This Telegram is already linked to another account.)", $chatId);
                     } else {
                         $chat = TelegramChat::firstOrCreate(
-                            ['chat_id' => (string)$chatId],
+                            ['chat_id' => (string) $chatId],
                             [
-                                'title' => trim(($update['message']['from']['first_name'] ?? '') . ' ' . ($update['message']['from']['last_name'] ?? '')) ?: ($update['message']['from']['username'] ?? 'Unknown'),
+                                'title' => trim(($update['message']['from']['first_name'] ?? '').' '.($update['message']['from']['last_name'] ?? '')) ?: ($update['message']['from']['username'] ?? 'Unknown'),
                                 'type' => \App\Models\UserInformation\TelegramChatType::Person,
                             ]
                         );
@@ -64,13 +64,13 @@ class PrivateChatHandler
             $helpText .= "/start - ចាប់ផ្តើម និងបង្ហាញម៉ឺនុយមេ\n";
             $helpText .= "/info - មើលព័ត៌មានគណនីរបស់អ្នក\n";
             $helpText .= "/help - បង្ហាញបញ្ជីជំនួយនេះ\n\n";
-            $helpText .= "ឬអ្នកក៏អាចប្រើប្រាស់ប៊ូតុងបញ្ជាដែលបង្ហាញនៅលើអេក្រង់ស្រាប់ផងដែរ។";
+            $helpText .= 'ឬអ្នកក៏អាចប្រើប្រាស់ប៊ូតុងបញ្ជាដែលបង្ហាញនៅលើអេក្រង់ស្រាប់ផងដែរ។';
 
             TelegramService::sendMessage($helpText, $chatId);
         } else {
             // --- Fallback ---
             $fallbackText = "⚠️ <b>សោកស្តាយ! ខ្ញុំមិនយល់ពីសារនេះទេ។</b>\n\n";
-            $fallbackText .= "សូមប្រើប្រាស់ប៊ូតុងបញ្ជាខាងក្រោម ឬវាយពាក្យ /start ដើម្បីចាប់ផ្តើមឡើងវិញ៖";
+            $fallbackText .= 'សូមប្រើប្រាស់ប៊ូតុងបញ្ជាខាងក្រោម ឬវាយពាក្យ /start ដើម្បីចាប់ផ្តើមឡើងវិញ៖';
 
             TelegramService::sendMessage($fallbackText, $chatId, []);
         }
@@ -78,20 +78,20 @@ class PrivateChatHandler
 
     protected function showMainMenu($chatId)
     {
-        $welcomeText = "សូមជ្រើសរើសជម្រើសខាងក្រោម៖";
+        $welcomeText = 'សូមជ្រើសរើសជម្រើសខាងក្រោម៖';
         $buttons = [
             [
                 ['text' => '👤 ព័ត៌មានផ្ទាល់ខ្លួន (Profile)', 'callback_data' => 'menu_profile'],
-                ['text' => '📅 កាលវិភាគ (Timetable)', 'callback_data' => 'menu_timetable']
+                ['text' => '📅 កាលវិភាគ (Timetable)', 'callback_data' => 'menu_timetable'],
             ],
             [
                 ['text' => '🆔 មើល Chat ID', 'callback_data' => 'menu_chat_id'],
-                ['text' => '📢 ការប្រកាស', 'callback_data' => 'menu_announcement']
-            ]
+                ['text' => '📢 ការប្រកាស', 'callback_data' => 'menu_announcement'],
+            ],
         ];
 
         $userInfo = UserInformation::whereHas('telegramChat', function ($q) use ($chatId) {
-            $q->where('chat_id', (string)$chatId);
+            $q->where('chat_id', (string) $chatId);
         })->with(['student', 'teacher'])->first();
 
         if ($userInfo) {
@@ -100,7 +100,7 @@ class PrivateChatHandler
                 $user = User::find($userInfo->user_id);
                 if ($user && $user->hasRole('Admin')) {
                     $buttons[] = [
-                        ['text' => '📊 Dashboard', 'callback_data' => 'menu_dashboard']
+                        ['text' => '📊 Dashboard', 'callback_data' => 'menu_dashboard'],
                     ];
                 }
             }
@@ -115,13 +115,13 @@ class PrivateChatHandler
 
         $buttons[] = [
             ['text' => '📤 តេស្ត Send', 'callback_data' => 'test_send'],
-            ['text' => '✏️ តេស្ត Edit', 'callback_data' => 'test_edit']
+            ['text' => '✏️ តេស្ត Edit', 'callback_data' => 'test_edit'],
         ];
         TelegramService::sendMessage($welcomeText, $chatId, [
             'reply_markup' => json_encode([
                 'inline_keyboard' => $buttons,
                 'resize_keyboard' => true,
-            ])
+            ]),
         ]);
     }
 }

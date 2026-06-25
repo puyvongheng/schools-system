@@ -10,10 +10,8 @@ use Maatwebsite\Excel\Concerns\WithUpserts;
 class EvaluationCriteriaImport implements ToModel, WithHeadingRow, WithUpserts
 {
     /**
-    * @param array $row
-    *
-    * @return \Illuminate\Database\Eloquent\Model|null
-    */
+     * @return \Illuminate\Database\Eloquent\Model|null
+     */
     public function model(array $row)
     {
         if (empty($row['code'])) {
@@ -21,7 +19,7 @@ class EvaluationCriteriaImport implements ToModel, WithHeadingRow, WithUpserts
         }
 
         return new EvaluationCriteria([
-            'code'     => (string)$row['code'],
+            'code' => (string) $row['code'],
             'question' => $row['question'],
             'is_active' => strtolower($row['status'] ?? 'active') === 'active',
         ]);

@@ -2,11 +2,11 @@
 
 namespace Database\Seeders\Educational;
 
-use Illuminate\Database\Seeder;
-use App\Models\Educational\Score\ScorePeriod;
-use App\Models\Educational\Score\ScoreFormula;
 use App\Models\Educational\Calendar\AcademicYear;
+use App\Models\Educational\Score\ScoreFormula;
+use App\Models\Educational\Score\ScorePeriod;
 use Carbon\Carbon;
+use Illuminate\Database\Seeder;
 
 class ScoreFlexibilitySeeder extends Seeder
 {
@@ -17,9 +17,10 @@ class ScoreFlexibilitySeeder extends Seeder
     {
         // 1. Get current academic year
         $activeAY = AcademicYear::where('status', true)->first() ?? AcademicYear::first();
-        
-        if (!$activeAY) {
+
+        if (! $activeAY) {
             $this->command->warn('No Academic Year found. Skipping ScoreFlexibilitySeeder.');
+
             return;
         }
 

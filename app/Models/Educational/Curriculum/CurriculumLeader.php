@@ -2,12 +2,12 @@
 
 namespace App\Models\Educational\Curriculum;
 
+use App\Models\Educational\Student\Student;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Educational\Student\Student;
 
-
-enum LeaderRole: string {
+enum LeaderRole: string
+{
     case Monitor = 'monitor';
     case ViceMonitor = 'vice_monitor';
 }

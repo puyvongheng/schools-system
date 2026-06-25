@@ -2,10 +2,8 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
-
-use App\Http\Controllers\Finance\PaymentMethodController;
+use Illuminate\Support\Facades\Route;
 
 /**
  * IMPORTANT FOR NEXT.JS FRONTEND:
@@ -13,7 +11,6 @@ use App\Http\Controllers\Finance\PaymentMethodController;
  * Do NOT change 'apiLogout' to 'destroy'.
  * The Next.js app requires JSON responses with tokens.
  */
-
 Route::post('/login', [AuthenticatedSessionController::class, 'apiLogin']);
 Route::post('/register', [RegisteredUserController::class, 'apiRegister']);
 
@@ -24,7 +21,3 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/status', [AuthenticatedSessionController::class, 'status']);
     Route::post('/logout', [AuthenticatedSessionController::class, 'apiLogout']);
 });
-
-
-
-

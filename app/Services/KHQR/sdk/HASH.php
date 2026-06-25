@@ -14,8 +14,8 @@ class HASH
      */
     public function md5(string $data): string
     {
-        if (!is_string($data)) {
-            throw new \InvalidArgumentException("Data must be a string.");
+        if (! is_string($data)) {
+            throw new \InvalidArgumentException('Data must be a string.');
         }
 
         // Same output format: lowercase hex, no separators

@@ -237,13 +237,13 @@ class UserController extends Controller implements HasMiddleware
     public function assignProfile(Request $request, User $user)
     {
         $request->validate([
-            'type' => 'required|in:teacher,student'
+            'type' => 'required|in:teacher,student',
         ]);
 
         $type = $request->type;
         $userInfo = $user->userInformation;
 
-        if (!$userInfo) {
+        if (! $userInfo) {
             $userInfo = \App\Models\UserInformation\UserInformation::create([
                 'user_id' => $user->id,
                 'first_name' => $user->name,
@@ -257,7 +257,7 @@ class UserController extends Controller implements HasMiddleware
                 return back()->with('error', 'User is already a teacher');
             }
             \App\Models\Educational\Teacher\Teacher::create([
-                'code' => 'TCH-' . strtoupper(substr(uniqid(), -6)),
+                'code' => 'TCH-'.strtoupper(substr(uniqid(), -6)),
                 'user_information_id' => $userInfo->id,
                 'position' => 'teacher',
                 'departments_id' => null,
@@ -268,7 +268,7 @@ class UserController extends Controller implements HasMiddleware
             }
             $latestAcademicYear = \App\Models\Educational\Calendar\AcademicYear::latest('id')->first();
             \App\Models\Educational\Student\Student::create([
-                'code' => 'STU-' . strtoupper(substr(uniqid(), -6)),
+                'code' => 'STU-'.strtoupper(substr(uniqid(), -6)),
                 'user_information_id' => $userInfo->id,
                 'academic_year_id' => $latestAcademicYear ? $latestAcademicYear->id : null,
                 'verification_status' => 'pending',

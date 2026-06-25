@@ -2,9 +2,9 @@
 
 namespace Database\Seeders\Educational;
 
-use Illuminate\Database\Seeder;
 use App\Models\Educational\Timetable\StudyShift;
 use App\Models\Educational\Timetable\TimeSlot;
+use Illuminate\Database\Seeder;
 
 class TimetableSeeder extends Seeder
 {
@@ -19,23 +19,20 @@ class TimetableSeeder extends Seeder
         $evening = StudyShift::updateOrCreate(['name' => 'វេនល្ងាច']);
         $weekend = StudyShift::updateOrCreate(['name' => 'វេនចុងសប្តាហ៍']);
 
-
         $days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
         // 2. Time Slots (ម៉ោងសិក្សា)
 
         // --- Morning Shift (វេនព្រឹក) ---
         foreach ($days as $day) {
-            if ($day === 'Sat' || $day === 'Sun')
+            if ($day === 'Sat' || $day === 'Sun') {
                 continue;
-
-
+            }
 
             TimeSlot::updateOrCreate(
                 ['shift_id' => $morning->id, 'session_day' => $day, 'label' => 'ម៉ោងទី ១ (ព្រឹក)'],
                 ['slot_type' => 'official', 'session_time_start' => '07:30', 'session_time_end' => '08:30', 'is_active' => true]
             );
-
 
             TimeSlot::updateOrCreate(
                 ['shift_id' => $morning->id, 'session_day' => $day, 'label' => 'ម៉ោងទី ២ (ព្រឹក)'],
@@ -47,13 +44,11 @@ class TimetableSeeder extends Seeder
             );
         }
 
-
-
-
         // --- Afternoon Shift (វេនរសៀល) ---
         foreach ($days as $day) {
-            if ($day === 'Sat' || $day === 'Sun')
+            if ($day === 'Sat' || $day === 'Sun') {
                 continue;
+            }
             TimeSlot::updateOrCreate(
                 ['shift_id' => $afternoon->id, 'session_day' => $day, 'label' => 'ម៉ោងទី ១ (រសៀល)'],
                 ['slot_type' => 'official', 'session_time_start' => '13:30', 'session_time_end' => '14:30', 'is_active' => true]
@@ -68,11 +63,11 @@ class TimetableSeeder extends Seeder
             );
         }
 
-
         // --- Evening Shift (វេនល្ងាច) ---
         foreach ($days as $day) {
-            if ($day === 'Sat' || $day === 'Sun')
+            if ($day === 'Sat' || $day === 'Sun') {
                 continue;
+            }
 
             TimeSlot::updateOrCreate(
                 ['shift_id' => $evening->id, 'session_day' => $day, 'label' => 'ម៉ោងទី ១ (ល្ងាច)'],
@@ -82,7 +77,6 @@ class TimetableSeeder extends Seeder
                 ['shift_id' => $evening->id, 'session_day' => $day, 'label' => 'ម៉ោងទី ២ (ល្ងាច)'],
                 ['slot_type' => 'official', 'session_time_start' => '19:00', 'session_time_end' => '20:30', 'is_active' => true]
             );
-
 
         }
 

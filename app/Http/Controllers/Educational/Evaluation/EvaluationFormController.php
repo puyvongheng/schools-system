@@ -624,10 +624,10 @@ class EvaluationFormController extends Controller implements HasMiddleware
             ->where('position', '!=', 'teacher')
             ->whereNotNull('departments_id')
             ->get()
-            ->groupBy(function($t) {
+            ->groupBy(function ($t) {
                 return $t->department?->faculty_id ?? 'no_faculty';
             })
-            ->map(function($group) {
+            ->map(function ($group) {
                 return $group->count();
             });
 

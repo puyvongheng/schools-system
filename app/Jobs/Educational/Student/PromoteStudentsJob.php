@@ -20,6 +20,7 @@ class PromoteStudentsJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     protected $academicYearId;
+
     protected $semesterId;
 
     public function __construct($academicYearId, $semesterId)
@@ -31,19 +32,20 @@ class PromoteStudentsJob implements ShouldQueue
     public function handle()
     {
         Log::info("Starting Bulk Promotion Job for AY:{$this->academicYearId}, Sem:{$this->semesterId}");
-        
+
         $cacheKey = "promotion_progress_{$this->academicYearId}_{$this->semesterId}";
         \Illuminate\Support\Facades\Cache::put($cacheKey, ['percent' => 0, 'status' => 'processing'], 3600);
 
         $students = Student::whereHas('enrollments', function ($q) {
             $q->where('academic_year_id', $this->academicYearId)
-              ->where('semester_id', $this->semesterId)
-              ->where('status', 'active');
+                ->where('semester_id', $this->semesterId)
+                ->where('status', 'active');
         })->get();
 
         $total = $students->count();
         if ($total === 0) {
             \Illuminate\Support\Facades\Cache::put($cacheKey, ['percent' => 100, 'status' => 'completed'], 3600);
+
             return;
         }
 
@@ -58,11 +60,15 @@ class PromoteStudentsJob implements ShouldQueue
                         ->with(['curriculum', 'academicYear'])
                         ->first();
 
-                    if (!$currentEn) return;
+                    if (! $currentEn) {
+                        return;
+                    }
 
                     $targetCurriculum = $this->calculateNextStep($currentEn);
 
-                    if (!$targetCurriculum) return;
+                    if (! $targetCurriculum) {
+                        return;
+                    }
 
                     $type = ($currentEn->semester_id == 1) ? 'next_semester' : 'next_year';
 
@@ -75,21 +81,15 @@ class PromoteStudentsJob implements ShouldQueue
                         ], [
                             'student_registration_id' => $currentEn->student_registration_id,
                             'status' => 'registered',
-                            'remarks' => 'Super-Auto Promoted via Job'
+                            'remarks' => 'Super-Auto Promoted via Job',
                         ]);
                     } else {
-                        $prevReg = StudentRegistration::find($currentEn->student_registration_id);
                         $newReg = StudentRegistration::firstOrCreate([
                             'student_id' => $student->id,
                             'academic_year_id' => $targetCurriculum->academic_year_id,
                         ], [
                             'major_degree_level_id' => $targetCurriculum->major_degree_level_id,
                             'year_level' => $targetCurriculum->year_level,
-                            'total_fee' => 0,
-                            'discount_amount' => $prevReg->discount_amount ?? 0,
-                            'scholarship_percentage' => $prevReg->scholarship_percentage ?? 0,
-                            'final_fee' => 0,
-                            'status' => 'pending'
                         ]);
                         StudentEnrollment::firstOrCreate([
                             'student_id' => $student->id,
@@ -98,35 +98,37 @@ class PromoteStudentsJob implements ShouldQueue
                             'student_registration_id' => $newReg->id,
                             'semester_id' => $targetCurriculum->semester_id,
                             'academic_year_id' => $targetCurriculum->academic_year_id,
-                            'status' => 'registered'
+                            'status' => 'registered',
                         ]);
                     }
                 });
             } catch (\Exception $e) {
-                Log::error("Error promoting student {$student->id}: " . $e->getMessage());
+                Log::error("Error promoting student {$student->id}: ".$e->getMessage());
             }
 
             $processed++;
             $percent = round(($processed / $total) * 100);
             \Illuminate\Support\Facades\Cache::put($cacheKey, [
-                'percent' => $percent, 
-                'processed' => $processed, 
+                'percent' => $percent,
+                'processed' => $processed,
                 'total' => $total,
-                'status' => $percent >= 100 ? 'completed' : 'processing'
+                'status' => $percent >= 100 ? 'completed' : 'processing',
             ], 3600);
         }
 
-        Log::info("Bulk Promotion Job Finished.");
+        Log::info('Bulk Promotion Job Finished.');
     }
 
     private function calculateNextStep($currentEn)
     {
-        if (!$currentEn || !$currentEn->curriculum) return null;
+        if (! $currentEn || ! $currentEn->curriculum) {
+            return null;
+        }
 
         $curr = $currentEn->curriculum;
         $nextSemesterId = ($curr->semester_id == 1) ? 2 : 1;
         $nextYearLevel = ($curr->semester_id == 2) ? $curr->year_level + 1 : $curr->year_level;
-        
+
         $targetAyId = $curr->academic_year_id;
         if ($curr->semester_id == 2) {
             $nextAy = AcademicYear::where('start_date', '>', $currentEn->academicYear->start_date)
@@ -135,7 +137,9 @@ class PromoteStudentsJob implements ShouldQueue
             $targetAyId = $nextAy?->id;
         }
 
-        if (!$targetAyId) return null;
+        if (! $targetAyId) {
+            return null;
+        }
 
         return Curriculum::where([
             'major_degree_level_id' => $curr->major_degree_level_id,

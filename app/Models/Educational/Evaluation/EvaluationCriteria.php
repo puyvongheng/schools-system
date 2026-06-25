@@ -16,6 +16,7 @@ class EvaluationCriteria extends Model
 
     protected $fillable = [
         'category_id',
+        'criteria_group_id',
         'code',
         'question',
         'sort_order',
@@ -23,6 +24,7 @@ class EvaluationCriteria extends Model
 
     protected $casts = [
         'category_id' => 'integer',
+        'criteria_group_id' => 'integer',
         'code' => 'string',
         'question' => 'string',
         'sort_order' => 'integer',
@@ -51,15 +53,19 @@ class EvaluationCriteria extends Model
 
     public static function getCachedList()
     {
-        return Cache::remember('evaluation_criteria_list', 86400, function () {
+        return Cache::rememberForever('evaluation_criteria_list', 864000, function () {
             return self::orderBy('code')->get();
-
         });
     }
 
     public function category()
     {
         return $this->belongsTo(EvaluationCategory::class, 'category_id');
+    }
+
+    public function group()
+    {
+        return $this->belongsTo(EvaluationCriteriaGroup::class, 'criteria_group_id');
     }
 
     public function scores()

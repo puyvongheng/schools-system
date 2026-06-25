@@ -4,12 +4,11 @@ namespace App\Http\Controllers\Permissions;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Spatie\Permission\Models\Permission;
-use Inertia\Inertia;
-use Illuminate\Validation\Rule;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Spatie\Permission\Models\Permission;
 
 class PermissionController extends Controller implements HasMiddleware
 {
@@ -20,6 +19,7 @@ class PermissionController extends Controller implements HasMiddleware
             new Middleware('permission:system.permissions.edit', only: ['store', 'update', 'destroy']),
         ];
     }
+
     /**
      * Display a listing of permissions.
      */
@@ -32,8 +32,8 @@ class PermissionController extends Controller implements HasMiddleware
         }
 
         return Inertia::render('Permissions/permissions', [
-            'permissions' => $query->paginate(30), 
-            'filters' => $request->only(['search'])
+            'permissions' => $query->paginate(30),
+            'filters' => $request->only(['search']),
         ]);
     }
 
@@ -50,7 +50,7 @@ class PermissionController extends Controller implements HasMiddleware
 
             foreach ($request->names as $name) {
                 $name = trim($name);
-                if (!empty($name) && !Permission::where('name', $name)->exists()) {
+                if (! empty($name) && ! Permission::where('name', $name)->exists()) {
                     $parts = explode('.', $name);
                     $action = count($parts) > 1 ? array_pop($parts) : null;
                     $module = count($parts) > 0 ? implode('.', $parts) : null;
@@ -59,10 +59,11 @@ class PermissionController extends Controller implements HasMiddleware
                         'name' => $name,
                         'module' => $module,
                         'action' => $action,
-                        'display_name' => $action . ' ' . $module,
+                        'display_name' => $action.' '.$module,
                     ]);
                 }
             }
+
             return redirect()->back()->with('success', 'Permissions created successfully.');
         }
 
@@ -77,7 +78,7 @@ class PermissionController extends Controller implements HasMiddleware
             'name' => $request->name,
             'module' => $request->module,
             'action' => $request->action,
-            'display_name' => $request->display_name ?? ($request->action . ' ' . $request->module),
+            'display_name' => $request->display_name ?? ($request->action.' '.$request->module),
         ]);
 
         return redirect()->back()->with('success', 'Permission created successfully.');
@@ -100,7 +101,7 @@ class PermissionController extends Controller implements HasMiddleware
             'name' => $request->name,
             'module' => $request->module,
             'action' => $request->action,
-            'display_name' => $request->display_name ?? ($request->action . ' ' . $request->module),
+            'display_name' => $request->display_name ?? ($request->action.' '.$request->module),
         ]);
 
         return redirect()->back()->with('success', 'Permission updated successfully.');
@@ -110,6 +111,7 @@ class PermissionController extends Controller implements HasMiddleware
     {
         $permission = Permission::findOrFail($id);
         $permission->delete();
+
         return redirect()->back()->with('success', 'Permission deleted successfully.');
     }
 }

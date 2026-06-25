@@ -1,16 +1,23 @@
 <?php
 
 namespace App\Http\Controllers\Educational\Score;
-use App\Http\Controllers\Controller;
-use App\Models\Educational\Score\{Score, ScoreType, ScoreGradeSetting};
-use App\Models\Educational\Structure\{Major, Subject, MajorDegreeLevel};
-use App\Models\Educational\Calendar\{AcademicYear, Semester};
-use App\Models\Educational\Timetable\StudyShift;
-use App\Models\Educational\Curriculum\{Curriculum, CurriculumSubject};
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Auth, DB};
+use App\Http\Controllers\Controller;
+use App\Models\Educational\Calendar\AcademicYear;
+use App\Models\Educational\Calendar\Semester;
+use App\Models\Educational\Curriculum\Curriculum;
+use App\Models\Educational\Curriculum\CurriculumSubject;
+use App\Models\Educational\Score\Score;
+use App\Models\Educational\Score\ScoreGradeSetting;
+use App\Models\Educational\Score\ScoreType;
+use App\Models\Educational\Structure\Major;
+use App\Models\Educational\Structure\MajorDegreeLevel;
+use App\Models\Educational\Structure\Subject;
+use App\Models\Educational\Timetable\StudyShift;
 use App\Services\PdfService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class MajorTotalScoreController extends Controller
@@ -33,6 +40,7 @@ class MajorTotalScoreController extends Controller
                 ];
             }
         }
+
         return ['gpa' => 0.0, 'grade' => 'F', 'description' => 'ធ្លាក់', 'is_passing' => false];
     }
 
@@ -62,7 +70,7 @@ class MajorTotalScoreController extends Controller
             $targetStudentIds = DB::table('student_enrollments as se')
                 ->join('curriculums as c', 'c.id', '=', 'se.curriculum_id')
                 ->where('c.major_degree_level_id', $request->major_degree_level_id)
-                ->when($request->generation_id, fn($q, $v) => $q->where('c.generation_id', $v))
+                ->when($request->generation_id, fn ($q, $v) => $q->where('c.generation_id', $v))
                 ->pluck('se.student_id')
                 ->unique();
 
@@ -84,7 +92,7 @@ class MajorTotalScoreController extends Controller
                     'ui.gender',
                     'ui.dob',
                     'c.year_level',
-                    'c.academic_year_id'
+                    'c.academic_year_id',
                 ])
                 ->get();
 
@@ -92,7 +100,7 @@ class MajorTotalScoreController extends Controller
             $allScores = Score::whereIn('student_enrollment_id', $enrollmentIds)->get()->groupBy('student_enrollment_id');
             $scoreTypes = ScoreType::all()->keyBy('id');
 
-            $studentsData = $allEnrollments->groupBy('student_id')->map(function ($enrols, $sid) use ($allScores, $scoreTypes, $gradeSettings) {
+            $studentsData = $allEnrollments->groupBy('student_id')->map(function ($enrols, $sid) use ($allScores, $gradeSettings) {
                 $first = $enrols->first();
                 $row = [
                     'student_id' => $sid,
@@ -109,7 +117,7 @@ class MajorTotalScoreController extends Controller
 
                 for ($y = 1; $y <= 4; $y++) {
                     // Try different formats of year_level (just "3", "Year 3", etc.)
-                    $yearEnrol = $enrols->filter(fn($e) => str_contains($e->year_level, (string) $y))->first();
+                    $yearEnrol = $enrols->filter(fn ($e) => str_contains($e->year_level, (string) $y))->first();
                     if ($yearEnrol) {
                         $stScores = $allScores->get($yearEnrol->enrollment_id, collect());
                         $subjectIds = $stScores->pluck('subject_id')->unique();
@@ -158,10 +166,12 @@ class MajorTotalScoreController extends Controller
             $rank = 0;
             $last = null;
             $students = $studentsData->map(function ($row, $i) use (&$rank, &$last) {
-                if ($row['total_avg'] !== $last)
+                if ($row['total_avg'] !== $last) {
                     $rank = $i + 1;
+                }
                 $row['rank'] = $rank;
                 $last = $row['total_avg'];
+
                 return $row;
             });
         }
@@ -197,27 +207,27 @@ class MajorTotalScoreController extends Controller
                 ->join('curriculums', 'curriculums.id', '=', 'student_enrollments.curriculum_id')
                 ->where('curriculums.academic_year_id', $request->academic_year_id)
                 ->where('curriculums.major_degree_level_id', $request->major_degree_level_id)
-                ->when($request->generation_id, fn($q, $v) => $q->where('curriculums.generation_id', $v))
-                ->when($request->semester_id, fn($q, $v) => $q->where('curriculums.semester_id', $v))
-                ->when($request->year_level, fn($q, $v) => $q->where('curriculums.year_level', $v))
-                ->when($request->shift_id, fn($q, $v) => $q->where('curriculums.shift_id', $v))
+                ->when($request->generation_id, fn ($q, $v) => $q->where('curriculums.generation_id', $v))
+                ->when($request->semester_id, fn ($q, $v) => $q->where('curriculums.semester_id', $v))
+                ->when($request->year_level, fn ($q, $v) => $q->where('curriculums.year_level', $v))
+                ->when($request->shift_id, fn ($q, $v) => $q->where('curriculums.shift_id', $v))
                 ->pluck('student_enrollments.id');
 
             // Get subjects from Curriculum system
             $curriculumIds = Curriculum::where('academic_year_id', $request->academic_year_id)
                 ->where('major_degree_level_id', $request->major_degree_level_id)
-                ->when($request->generation_id, fn($q, $v) => $q->where('generation_id', $v))
-                ->when($request->semester_id, fn($q, $v) => $q->where('semester_id', $v))
-                ->when($request->year_level, fn($q, $v) => $q->where('year_level', $v))
-                ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
+                ->when($request->generation_id, fn ($q, $v) => $q->where('generation_id', $v))
+                ->when($request->semester_id, fn ($q, $v) => $q->where('semester_id', $v))
+                ->when($request->year_level, fn ($q, $v) => $q->where('year_level', $v))
+                ->when($request->shift_id, fn ($q, $v) => $q->where('shift_id', $v))
                 ->pluck('id');
 
             $subjects = CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
                 ->with('subject')
                 ->get()
-                ->map(fn($cs) => (object) [
+                ->map(fn ($cs) => (object) [
                     'id' => $cs->subject_id,
-                    'name' => $cs->subject->name ?? 'Unknown'
+                    'name' => $cs->subject->name ?? 'Unknown',
                 ])
                 ->unique('id')
                 ->values();
@@ -226,22 +236,22 @@ class MajorTotalScoreController extends Controller
             $subjects_by_semester = [];
             $curriculums = Curriculum::where('academic_year_id', $request->academic_year_id)
                 ->where('major_degree_level_id', $request->major_degree_level_id)
-                ->when($request->generation_id, fn($q, $v) => $q->where('generation_id', $v))
-                ->when($request->semester_id, fn($q, $v) => $q->where('semester_id', $v))
-                ->when($request->year_level, fn($q, $lvl) => $q->where('year_level', $lvl))
-                ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
+                ->when($request->generation_id, fn ($q, $v) => $q->where('generation_id', $v))
+                ->when($request->semester_id, fn ($q, $v) => $q->where('semester_id', $v))
+                ->when($request->year_level, fn ($q, $lvl) => $q->where('year_level', $lvl))
+                ->when($request->shift_id, fn ($q, $v) => $q->where('shift_id', $v))
                 ->with(['subjects', 'semester'])
                 ->orderBy('semester_id')
                 ->get();
 
             foreach ($curriculums as $cur) {
                 if ($cur->subjects->isNotEmpty()) {
-                    $semesterName = "Year {$cur->year_level} - " . ($cur->semester->name ?? '');
+                    $semesterName = "Year {$cur->year_level} - ".($cur->semester->name ?? '');
                     $subjects_by_semester[] = [
                         'semester_id' => $cur->semester_id,
                         'curriculum_id' => $cur->id,
                         'semester_name' => $semesterName,
-                        'subjects' => $cur->subjects
+                        'subjects' => $cur->subjects,
                     ];
                 }
             }
@@ -249,10 +259,9 @@ class MajorTotalScoreController extends Controller
             if (empty($subjects_by_semester) && $subjects->isNotEmpty()) {
                 $subjects_by_semester[] = [
                     'semester_name' => 'All Subjects',
-                    'subjects' => $subjects
+                    'subjects' => $subjects,
                 ];
             }
-
 
             $enrollments = DB::table('student_enrollments as se')
                 ->join('students as s', 's.id', '=', 'se.student_id')
@@ -260,13 +269,13 @@ class MajorTotalScoreController extends Controller
                 ->join('curriculums as c', 'c.id', '=', 'se.curriculum_id')
                 ->where('c.academic_year_id', $request->academic_year_id)
                 ->where('c.major_degree_level_id', $request->major_degree_level_id)
-                ->when($request->generation_id, fn($q, $v) => $q->where('c.generation_id', $v))
-                ->when($request->semester_id, fn($q, $v) => $q->where('c.semester_id', $v))
-                ->when($request->year_level, fn($q, $v) => $q->where('c.year_level', $v))
-                ->when($request->shift_id, fn($q, $v) => $q->where('c.shift_id', $v))
+                ->when($request->generation_id, fn ($q, $v) => $q->where('c.generation_id', $v))
+                ->when($request->semester_id, fn ($q, $v) => $q->where('c.semester_id', $v))
+                ->when($request->year_level, fn ($q, $v) => $q->where('c.year_level', $v))
+                ->when($request->shift_id, fn ($q, $v) => $q->where('c.shift_id', $v))
                 ->when($request->search, function ($q, $search) {
                     $q->where(
-                        fn($sub) => $sub->where('s.code', 'like', "%{$search}%")
+                        fn ($sub) => $sub->where('s.code', 'like', "%{$search}%")
                             ->orWhere('ui.latin_first_name', 'like', "%{$search}%")
                             ->orWhere('ui.latin_last_name', 'like', "%{$search}%")
                             ->orWhere('ui.first_name', 'like', "%{$search}%")
@@ -283,7 +292,7 @@ class MajorTotalScoreController extends Controller
                     'ui.last_name',
                     'ui.avatar',
                     'ui.gender',
-                    'ui.dob'
+                    'ui.dob',
                 ])
                 ->get()->unique('student_id')->values();
 
@@ -295,7 +304,7 @@ class MajorTotalScoreController extends Controller
                     ->groupBy('student_id');
                 $scoreTypes = ScoreType::all()->keyBy('id');
 
-                $students = $enrollments->map(function ($e) use ($scores, $scoreTypes, $subjects, $gradeSettings, $request, $subjects_by_semester) {
+                $students = $enrollments->map(function ($e) use ($scores, $gradeSettings, $request, $subjects_by_semester) {
                     $stScores = $scores->get($e->student_id, collect());
                     $row = [
                         'enrollment_id' => $e->enrollment_id,
@@ -339,16 +348,19 @@ class MajorTotalScoreController extends Controller
                     $row['grade'] = $gradeInfo['grade'];
                     $row['description'] = $gradeInfo['description'];
                     $row['is_passing'] = $gradeInfo['is_passing'];
+
                     return $row;
                 })->sortByDesc('total')->values();
 
                 $rank = 0;
                 $last = null;
                 $students = $students->map(function ($row, $i) use (&$rank, &$last) {
-                    if ($row['total'] !== $last)
+                    if ($row['total'] !== $last) {
                         $rank = $i + 1;
+                    }
                     $row['rank'] = $rank;
                     $last = $row['total'];
+
                     return $row;
                 });
             }
@@ -386,21 +398,21 @@ class MajorTotalScoreController extends Controller
 
             $curriculums = Curriculum::where('academic_year_id', $request->academic_year_id)
                 ->where('major_degree_level_id', $request->major_degree_level_id)
-                ->when($request->generation_id, fn($q, $v) => $q->where('generation_id', $v))
-                ->when($request->year_level, fn($q, $lvl) => $q->where('year_level', $lvl))
-                ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
+                ->when($request->generation_id, fn ($q, $v) => $q->where('generation_id', $v))
+                ->when($request->year_level, fn ($q, $lvl) => $q->where('year_level', $lvl))
+                ->when($request->shift_id, fn ($q, $v) => $q->where('shift_id', $v))
                 ->with(['subjects', 'semester'])
                 ->orderBy('semester_id')
                 ->get();
 
             foreach ($curriculums as $cur) {
                 if ($cur->subjects->isNotEmpty()) {
-                    $semesterName = "Year {$cur->year_level} - " . ($cur->semester->name ?? '');
+                    $semesterName = "Year {$cur->year_level} - ".($cur->semester->name ?? '');
                     $subjects_by_semester[] = [
                         'semester_id' => $cur->semester_id,
                         'curriculum_id' => $cur->id,
                         'semester_name' => $semesterName,
-                        'subjects' => $cur->subjects
+                        'subjects' => $cur->subjects,
                     ];
                 }
             }
@@ -411,9 +423,9 @@ class MajorTotalScoreController extends Controller
                 ->join('curriculums as c', 'c.id', '=', 'se.curriculum_id')
                 ->where('c.academic_year_id', $request->academic_year_id)
                 ->where('c.major_degree_level_id', $request->major_degree_level_id)
-                ->when($request->generation_id, fn($q, $v) => $q->where('c.generation_id', $v))
-                ->when($request->year_level, fn($q, $v) => $q->where('c.year_level', $v))
-                ->when($request->shift_id, fn($q, $v) => $q->where('c.shift_id', $v))
+                ->when($request->generation_id, fn ($q, $v) => $q->where('c.generation_id', $v))
+                ->when($request->year_level, fn ($q, $v) => $q->where('c.year_level', $v))
+                ->when($request->shift_id, fn ($q, $v) => $q->where('c.shift_id', $v))
                 ->select([
                     'se.id as enrollment_id',
                     's.id as student_id',
@@ -424,7 +436,7 @@ class MajorTotalScoreController extends Controller
                     'ui.last_name',
                     'ui.avatar',
                     'ui.gender',
-                    'ui.dob'
+                    'ui.dob',
                 ])
                 ->get()->unique('student_id')->values();
 
@@ -477,16 +489,19 @@ class MajorTotalScoreController extends Controller
                     $row['grade'] = $gradeInfo['grade'];
                     $row['description'] = $gradeInfo['description'];
                     $row['is_passing'] = $gradeInfo['is_passing'];
+
                     return $row;
                 })->sortByDesc('total')->values();
 
                 $rank = 0;
                 $last = null;
                 $students = $students->map(function ($row, $i) use (&$rank, &$last) {
-                    if ($row['total'] !== $last)
+                    if ($row['total'] !== $last) {
                         $rank = $i + 1;
+                    }
                     $row['rank'] = $rank;
                     $last = $row['total'];
+
                     return $row;
                 });
             }
@@ -505,7 +520,7 @@ class MajorTotalScoreController extends Controller
     public function byClassPdf(Request $request)
     {
         $classes = $this->getClassData($request);
-        
+
         // Group by Major Name for categorized pages
         $groupedClasses = $classes->groupBy('major_name');
 
@@ -516,14 +531,14 @@ class MajorTotalScoreController extends Controller
         $filters = [
             'academic_year' => $ay?->name ?? 'All',
             'semester' => $sem?->name ?? 'All',
-            'major' => $mdl ? (($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')') : 'All',
+            'major' => $mdl ? (($mdl->major->name ?? '').' ('.($mdl->degreeLevel->name ?? '').')') : 'All',
         ];
 
         $html = view('Educational.pdf.Score.MajorTotal.by_class_pdf', [
             'groupedClasses' => $groupedClasses,
             'filters' => $filters,
             'title' => 'Detailed Class Performance Report',
-            'date' => now()->format('d/m/Y')
+            'date' => now()->format('d/m/Y'),
         ])->render();
 
         $mpdf = PdfService::createMpdf([
@@ -533,27 +548,31 @@ class MajorTotalScoreController extends Controller
         ]);
 
         $mpdf->WriteHTML($html);
-        return $mpdf->Output('class_summary_' . now()->format('YmdHis') . '.pdf', 'I');
+
+        return $mpdf->Output('class_summary_'.now()->format('YmdHis').'.pdf', 'I');
     }
 
-    private function getClassData(Request $request) {
+    private function getClassData(Request $request)
+    {
         $curriculums = Curriculum::with([
-            'academicYear', 'semester', 'generation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'subjects'
+            'academicYear', 'semester', 'generation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'subjects',
         ])
-        ->when($request->academic_year_id, fn($q, $v) => $q->where('academic_year_id', $v))
-        ->when($request->semester_id, fn($q, $v) => $q->where('semester_id', $v))
-        ->when($request->major_degree_level_id, fn($q, $v) => $q->where('major_degree_level_id', $v))
-        ->get();
+            ->when($request->academic_year_id, fn ($q, $v) => $q->where('academic_year_id', $v))
+            ->when($request->semester_id, fn ($q, $v) => $q->where('semester_id', $v))
+            ->when($request->major_degree_level_id, fn ($q, $v) => $q->where('major_degree_level_id', $v))
+            ->get();
 
         $gradeSettings = ScoreGradeSetting::orderByDesc('min_score')->get();
 
-        return $curriculums->map(function($cur) use ($gradeSettings) {
+        return $curriculums->map(function ($cur) use ($gradeSettings) {
             $enrollments = DB::table('student_enrollments')->where('curriculum_id', $cur->id)->pluck('id');
             $studentCount = $enrollments->count();
-            if ($studentCount === 0) return null;
+            if ($studentCount === 0) {
+                return null;
+            }
 
             $subjectsCount = $cur->subjects->count();
-            
+
             // Get detailed student data
             $studentDataRaw = DB::table('student_enrollments as se')
                 ->join('students as s', 's.id', '=', 'se.student_id')
@@ -561,22 +580,22 @@ class MajorTotalScoreController extends Controller
                 ->where('se.curriculum_id', $cur->id)
                 ->select(['se.id as enrollment_id', 's.code', 'ui.first_name', 'ui.last_name', 'ui.latin_first_name', 'ui.latin_last_name', 'ui.gender'])
                 ->get();
-            
+
             $allScores = Score::whereIn('student_enrollment_id', $enrollments)
                 ->get()
                 ->groupBy('student_enrollment_id');
 
-            $students = $studentDataRaw->map(function($st) use ($allScores, $cur, $subjectsCount, $gradeSettings) {
+            $students = $studentDataRaw->map(function ($st) use ($allScores, $cur, $subjectsCount, $gradeSettings) {
                 $stScores = $allScores->get($st->enrollment_id, collect());
                 $total = 0;
                 $subjectDetails = [];
 
-                foreach($cur->subjects as $sub) {
+                foreach ($cur->subjects as $sub) {
                     $scoreVal = $stScores->where('subject_id', $sub->id)->sum('score');
                     $total += $scoreVal;
-                    
+
                     $grade = 'F';
-                    foreach($gradeSettings as $gs) {
+                    foreach ($gradeSettings as $gs) {
                         if ($scoreVal >= $gs->min_score && $scoreVal <= $gs->max_score) {
                             $grade = $gs->grade;
                             break;
@@ -587,25 +606,25 @@ class MajorTotalScoreController extends Controller
 
                 $avg = $subjectsCount > 0 ? round($total / $subjectsCount, 2) : 0;
                 $finalGrade = 'F';
-                foreach($gradeSettings as $gs) {
+                foreach ($gradeSettings as $gs) {
                     if ($avg >= $gs->min_score && $avg <= $gs->max_score) {
                         $finalGrade = $gs->grade;
                         break;
                     }
                 }
 
-                return (object)[
+                return (object) [
                     'code' => $st->code,
                     'name' => "{$st->last_name} {$st->first_name}",
                     'avg' => $avg,
                     'grade' => $finalGrade,
-                    'scores' => $subjectDetails
+                    'scores' => $subjectDetails,
                 ];
             });
 
-            return (object)[
+            return (object) [
                 'major_name' => $cur->majorDegreeLevel->major->name ?? 'Unknown',
-                'major_full' => ($cur->majorDegreeLevel->major->name ?? '') . ' (' . ($cur->majorDegreeLevel->degreeLevel->name ?? '') . ')',
+                'major_full' => ($cur->majorDegreeLevel->major->name ?? '').' ('.($cur->majorDegreeLevel->degreeLevel->name ?? '').')',
                 'semester' => $cur->semester->name ?? '-',
                 'generation' => $cur->generation->name ?? '-',
                 'year_level' => $cur->year_level,
@@ -613,7 +632,7 @@ class MajorTotalScoreController extends Controller
                 'student_count' => $studentCount,
                 'avg_score' => $students->avg('avg'),
                 'subjects' => $cur->subjects,
-                'students' => $students
+                'students' => $students,
             ];
         })->filter()->values();
     }
@@ -622,7 +641,7 @@ class MajorTotalScoreController extends Controller
     {
         $filters = $request->all();
         $academicYears = AcademicYear::orderBy('name', 'desc')->get(['id', 'name']);
-        
+
         $dropdowns = [
             'academicYears' => $academicYears,
             'semesters' => $request->academic_year_id ? Semester::where('academic_year_id', $request->academic_year_id)->get(['id', 'name']) : collect(),
@@ -631,28 +650,30 @@ class MajorTotalScoreController extends Controller
 
         // 1. Get all curriculums (classes) for the selected academic year/semester
         $curriculums = Curriculum::with([
-            'academicYear', 'semester', 'generation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'subjects'
+            'academicYear', 'semester', 'generation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'subjects',
         ])
-        ->when($request->academic_year_id, fn($q, $v) => $q->where('academic_year_id', $v))
-        ->when($request->semester_id, fn($q, $v) => $q->where('semester_id', $v))
-        ->when($request->major_degree_level_id, fn($q, $v) => $q->where('major_degree_level_id', $v))
-        ->when($request->generation_id, fn($q, $v) => $q->where('generation_id', $v))
-        ->when($request->year_level, fn($q, $v) => $q->where('year_level', $v))
-        ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
-        ->get();
+            ->when($request->academic_year_id, fn ($q, $v) => $q->where('academic_year_id', $v))
+            ->when($request->semester_id, fn ($q, $v) => $q->where('semester_id', $v))
+            ->when($request->major_degree_level_id, fn ($q, $v) => $q->where('major_degree_level_id', $v))
+            ->when($request->generation_id, fn ($q, $v) => $q->where('generation_id', $v))
+            ->when($request->year_level, fn ($q, $v) => $q->where('year_level', $v))
+            ->when($request->shift_id, fn ($q, $v) => $q->where('shift_id', $v))
+            ->get();
 
-        $classes = $curriculums->map(function($cur) {
+        $classes = $curriculums->map(function ($cur) {
             // Get student enrollments for THIS class
             $enrollments = DB::table('student_enrollments')
                 ->where('curriculum_id', $cur->id)
                 ->pluck('id');
 
             $studentCount = $enrollments->count();
-            if ($studentCount === 0) return null;
+            if ($studentCount === 0) {
+                return null;
+            }
 
             // Get scores for these enrollments in this semester
             $subjectsCount = $cur->subjects->count();
-            
+
             // Aggregated values
             $avgScore = 0;
             $passingCount = 0;
@@ -674,14 +695,14 @@ class MajorTotalScoreController extends Controller
                         'ui.latin_first_name',
                         'ui.latin_last_name',
                         'ui.gender',
-                        'ui.avatar'
+                        'ui.avatar',
                     ])
                     ->get();
-                
+
                 $studentScoresDetail = Score::whereIn('student_enrollment_id', $enrollments)
                     ->get()
                     ->groupBy('student_enrollment_id');
-                
+
                 // Get grade settings for mapping
                 $gradeSettings = ScoreGradeSetting::orderByDesc('min_score')->get();
 
@@ -689,14 +710,14 @@ class MajorTotalScoreController extends Controller
                     $stScores = $studentScoresDetail->get($st->enrollment_id, collect());
                     $total = 0;
                     $subjectScores = [];
-                    
+
                     foreach ($cur->subjects as $sub) {
                         $subTotal = $stScores->where('subject_id', $sub->id)->sum('score');
                         $total += $subTotal;
-                        
+
                         // Resolve grade for this subject
                         $subGrade = 'F';
-                        foreach($gradeSettings as $gs) {
+                        foreach ($gradeSettings as $gs) {
                             if ($subTotal >= $gs->min_score && $subTotal <= $gs->max_score) {
                                 $subGrade = $gs->grade;
                                 break;
@@ -705,15 +726,15 @@ class MajorTotalScoreController extends Controller
 
                         $subjectScores["sub_{$sub->id}"] = [
                             'score' => round($subTotal, 2),
-                            'grade' => $subGrade
+                            'grade' => $subGrade,
                         ];
                     }
 
                     $stAvg = $subjectsCount > 0 ? round($total / $subjectsCount, 2) : 0;
-                    
+
                     // Final Avg Grade
                     $finalGrade = 'F';
-                    foreach($gradeSettings as $gs) {
+                    foreach ($gradeSettings as $gs) {
                         if ($stAvg >= $gs->min_score && $stAvg <= $gs->max_score) {
                             $finalGrade = $gs->grade;
                             break;
@@ -729,14 +750,14 @@ class MajorTotalScoreController extends Controller
                         'avg' => $stAvg,
                         'grade' => $finalGrade,
                         'is_passing' => $stAvg >= 50,
-                        'scores' => $subjectScores
+                        'scores' => $subjectScores,
                     ];
                 }
 
                 if (count($studentDetails) > 0) {
                     $allAvgs = collect($studentDetails)->pluck('avg');
                     $avgScore = round($allAvgs->avg(), 2);
-                    $passingCount = $allAvgs->filter(fn($a) => $a >= 50)->count();
+                    $passingCount = $allAvgs->filter(fn ($a) => $a >= 50)->count();
                     $failingCount = $studentCount - $passingCount;
                 }
             }
@@ -747,14 +768,14 @@ class MajorTotalScoreController extends Controller
                 'semester' => $cur->semester->name ?? '-',
                 'generation' => $cur->generation->name ?? '-',
                 'year_level' => $cur->year_level,
-                'major' => ($cur->majorDegreeLevel->major->name ?? '') . ' (' . ($cur->majorDegreeLevel->degreeLevel->name ?? '') . ')',
+                'major' => ($cur->majorDegreeLevel->major->name ?? '').' ('.($cur->majorDegreeLevel->degreeLevel->name ?? '').')',
                 'shift' => $cur->studyShift->name ?? '-',
                 'student_count' => $studentCount,
                 'subject_count' => $subjectsCount,
                 'avg_score' => $avgScore,
                 'passing_count' => $passingCount,
                 'failing_count' => $failingCount,
-                'subjects' => $cur->subjects->map(fn($s) => ['id' => $s->id, 'name' => $s->name]),
+                'subjects' => $cur->subjects->map(fn ($s) => ['id' => $s->id, 'name' => $s->name]),
                 'students' => $studentDetails,
                 'filters' => [
                     'academic_year_id' => $cur->academic_year_id,
@@ -763,7 +784,7 @@ class MajorTotalScoreController extends Controller
                     'major_degree_level_id' => $cur->major_degree_level_id,
                     'year_level' => $cur->year_level,
                     'shift_id' => $cur->shift_id,
-                ]
+                ],
             ];
         })->filter()->values();
 
@@ -798,27 +819,27 @@ class MajorTotalScoreController extends Controller
                 ->join('curriculums', 'curriculums.id', '=', 'student_enrollments.curriculum_id')
                 ->where('curriculums.academic_year_id', $request->academic_year_id)
                 ->where('curriculums.major_degree_level_id', $request->major_degree_level_id)
-                ->when($request->generation_id, fn($q, $v) => $q->where('curriculums.generation_id', $v))
-                ->when($request->semester_id, fn($q, $v) => $q->where('curriculums.semester_id', $v))
-                ->when($request->year_level, fn($q, $v) => $q->where('curriculums.year_level', $v))
-                ->when($request->shift_id, fn($q, $v) => $q->where('curriculums.shift_id', $v))
+                ->when($request->generation_id, fn ($q, $v) => $q->where('curriculums.generation_id', $v))
+                ->when($request->semester_id, fn ($q, $v) => $q->where('curriculums.semester_id', $v))
+                ->when($request->year_level, fn ($q, $v) => $q->where('curriculums.year_level', $v))
+                ->when($request->shift_id, fn ($q, $v) => $q->where('curriculums.shift_id', $v))
                 ->pluck('student_enrollments.id');
 
             // Get subjects from Curriculum system
             $curriculumIds = Curriculum::where('academic_year_id', $request->academic_year_id)
                 ->where('major_degree_level_id', $request->major_degree_level_id)
-                ->when($request->semester_id, fn($q, $v) => $q->where('semester_id', $v))
-                ->when($request->generation_id, fn($q, $v) => $q->where('generation_id', $v))
-                ->when($request->year_level, fn($q, $v) => $q->where('year_level', $v))
-                ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
+                ->when($request->semester_id, fn ($q, $v) => $q->where('semester_id', $v))
+                ->when($request->generation_id, fn ($q, $v) => $q->where('generation_id', $v))
+                ->when($request->year_level, fn ($q, $v) => $q->where('year_level', $v))
+                ->when($request->shift_id, fn ($q, $v) => $q->where('shift_id', $v))
                 ->pluck('id');
 
             $subjects = CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
                 ->with('subject')
                 ->get()
-                ->map(fn($cs) => (object) [
+                ->map(fn ($cs) => (object) [
                     'id' => $cs->subject_id,
-                    'name' => $cs->subject->name ?? 'Unknown'
+                    'name' => $cs->subject->name ?? 'Unknown',
                 ])
                 ->unique('id')
                 ->values();
@@ -829,8 +850,8 @@ class MajorTotalScoreController extends Controller
                     ->where('t.academic_year_id', $request->academic_year_id)
                     ->where('t.semester_id', $request->semester_id)
                     ->where('t.major_degree_level_id', $request->major_degree_level_id)
-                    ->when($request->year_level, fn($q, $v) => $q->where('t.year_level', $v))
-                    ->when($request->shift_id, fn($q, $v) => $q->where('t.shift_id', $v))
+                    ->when($request->year_level, fn ($q, $v) => $q->where('t.year_level', $v))
+                    ->when($request->shift_id, fn ($q, $v) => $q->where('t.shift_id', $v))
                     ->select(['sub.id', 'sub.name'])
                     ->distinct()
                     ->get();
@@ -842,20 +863,19 @@ class MajorTotalScoreController extends Controller
                 $subjects = $majorId ? DB::table('subjects')->where('major_id', $majorId)->get(['id', 'name']) : collect();
             }
 
-
             $enrollments = DB::table('student_enrollments as se')
                 ->join('students as s', 's.id', '=', 'se.student_id')
                 ->join('user_information as ui', 'ui.id', '=', 's.user_information_id')
                 ->join('curriculums as c', 'c.id', '=', 'se.curriculum_id')
                 ->where('c.academic_year_id', $request->academic_year_id)
                 ->where('c.major_degree_level_id', $request->major_degree_level_id)
-                ->when($request->generation_id, fn($q, $v) => $q->where('c.generation_id', $v))
-                ->when($request->semester_id, fn($q, $v) => $q->where('c.semester_id', $v))
-                ->when($request->year_level, fn($q, $v) => $q->where('c.year_level', $v))
-                ->when($request->shift_id, fn($q, $v) => $q->where('c.shift_id', $v))
+                ->when($request->generation_id, fn ($q, $v) => $q->where('c.generation_id', $v))
+                ->when($request->semester_id, fn ($q, $v) => $q->where('c.semester_id', $v))
+                ->when($request->year_level, fn ($q, $v) => $q->where('c.year_level', $v))
+                ->when($request->shift_id, fn ($q, $v) => $q->where('c.shift_id', $v))
                 ->when($request->search, function ($q, $search) {
                     $q->where(
-                        fn($sub) => $sub->where('s.code', 'like', "%{$search}%")
+                        fn ($sub) => $sub->where('s.code', 'like', "%{$search}%")
                             ->orWhere('ui.latin_first_name', 'like', "%{$search}%")
                             ->orWhere('ui.latin_last_name', 'like', "%{$search}%")
                             ->orWhere('ui.first_name', 'like', "%{$search}%")
@@ -872,7 +892,7 @@ class MajorTotalScoreController extends Controller
                     'ui.last_name',
                     'ui.avatar',
                     'ui.gender',
-                    'ui.dob'
+                    'ui.dob',
                 ])
                 ->get()->unique('student_id')->values();
 
@@ -880,7 +900,7 @@ class MajorTotalScoreController extends Controller
                 $scores = Score::whereIn('student_enrollment_id', $enrollments->pluck('enrollment_id'))
                     ->get()->groupBy('student_enrollment_id');
                 $scoreTypes = ScoreType::all()->keyBy('id');
-                $students = $enrollments->map(function ($e) use ($scores, $scoreTypes, $subjects, $gradeSettings, $request) {
+                $students = $enrollments->map(function ($e) use ($scores, $subjects, $gradeSettings, $request) {
                     $stScores = $scores->get($e->enrollment_id, collect());
                     $row = [
                         'enrollment_id' => $e->enrollment_id,
@@ -915,16 +935,19 @@ class MajorTotalScoreController extends Controller
                     $row['grade'] = $gradeInfo['grade'];
                     $row['description'] = $gradeInfo['description'];
                     $row['is_passing'] = $gradeInfo['is_passing'];
+
                     return $row;
                 })->sortByDesc('total')->values();
 
                 $rank = 0;
                 $last = null;
                 $students = $students->map(function ($row, $i) use (&$rank, &$last) {
-                    if ($row['total'] !== $last)
+                    if ($row['total'] !== $last) {
                         $rank = $i + 1;
+                    }
                     $row['rank'] = $rank;
                     $last = $row['total'];
+
                     return $row;
                 });
             }
@@ -987,10 +1010,10 @@ class MajorTotalScoreController extends Controller
             ->join('curriculums as c', 'c.id', '=', 'se.curriculum_id')
             ->where('c.academic_year_id', $request->academic_year_id)
             ->where('c.major_degree_level_id', $request->major_degree_level_id)
-            ->when($request->generation_id, fn($q, $v) => $q->where('c.generation_id', $v))
-            ->when($request->semester_id, fn($q, $v) => $q->where('c.semester_id', $v))
-            ->when($request->year_level, fn($q, $v) => $q->where('c.year_level', $v))
-            ->when($request->shift_id, fn($q, $v) => $q->where('c.shift_id', $v))
+            ->when($request->generation_id, fn ($q, $v) => $q->where('c.generation_id', $v))
+            ->when($request->semester_id, fn ($q, $v) => $q->where('c.semester_id', $v))
+            ->when($request->year_level, fn ($q, $v) => $q->where('c.year_level', $v))
+            ->when($request->shift_id, fn ($q, $v) => $q->where('c.shift_id', $v))
             ->select(['se.id as enrollment_id', 'se.student_id'])
             ->get();
 
@@ -1001,9 +1024,9 @@ class MajorTotalScoreController extends Controller
         // 2. Get subjects (Curriculum -> Timetable -> Score)
         $curriculumIds = Curriculum::where('academic_year_id', $request->academic_year_id)
             ->where('major_degree_level_id', $request->major_degree_level_id)
-            ->when($request->semester_id, fn($q, $v) => $q->where('semester_id', $v))
-            ->when($request->year_level, fn($q, $v) => $q->where('year_level', $v))
-            ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
+            ->when($request->semester_id, fn ($q, $v) => $q->where('semester_id', $v))
+            ->when($request->year_level, fn ($q, $v) => $q->where('year_level', $v))
+            ->when($request->shift_id, fn ($q, $v) => $q->where('shift_id', $v))
             ->pluck('id');
 
         $subjects = CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
@@ -1046,7 +1069,7 @@ class MajorTotalScoreController extends Controller
                 'avg' => $avg,
                 'gpa' => $gradeInfo['gpa'],
                 'grade' => $gradeInfo['grade'],
-                'subject_scores' => $subjectScores
+                'subject_scores' => $subjectScores,
             ];
         })->sortByDesc('total')->values();
 
@@ -1054,9 +1077,12 @@ class MajorTotalScoreController extends Controller
         $rank = 0;
         $last = null;
         $studentsData = $studentsData->map(function ($row, $i) use (&$rank, &$last) {
-            if ($row['total'] !== $last) $rank = $i + 1;
+            if ($row['total'] !== $last) {
+                $rank = $i + 1;
+            }
             $row['rank'] = $rank;
             $last = $row['total'];
+
             return $row;
         });
 
@@ -1094,13 +1120,14 @@ class MajorTotalScoreController extends Controller
                 }
             }
             DB::commit();
+
             return back()->with('success', 'រក្សាទុកសង្ខេបពិន្ទុដោយជោគជ័យ។');
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'មានបញ្ហាក្នុងការរក្សាទុក៖ ' . $e->getMessage());
+
+            return back()->with('error', 'មានបញ្ហាក្នុងការរក្សាទុក៖ '.$e->getMessage());
         }
     }
-
 
     public function pdf(Request $request)
     {
@@ -1119,24 +1146,24 @@ class MajorTotalScoreController extends Controller
             ->join('major_degree_levels', 'major_degree_levels.id', '=', 'curriculums.major_degree_level_id')
             ->where('curriculums.academic_year_id', $request->academic_year_id)
             ->where('curriculums.major_degree_level_id', $request->major_degree_level_id)
-            ->when($request->generation_id, fn($q, $v) => $q->where('curriculums.generation_id', $v))
-            ->when($request->semester_id, fn($q, $v) => $q->where('curriculums.semester_id', $v))
-            ->when($request->year_level, fn($q, $v) => $q->where('curriculums.year_level', $v))
-            ->when($request->shift_id, fn($q, $v) => $q->where('curriculums.shift_id', $v))
+            ->when($request->generation_id, fn ($q, $v) => $q->where('curriculums.generation_id', $v))
+            ->when($request->semester_id, fn ($q, $v) => $q->where('curriculums.semester_id', $v))
+            ->when($request->year_level, fn ($q, $v) => $q->where('curriculums.year_level', $v))
+            ->when($request->shift_id, fn ($q, $v) => $q->where('curriculums.shift_id', $v))
             ->pluck('student_enrollments.id');
 
         // 2️⃣ Get subjects (Curriculum -> Timetable -> Score -> Fallback)
         $curriculumSubjects = collect();
         $curriculums = Curriculum::where('academic_year_id', $request->academic_year_id)
             ->where('major_degree_level_id', $request->major_degree_level_id)
-            ->when($request->year_level, fn($q, $v) => $q->where('year_level', $v))
-            ->when($request->shift_id, fn($q, $v) => $q->where('shift_id', $v))
+            ->when($request->year_level, fn ($q, $v) => $q->where('year_level', $v))
+            ->when($request->shift_id, fn ($q, $v) => $q->where('shift_id', $v))
             ->get();
 
         foreach ($curriculums as $cur) {
-            $curriculumSubjects = $curriculumSubjects->merge($cur->subjects->map(fn($s) => (object) [
+            $curriculumSubjects = $curriculumSubjects->merge($cur->subjects->map(fn ($s) => (object) [
                 'id' => $s->id,
-                'name' => $s->name
+                'name' => $s->name,
             ]));
         }
 
@@ -1145,8 +1172,8 @@ class MajorTotalScoreController extends Controller
             ->where('t.academic_year_id', $request->academic_year_id)
             ->where('t.semester_id', $request->semester_id)
             ->where('t.major_degree_level_id', $request->major_degree_level_id)
-            ->when($request->year_level, fn($q, $v) => $q->where('t.year_level', $v))
-            ->when($request->shift_id, fn($q, $v) => $q->where('t.shift_id', $v))
+            ->when($request->year_level, fn ($q, $v) => $q->where('t.year_level', $v))
+            ->when($request->shift_id, fn ($q, $v) => $q->where('t.shift_id', $v))
             ->select(['sub.id', 'sub.name'])
             ->distinct()
             ->get();
@@ -1165,7 +1192,6 @@ class MajorTotalScoreController extends Controller
             $subjects = $majorId ? DB::table('subjects')->where('major_id', $majorId)->get(['id', 'name']) : collect();
         }
 
-
         // 3️⃣ enrollments
         $enrollments = DB::table('student_enrollments as se')
             ->join('students as s', 's.id', '=', 'se.student_id')
@@ -1174,10 +1200,10 @@ class MajorTotalScoreController extends Controller
             ->join('major_degree_levels as mdl', 'mdl.id', '=', 'c.major_degree_level_id')
             ->where('c.academic_year_id', $request->academic_year_id)
             ->where('c.major_degree_level_id', $request->major_degree_level_id)
-            ->when($request->generation_id, fn($q, $v) => $q->where('c.generation_id', $v))
-            ->when($request->semester_id, fn($q, $v) => $q->where('c.semester_id', $v))
-            ->when($request->year_level, fn($q, $v) => $q->where('c.year_level', $v))
-            ->when($request->shift_id, fn($q, $v) => $q->where('c.shift_id', $v))
+            ->when($request->generation_id, fn ($q, $v) => $q->where('c.generation_id', $v))
+            ->when($request->semester_id, fn ($q, $v) => $q->where('c.semester_id', $v))
+            ->when($request->year_level, fn ($q, $v) => $q->where('c.year_level', $v))
+            ->when($request->shift_id, fn ($q, $v) => $q->where('c.shift_id', $v))
             ->select([
                 'se.id as enrollment_id',
                 's.id as student_id',
@@ -1202,7 +1228,7 @@ class MajorTotalScoreController extends Controller
         $scoreTypes = ScoreType::all()->keyBy('id');
 
         // 5️⃣ calculate
-        $students = $enrollments->map(function ($e) use ($scores, $scoreTypes, $subjects, $gradeSettings, $request) {
+        $students = $enrollments->map(function ($e) use ($scores, $subjects, $gradeSettings, $request) {
             $stScores = $scores->get($e->enrollment_id, collect());
 
             $row = [
@@ -1248,10 +1274,12 @@ class MajorTotalScoreController extends Controller
         $rank = 0;
         $last = null;
         $students = $students->map(function ($row, $i) use (&$rank, &$last) {
-            if ($row['total'] !== $last)
+            if ($row['total'] !== $last) {
                 $rank = $i + 1;
+            }
             $row['rank'] = $rank;
             $last = $row['total'];
+
             return $row;
         });
 
@@ -1295,23 +1323,23 @@ class MajorTotalScoreController extends Controller
             ->join('major_degree_levels', 'major_degree_levels.id', '=', 'curriculums.major_degree_level_id')
             ->where('curriculums.academic_year_id', $request->academic_year_id)
             ->where('curriculums.major_degree_level_id', $request->major_degree_level_id)
-            ->when($request->year_level, fn($q, $v) => $q->where('curriculums.year_level', $v))
+            ->when($request->year_level, fn ($q, $v) => $q->where('curriculums.year_level', $v))
             ->pluck('student_enrollments.id');
 
         // Get subjects from Curriculum system
         $curriculumSubjects = collect();
         $curriculums = Curriculum::where('academic_year_id', $request->academic_year_id)
             ->where('major_degree_level_id', $request->major_degree_level_id)
-            ->when($request->generation_id, fn($q, $v) => $q->where('generation_id', $v))
-            ->when($request->semester_id, fn($q, $v) => $q->where('semester_id', $v))
-            ->when($request->year_level, fn($q, $v) => $q->where('year_level', $v))
+            ->when($request->generation_id, fn ($q, $v) => $q->where('generation_id', $v))
+            ->when($request->semester_id, fn ($q, $v) => $q->where('semester_id', $v))
+            ->when($request->year_level, fn ($q, $v) => $q->where('year_level', $v))
             ->with(['subjects', 'semester'])
             ->get();
 
         foreach ($curriculums as $cur) {
-            $curriculumSubjects = $curriculumSubjects->merge($cur->subjects->map(fn($s) => (object) [
+            $curriculumSubjects = $curriculumSubjects->merge($cur->subjects->map(fn ($s) => (object) [
                 'id' => $s->id,
-                'name' => $s->name
+                'name' => $s->name,
             ]));
         }
 
@@ -1320,7 +1348,7 @@ class MajorTotalScoreController extends Controller
             ->where('t.academic_year_id', $request->academic_year_id)
             ->whereIn('t.semester_id', $semesterIds)
             ->where('t.major_degree_level_id', $request->major_degree_level_id)
-            ->when($request->year_level, fn($q, $v) => $q->where('t.year_level', $v))
+            ->when($request->year_level, fn ($q, $v) => $q->where('t.year_level', $v))
             ->select(['sub.id', 'sub.name'])
             ->distinct()
             ->get();
@@ -1339,16 +1367,15 @@ class MajorTotalScoreController extends Controller
             $subjects = $majorId ? DB::table('subjects')->where('major_id', $majorId)->get(['id', 'name']) : collect();
         }
 
-
         $enrollments = DB::table('student_enrollments as se')
             ->join('students as s', 's.id', '=', 'se.student_id')
             ->join('user_information as ui', 'ui.id', '=', 's.user_information_id')
             ->join('curriculums as c', 'c.id', '=', 'se.curriculum_id')
             ->where('c.academic_year_id', $request->academic_year_id)
             ->where('c.major_degree_level_id', $request->major_degree_level_id)
-            ->when($request->generation_id, fn($q, $v) => $q->where('c.generation_id', $v))
-            ->when($request->semester_id, fn($q, $v) => $q->where('c.semester_id', $v))
-            ->when($request->year_level, fn($q, $v) => $q->where('c.year_level', $v))
+            ->when($request->generation_id, fn ($q, $v) => $q->where('c.generation_id', $v))
+            ->when($request->semester_id, fn ($q, $v) => $q->where('c.semester_id', $v))
+            ->when($request->year_level, fn ($q, $v) => $q->where('c.year_level', $v))
             ->select([
                 'se.id as enrollment_id',
                 's.id as student_id',
@@ -1373,7 +1400,7 @@ class MajorTotalScoreController extends Controller
 
         $scoreTypes = ScoreType::all()->keyBy('id');
 
-        $students = $enrollments->map(function ($e) use ($scores, $scoreTypes, $subjects, $gradeSettings, $request) {
+        $students = $enrollments->map(function ($e) use ($scores, $subjects, $gradeSettings, $request) {
             $stScores = $scores->get($e->student_id, collect());
 
             $row = [
@@ -1416,10 +1443,12 @@ class MajorTotalScoreController extends Controller
         $rank = 0;
         $last = null;
         $students = $students->map(function ($row, $i) use (&$rank, &$last) {
-            if ($row['total'] !== $last)
+            if ($row['total'] !== $last) {
                 $rank = $i + 1;
+            }
             $row['rank'] = $rank;
             $last = $row['total'];
+
             return $row;
         });
 
@@ -1452,7 +1481,7 @@ class MajorTotalScoreController extends Controller
         $selectedAcademicYearId = $request->input('academic_years_id') ?? $request->input('academic_year_id');
         $semesterId = $request->input('semester_id');
 
-        if (!$selectedAcademicYearId || !$semesterId) {
+        if (! $selectedAcademicYearId || ! $semesterId) {
             return back()->with('error', 'សូមជ្រើសរើសឆ្នាំសិក្សា និងឆមាសសិន!');
         }
 
@@ -1465,11 +1494,11 @@ class MajorTotalScoreController extends Controller
             return back()->with('error', 'មិនមានទិន្នន័យពិន្ទុសម្រាប់លក្ខខណ្ឌនេះទេ!');
         }
 
-        $zip = new \ZipArchive();
-        $zipFileName = 'scores_' . now()->format('Ymd_His') . '.zip';
+        $zip = new \ZipArchive;
+        $zipFileName = 'scores_'.now()->format('Ymd_His').'.zip';
         $zipPath = tempnam(sys_get_temp_dir(), 'zip');
 
-        if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== TRUE) {
+        if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
             return back()->with('error', 'Could not create ZIP file.');
         }
 
@@ -1492,7 +1521,9 @@ class MajorTotalScoreController extends Controller
                     ->where('curriculums.id', $group->id)
                     ->pluck('student_enrollments.id');
 
-                if ($enrollmentIds->isEmpty()) continue;
+                if ($enrollmentIds->isEmpty()) {
+                    continue;
+                }
 
                 $subjects = DB::table('curriculum_subjects as cs')
                     ->join('subjects as sub', 'sub.id', '=', 'cs.subject_id')
@@ -1524,6 +1555,7 @@ class MajorTotalScoreController extends Controller
 
                     $avg = $subjectCount > 0 ? round($total / $subjectCount, 2) : 0;
                     $gradeInfo = $this->resolveGrade($avg, (int) $selectedAcademicYearId, $gradeSettings);
+
                     return [
                         'code' => $e->code,
                         'name_kh' => "{$e->last_name} {$e->first_name}",
@@ -1539,11 +1571,15 @@ class MajorTotalScoreController extends Controller
                     ];
                 })->sortByDesc('total')->values();
 
-                $rank = 0; $last = null;
+                $rank = 0;
+                $last = null;
                 $students = $students->map(function ($row, $i) use (&$rank, &$last) {
-                    if ($row['total'] !== $last) $rank = $i + 1;
+                    if ($row['total'] !== $last) {
+                        $rank = $i + 1;
+                    }
                     $row['rank'] = $rank;
                     $last = $row['total'];
+
                     return $row;
                 });
 
@@ -1564,19 +1600,23 @@ class MajorTotalScoreController extends Controller
                 $mpdf->WriteHTML($html);
                 $pdfContent = $mpdf->Output('', 'S');
 
-                $genYearDir = ($group->generation->name ?? 'Gen ' . $group->generation_id) . " - Year " . $group->year_level;
-                $majorDir = ($group->majorDegreeLevel->major->name ?? 'Unknown') . " (" . ($group->majorDegreeLevel->degreeLevel->name ?? '') . ")";
-                $shiftFile = ($group->studyShift->name ?? 'Shift') . ".pdf";
+                $genYearDir = ($group->generation->name ?? 'Gen '.$group->generation_id).' - Year '.$group->year_level;
+                $majorDir = ($group->majorDegreeLevel->major->name ?? 'Unknown').' ('.($group->majorDegreeLevel->degreeLevel->name ?? '').')';
+                $shiftFile = ($group->studyShift->name ?? 'Shift').'.pdf';
 
                 $zip->addFromString("$genYearDir/$majorDir/$shiftFile", $pdfContent);
                 unset($mpdf, $html, $pdfContent);
-            } catch (\Exception $e) { continue; }
+            } catch (\Exception $e) {
+                continue;
+            }
         }
 
         $zip->close();
-        while (ob_get_level()) ob_end_clean();
+        while (ob_get_level()) {
+            ob_end_clean();
+        }
 
-        if (!file_exists($zipPath) || filesize($zipPath) === 0) {
+        if (! file_exists($zipPath) || filesize($zipPath) === 0) {
             return back()->with('error', 'Failed to generate ZIP.');
         }
 

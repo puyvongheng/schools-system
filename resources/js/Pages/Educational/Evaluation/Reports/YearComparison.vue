@@ -10,6 +10,10 @@ import PageHeader from '@/Pages/components/PageHeader.vue'
 import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
 
+
+import BtnReset from '@/Pages/components/buttons/BtnReset.vue'
+
+
 import {
   CalendarOutlined,
   SolutionOutlined,
@@ -276,10 +280,8 @@ const getGrade = (score) => {
           </a-col>
 
           <a-col :xs="24" :md="4">
-            <a-button block @click="resetFilters">
-              <template #icon><ReloadOutlined /></template>
-              {{ t('reset') }}
-            </a-button>
+     
+            <BtnReset  @click="resetFilters" />
           </a-col>
         </a-row>
         <br>

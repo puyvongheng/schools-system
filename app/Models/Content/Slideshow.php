@@ -2,8 +2,8 @@
 
 namespace App\Models\Content;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
@@ -16,7 +16,7 @@ class Slideshow extends Model
     protected $fillable = [
         'image',
         'link',
-        'sort_order'
+        'sort_order',
     ];
 
     protected $casts = [
@@ -45,9 +45,9 @@ class Slideshow extends Model
         return Cache::remember('public_welcome_slideshows', 86400, function () {
             return self::getSlides()->map(function ($slide) {
                 return [
-                    'id'    => $slide->id,
-                    'image' => asset('storage/' . $slide->image),
-                    'link'  => $slide->link,
+                    'id' => $slide->id,
+                    'image' => asset('storage/'.$slide->image),
+                    'link' => $slide->link,
                 ];
             });
         });

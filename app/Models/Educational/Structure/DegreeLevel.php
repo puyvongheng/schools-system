@@ -2,29 +2,30 @@
 
 namespace App\Models\Educational\Structure;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class DegreeLevel extends Model
 {
     use HasFactory, LogsActivity;
+
     protected $table = 'degree_levels';
+
     protected $fillable = [
         'code',
         'name',
-        'duration_years'
+        'duration_years',
     ];
+
     protected $casts = [
         'code' => 'string',
         'name' => 'string',
         'duration_years' => 'integer',
     ];
 
-
-    
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
@@ -32,14 +33,13 @@ class DegreeLevel extends Model
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('degree_level')
-            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "degree_level_created|{\"name\":\"{$this->name}\"}",
-                'updated'  => "degree_level_updated|{\"name\":\"{$this->name}\"}",
-                'deleted'  => "degree_level_deleted|{\"name\":\"{$this->name}\"}",
-                default    => "degree_level_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
+            ->setDescriptionForEvent(fn (string $eventName) => match ($eventName) {
+                'created' => "degree_level_created|{\"name\":\"{$this->name}\"}",
+                'updated' => "degree_level_updated|{\"name\":\"{$this->name}\"}",
+                'deleted' => "degree_level_deleted|{\"name\":\"{$this->name}\"}",
+                default => "degree_level_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
-
 
     public function majors()
     {

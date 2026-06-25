@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Educational\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Student\StudentEducation;
 use Illuminate\Http\Request;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
@@ -34,8 +33,8 @@ class StudentEducationController extends Controller implements HasMiddleware
         $data = $request->validate([
             'high_school_name' => 'required|string|max:255',
             'high_school_year' => 'required|digits:4',
-            'diploma_no'       => 'nullable|string|max:100',
-            'diploma_grade'    => 'nullable|string|max:50',
+            'diploma_no' => 'nullable|string|max:100',
+            'diploma_grade' => 'nullable|string|max:50',
         ]);
 
         $education = StudentEducation::updateOrCreate(

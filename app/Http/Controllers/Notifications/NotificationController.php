@@ -3,24 +3,27 @@
 namespace App\Http\Controllers\Notifications;
 
 use App\Http\Controllers\Controller;
-use App\Models\Notification\{Notification, UserNotification};
+use App\Models\Notification\Notification;
+use App\Models\Notification\UserNotification;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Auth,Cache,Log};
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+
 class NotificationController extends Controller
 {
     /** Cache TTL in seconds (5 minutes). */
     private const CACHE_TTL = 300;
 
-    private function forgetCache(int $userId = null): void
+    private function forgetCache(?int $userId = null): void
     {
         Cache::forget(Notification::cacheKey($userId ?? Auth::id()));
     }
 
-
     public function index()
     {
         try {
-            $userId   = Auth::id();
+            $userId = Auth::id();
             $cacheKey = Notification::cacheKey($userId);
             $items = Cache::remember($cacheKey, self::CACHE_TTL, function () use ($userId) {
                 return UserNotification::with('notification')
@@ -31,28 +34,31 @@ class NotificationController extends Controller
                     ->get()
                     ->map(function ($n) {
                         $notif = $n->notification;
+
                         return [
-                            'id'         => $n->id,
-                            'read_at'    => $n->is_read ? $n->updated_at : null,
+                            'id' => $n->id,
+                            'read_at' => $n->is_read ? $n->updated_at : null,
                             'created_at' => $n->created_at,
-                            'payload'    => [
-                                'title'    => $notif->title,
-                                'message'  => $notif->message,
-                                'url'      => $notif->url,
+                            'payload' => [
+                                'title' => $notif->title,
+                                'message' => $notif->message,
+                                'url' => $notif->url,
                             ],
                         ];
                     });
             });
-echo'hhhhhhhhhhhhhhh';
+            echo 'hhhhhhhhhhhhhhh';
+
             return response()->json($items);
 
         } catch (\Exception $e) {
             Log::error('❌ NotificationController@index failed', [
-                'user'  => Auth::id(),
+                'user' => Auth::id(),
                 'error' => $e->getMessage(),
-                'line'  => $e->getLine(),
-                'file'  => $e->getFile(),
+                'line' => $e->getLine(),
+                'file' => $e->getFile(),
             ]);
+
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to load notifications',
@@ -75,8 +81,8 @@ echo'hhhhhhhhhhhhhhh';
             return response()->json(['success' => true]);
         } catch (\Exception $e) {
             Log::error('❌ NotificationController@markRead failed', [
-                'id'    => $id,
-                'user'  => Auth::id(),
+                'id' => $id,
+                'user' => Auth::id(),
                 'error' => $e->getMessage(),
             ]);
 
@@ -101,7 +107,7 @@ echo'hhhhhhhhhhhhhhh';
             return response()->json(['success' => true]);
         } catch (\Exception $e) {
             Log::error('❌ NotificationController@markAllRead failed', [
-                'user'  => Auth::id(),
+                'user' => Auth::id(),
                 'error' => $e->getMessage(),
             ]);
 
@@ -127,10 +133,10 @@ echo'hhhhhhhhhhhhhhh';
             return response()->json(['success' => true]);
         } catch (\Exception $e) {
             Log::error('❌ NotificationController@destroy failed', [
-                'id'    => $id,
-                'user'  => Auth::id(),
+                'id' => $id,
+                'user' => Auth::id(),
                 'error' => $e->getMessage(),
-                'line'  => $e->getLine(),
+                'line' => $e->getLine(),
             ]);
 
             return response()->json([
@@ -154,24 +160,24 @@ echo'hhhhhhhhhhhhhhh';
                 ->firstOrFail();
 
             // Auto mark as read + bust cache
-            if (!$item->is_read) {
+            if (! $item->is_read) {
                 $item->update(['is_read' => true]);
                 $this->forgetCache();
             }
 
             return response()->json([
-                'id'      => $item->id,
+                'id' => $item->id,
                 'read_at' => $item->is_read,
-                'time'    => $item->created_at->format('Y-m-d H:i'),
+                'time' => $item->created_at->format('Y-m-d H:i'),
                 'payload' => [
-                    'title'    => $item->notification->title,
-                    'message'  => $item->notification->message,
-                    'url'      => $item->notification->url,
+                    'title' => $item->notification->title,
+                    'message' => $item->notification->message,
+                    'url' => $item->notification->url,
                 ],
             ]);
         } catch (\Exception $e) {
             Log::error('❌ Notification show error', [
-                'id'    => $id,
+                'id' => $id,
                 'error' => $e->getMessage(),
             ]);
 
@@ -192,7 +198,7 @@ echo'hhhhhhhhhhhhhhh';
         $user = Auth::user();
         $userId = $user->id;
 
-        $getItems = function() use ($request, $userId) {
+        $getItems = function () use ($request, $userId) {
             $query = UserNotification::with('notification')
                 ->has('notification')
                 ->where('user_id', $userId);
@@ -216,14 +222,14 @@ echo'hhhhhhhhhhhhhhh';
             // 🔍 Read / Unread filter
             if ($request->filled('status')) {
                 $query->when($request->status === 'unread', fn ($x) => $x->where('is_read', false));
-                $query->when($request->status === 'read',   fn ($x) => $x->where('is_read', true));
+                $query->when($request->status === 'read', fn ($x) => $x->where('is_read', true));
             }
 
             return $query->orderByDesc('created_at')->paginate(15);
         };
 
         return inertia('Notification/Index', [
-            'items'   => Inertia::defer($getItems),
+            'items' => Inertia::defer($getItems),
             'filters' => $request->only(['search', 'status', 'expires_before']),
             'settings' => [
                 'notify_telegram' => $user->notify_telegram,
@@ -232,7 +238,7 @@ echo'hhhhhhhhhhhhhhh';
                 'notify_login_email' => $user->notify_login_email,
                 'notify_login_telegram' => $user->notify_login_telegram,
                 'notify_login_system' => $user->notify_login_system,
-            ]
+            ],
         ]);
     }
 
@@ -262,7 +268,7 @@ echo'hhhhhhhhhhhhhhh';
 
         return response()->json([
             'success' => true,
-            'message' => 'Notification settings updated successfully'
+            'message' => 'Notification settings updated successfully',
         ]);
     }
 
@@ -272,9 +278,9 @@ echo'hhhhhhhhhhhhhhh';
     public function updateSubscription(Request $request)
     {
         $this->validate($request, [
-            'endpoint'    => 'required',
-            'keys.auth'   => 'required',
-            'keys.p256dh' => 'required'
+            'endpoint' => 'required',
+            'keys.auth' => 'required',
+            'keys.p256dh' => 'required',
         ]);
 
         $request->user()->updatePushSubscription(
@@ -285,7 +291,7 @@ echo'hhhhhhhhhhhhhhh';
 
         return response()->json([
             'success' => true,
-            'message' => 'Push subscription updated successfully'
+            'message' => 'Push subscription updated successfully',
         ]);
     }
 
@@ -295,7 +301,7 @@ echo'hhhhhhhhhhhhhhh';
     public function vapidPublicKey()
     {
         return response()->json([
-            'publicKey' => config('webpush.vapid.public_key')
+            'publicKey' => config('webpush.vapid.public_key'),
         ]);
     }
 }

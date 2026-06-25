@@ -2,14 +2,14 @@
 
 namespace App\Models\Educational\Student;
 
+use App\Models\Educational\Calendar\Semester;
+use App\Models\Educational\Curriculum\Curriculum;
+use App\Models\Educational\Structure\MajorDegreeLevel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Educational\Structure\MajorDegreeLevel;
-use App\Models\Educational\Curriculum\Curriculum;
-use App\Models\Educational\TuitionFee\TuitionFee;
-use App\Models\Educational\Calendar\{AcademicYear, Semester};
 
-enum EnrollmentStatus: string {
+enum EnrollmentStatus: string
+{
     case Pending = 'pending';
     case Registered = 'registered';
     case Active = 'active';
@@ -22,15 +22,17 @@ enum EnrollmentStatus: string {
 class StudentEnrollment extends Model
 {
     use HasFactory;
+
     protected $fillable = [
         'student_id',
+        'student_registration_id',
         'curriculum_id',
         'academic_year_id',
         'semester_id',
         'remarks',
         'status',
-        'student_registration_id',
     ];
+
     protected $casts = [
         'student_id' => 'integer',
         'curriculum_id' => 'integer',
@@ -40,7 +42,9 @@ class StudentEnrollment extends Model
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
+
     protected $appends = ['academic_year', 'major', 'shift'];
+
     public function registration()
     {
         return $this->belongsTo(StudentRegistration::class, 'student_registration_id');
@@ -96,7 +100,7 @@ class StudentEnrollment extends Model
         $studentId = $data['student_id'];
         $curriculumId = $data['curriculum_id'];
         $amountDue = $data['amount_due'] ?? 0;
-        
+
         $semesterId = $data['semester_id'] ?? null;
         $academicYearId = $data['academic_year_id'] ?? null;
         $totalFee = $data['total_fee_to_pay'] ?? 0;
@@ -111,19 +115,10 @@ class StudentEnrollment extends Model
             ->where('shift_id', $currentCurriculum->shift_id)
             ->first();
 
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($studentId, $currentCurriculum, $nextSemesterCurriculum, $amountDue, $semesterId, $academicYearId, $totalFee, $discount, $finalFee, $remarks) {
-            
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($studentId, $currentCurriculum, $nextSemesterCurriculum, $semesterId, $academicYearId, $remarks) {
+
             $academicYearId = $academicYearId ?? $currentCurriculum->academic_year_id;
             $majorDegreeLevelId = $currentCurriculum->major_degree_level_id;
-
-            $masterFee = TuitionFee::where([
-                'major_degree_level_id' => $majorDegreeLevelId,
-                'academic_year_id' => $academicYearId,
-                'year_level' => $currentCurriculum->year_level,
-                'is_active' => true,
-            ])->first();
-
-            $totalYearlyFee = $masterFee ? $masterFee->fee_amount : $totalFee;
 
             // ២. រក្សាទុក ឬធ្វើបច្ចុប្បន្នភាពកញ្ចប់ឆ្នាំសិក្សា (Registration Snapshot)
             $registration = StudentRegistration::firstOrCreate(
@@ -133,12 +128,8 @@ class StudentEnrollment extends Model
                     'major_degree_level_id' => $majorDegreeLevelId,
                 ],
                 [
-                    'total_fee' => $totalYearlyFee,
-                    'discount_amount' => $discount,
-                    'scholarship_percentage' => ($totalYearlyFee > 0) ? ($discount / $totalYearlyFee * 100) : 0,
-                    'final_fee' => $totalYearlyFee - $discount,
-                    'status' => 'active',
-                    'payment_term' => 'semester',
+                    'year_level' => $currentCurriculum->year_level ?? 1,
+                    'created_by' => auth()->id(),
                 ]
             );
 
@@ -151,31 +142,16 @@ class StudentEnrollment extends Model
 
             foreach ($curriculumsToEnroll as $curriculum) {
                 $enrollment = self::create([
-                    'student_id'              => $studentId,
+                    'student_id' => $studentId,
                     'student_registration_id' => $registration->id,
-                    'curriculum_id'           => $curriculum->id,
-                    'semester_id'             => $semesterId ?? $curriculum->semester_id,
-                    'academic_year_id'        => $academicYearId ?? $curriculum->academic_year_id,
-                    'remarks'                 => $remarks,
-                    'status'                  => 'registered',
+                    'curriculum_id' => $curriculum->id,
+                    'semester_id' => $semesterId ?? $curriculum->semester_id,
+                    'academic_year_id' => $academicYearId ?? $curriculum->academic_year_id,
+                    'remarks' => $remarks,
+                    'status' => 'registered',
                 ]);
 
                 $enrollments[] = $enrollment;
-            }
-
-            if ($amountDue > 0) {
-                StudentPayment::create([
-                    'student_id' => $studentId,
-                    'student_registration_id' => $registration->id,
-                    'student_enrollment_id' => $enrollments[0]->id,
-                    'amount_due' => $registration->final_fee,
-                    'amount_paid' => $amountDue,
-                    'balance' => $registration->final_fee - $amountDue,
-                    'payment_status' => ($amountDue >= $registration->final_fee) ? 'paid' : 'partial',
-                    'transaction_ref' => 'PAY-' . strtoupper(uniqid()),
-                    'payment_date' => now(),
-                    'billing_cycle' => 'other',
-                ]);
             }
 
             return $enrollments[0]->load(['curriculum.academicYear', 'curriculum.majorDegreeLevel.major', 'registration']);
@@ -186,18 +162,11 @@ class StudentEnrollment extends Model
     {
         return \Illuminate\Support\Facades\DB::transaction(function () use ($enrollmentId) {
             $enrollment = self::findOrFail($enrollmentId);
-            $enrollment->payments()->delete();
             $enrollment->scores()->delete();
+
             return $enrollment->delete();
         });
     }
-
-    public function payments()
-    {
-        return $this->hasMany(StudentPayment::class, 'student_enrollment_id');
-    }
-
-
 
     public function scores()
     {

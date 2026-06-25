@@ -1,11 +1,13 @@
 <?php
+
 namespace App\Http\Controllers;
+
 use App\Models\Session;
 use Illuminate\Http\Request;
-use Jenssegers\Agent\Agent;
-use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
+use Jenssegers\Agent\Agent;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class SessionController extends Controller
 {
@@ -22,7 +24,7 @@ class SessionController extends Controller
                 try {
                     $decoded = $this->decodePayload($session->payload);
                     $session->decoded_payload = $decoded['data'];
-               
+
                     $session->location = $this->getLocationFromIp($session->ip_address);
                     $session->agent_info = $this->parseUserAgent($session->user_agent);
                     $session->last_active_human = \Carbon\Carbon::createFromTimestamp($session->last_activity)->diffForHumans();
@@ -32,15 +34,14 @@ class SessionController extends Controller
                     $session->previous_url = null;
                 }
             }
+
             return $sessions;
         };
 
         return Inertia::render('Profile/MySessions', [
-            'sessions' => Inertia::defer($getSessions)
+            'sessions' => Inertia::defer($getSessions),
         ]);
     }
-
-
 
     public function LoginHistory(Request $request)
     {
@@ -50,8 +51,9 @@ class SessionController extends Controller
             ->orderByDesc('last_activity')
             ->get()
             ->map(function ($session) {
-                $agent = new Agent();
+                $agent = new Agent;
                 $agent->setUserAgent($session->user_agent);
+
                 return [
                     'type' => 'web',
                     'device' => $agent->device() ?: 'Unknown Device',
@@ -68,8 +70,9 @@ class SessionController extends Controller
             ->orderByDesc('created_at')
             ->get()
             ->map(function ($token) {
-                $agent = new Agent();
+                $agent = new Agent;
                 $agent->setUserAgent($token->name); // ប្រសិនបើអ្នកបញ្ចូល UA នៅក្នុង token name
+
                 return [
                     'type' => 'api',
                     'device' => $agent->device() ?: 'Mobile App',
@@ -96,8 +99,6 @@ class SessionController extends Controller
         ]);
     }
 
-
-
     public function logout(Request $request)
     {
         // លុបតែ Token បច្ចុប្បន្ន
@@ -105,15 +106,13 @@ class SessionController extends Controller
 
         return response()->json(['message' => 'Logged out successfully']);
     }
+
     public function logoutAll(Request $request)
     {
         $request->user()->tokens()->delete();
 
         return response()->json(['message' => 'Logged out from all devices']);
     }
-
-    
-
 
     // ✅ ពិនិត្យ Tokens របស់អ្នកប្រើប្រាស់
     public function myTokens(Request $request)
@@ -147,6 +146,7 @@ class SessionController extends Controller
         }
 
         $token->delete();
+
         return response()->json(['message' => 'Token revoked successfully']);
     }
 
@@ -159,13 +159,13 @@ class SessionController extends Controller
         return response()->json(['message' => 'All tokens revoked. Logged out from all devices.']);
     }
 
-
     protected function decodePayload($payload)
     {
         try {
             $decoded = unserialize(base64_decode($payload));
             $previousUrl = $decoded['_previous']['url'] ?? null;
             $token = $decoded['_token'] ?? null;
+
             return [
                 'data' => $decoded,
                 'previous_url' => $previousUrl,
@@ -196,29 +196,29 @@ class SessionController extends Controller
             if ($raw) {
                 $data = json_decode($raw, true);
 
-                if ($data && !isset($data['error'])) {
+                if ($data && ! isset($data['error'])) {
                     return [
-                        'source'            => 'ipapi.co',
-                        'raw'               => $raw,
-                        'ip'                => $data['ip'] ?? null,
-                        'city'              => $data['city'] ?? null,
-                        'region'            => $data['region'] ?? null,
-                        'region_code'       => $data['region_code'] ?? null,
-                        'country'           => $data['country_name'] ?? null,
-                        'country_code'      => $data['country'] ?? null,
-                        'country_iso3'      => $data['country_code_iso3'] ?? null,
-                        'capital'           => $data['country_capital'] ?? null,
-                        'tld'               => $data['country_tld'] ?? null,
-                        'continent'         => $data['continent_code'] ?? null,
-                        'latitude'          => $data['latitude'] ?? null,
-                        'longitude'         => $data['longitude'] ?? null,
-                        'timezone'          => $data['timezone'] ?? null,
-                        'utc_offset'        => $data['utc_offset'] ?? null,
-                        'currency'          => $data['currency'] ?? null,
-                        'currency_name'     => $data['currency_name'] ?? null,
-                        'languages'         => $data['languages'] ?? null,
-                        'asn'               => $data['asn'] ?? null,
-                        'org'               => $data['org'] ?? null,
+                        'source' => 'ipapi.co',
+                        'raw' => $raw,
+                        'ip' => $data['ip'] ?? null,
+                        'city' => $data['city'] ?? null,
+                        'region' => $data['region'] ?? null,
+                        'region_code' => $data['region_code'] ?? null,
+                        'country' => $data['country_name'] ?? null,
+                        'country_code' => $data['country'] ?? null,
+                        'country_iso3' => $data['country_code_iso3'] ?? null,
+                        'capital' => $data['country_capital'] ?? null,
+                        'tld' => $data['country_tld'] ?? null,
+                        'continent' => $data['continent_code'] ?? null,
+                        'latitude' => $data['latitude'] ?? null,
+                        'longitude' => $data['longitude'] ?? null,
+                        'timezone' => $data['timezone'] ?? null,
+                        'utc_offset' => $data['utc_offset'] ?? null,
+                        'currency' => $data['currency'] ?? null,
+                        'currency_name' => $data['currency_name'] ?? null,
+                        'languages' => $data['languages'] ?? null,
+                        'asn' => $data['asn'] ?? null,
+                        'org' => $data['org'] ?? null,
                     ];
                 }
             }
@@ -233,20 +233,20 @@ class SessionController extends Controller
 
                 if ($d && $d['status'] === 'success') {
                     return [
-                        'source'        => 'ip-api.com',
-                        'raw'           => $raw2,
-                        'ip'            => $d['query'] ?? null,
-                        'city'          => $d['city'] ?? null,
-                        'region'        => $d['regionName'] ?? null,
-                        'region_code'   => $d['region'] ?? null,
-                        'country'       => $d['country'] ?? null,
-                        'country_code'  => $d['countryCode'] ?? null,
-                        'continent'     => null, // ip-api doesn't provide
-                        'latitude'      => $d['lat'] ?? null,
-                        'longitude'     => $d['lon'] ?? null,
-                        'timezone'      => $d['timezone'] ?? null,
-                        'asn'           => $d['as'] ?? null,
-                        'org'           => $d['isp'] ?? null,
+                        'source' => 'ip-api.com',
+                        'raw' => $raw2,
+                        'ip' => $d['query'] ?? null,
+                        'city' => $d['city'] ?? null,
+                        'region' => $d['regionName'] ?? null,
+                        'region_code' => $d['region'] ?? null,
+                        'country' => $d['country'] ?? null,
+                        'country_code' => $d['countryCode'] ?? null,
+                        'continent' => null, // ip-api doesn't provide
+                        'latitude' => $d['lat'] ?? null,
+                        'longitude' => $d['lon'] ?? null,
+                        'timezone' => $d['timezone'] ?? null,
+                        'asn' => $d['as'] ?? null,
+                        'org' => $d['isp'] ?? null,
                     ];
                 }
             }
@@ -262,7 +262,6 @@ class SessionController extends Controller
     private function emptyLocation()
     {
         return [
-
 
             'ip' => null,
             'city' => null,
@@ -286,11 +285,9 @@ class SessionController extends Controller
         ];
     }
 
-
-
     protected function parseUserAgent($userAgentString)
     {
-        $agent = new Agent();
+        $agent = new Agent;
         $agent->setUserAgent($userAgentString);
 
         return [
@@ -304,22 +301,15 @@ class SessionController extends Controller
             'is_desktop' => $agent->isDesktop(),
             'is_bot' => $agent->isRobot(),
 
-
-            
-            
-            'languages' =>  $agent->languages(),
-
-
+            'languages' => $agent->languages(),
 
         ];
     }
 
-
-
-
     public function show($id)
     {
         $session = Session::with('user')->findOrFail($id);
+
         return response()->json($session);
     }
 
@@ -362,15 +352,13 @@ class SessionController extends Controller
         return response()->json($sessions);
     }
 
-
-
     public function destroy($id)
     {
         $session = Session::findOrFail($id);
         $session->delete();
+
         return response()->json(['message' => 'Session deleted successfully']);
     }
-
 
     /**
      * Terminate all other sessions for the user.
@@ -383,6 +371,4 @@ class SessionController extends Controller
 
         return response()->json(['message' => 'Other sessions cleared']);
     }
-
-
 }

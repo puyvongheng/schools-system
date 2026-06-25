@@ -5,8 +5,6 @@ namespace App\Http\Controllers\Educational\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
-use App\Models\Educational\Scholarship\Scholarship;
-use App\Models\Educational\Scholarship\StudentScholarship;
 use App\Models\Educational\Structure\Department;
 use App\Models\Educational\Structure\Faculty;
 use App\Models\Educational\Structure\Major;
@@ -26,7 +24,7 @@ class StudentController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.students.view', only: ['index', 'show', 'showJson', 'searchByCode', 'registrationScholarship', 'pdf', 'xls', 'cards_pdf']),
+            new Middleware('permission:academic.students.view', only: ['index', 'show', 'showJson', 'searchByCode', 'pdf', 'xls', 'cards_pdf']),
             new Middleware('permission:academic.students.create', only: ['create', 'store']),
             new Middleware('permission:academic.students.edit', only: ['edit', 'update', 'updateVerificationStatus']),
             new Middleware('permission:academic.students.delete', only: ['destroy']),
@@ -83,6 +81,7 @@ class StudentController extends Controller implements HasMiddleware
         $studentsQuery = $this->filterStudents($request)
             ->with([
                 'userInformation:id,first_name,last_name,avatar,phone,dob,gender,user_id',
+                'userInformation.user:id,email',
             ])
             ->when($request->boolean('address_show_details'), function ($query) {
                 $query->with([
@@ -222,7 +221,7 @@ class StudentController extends Controller implements HasMiddleware
                     'description' => $finalDescription, // នឹងបង្ហាញឧទាហរណ៍៖ "student_updated & user_info_updated"
                     'event' => $first->event,
 
-                    'subject_id' => $first->subject->id,
+                    'subject_id' => $first->subject?->id ?? null,
 
                     'subject_avatar' => $first->subject?->userInformation?->avatar ?? null,
 
@@ -263,8 +262,14 @@ class StudentController extends Controller implements HasMiddleware
     {
         $students = $this->filterStudents($request)
             ->with([
+                'academicYear',
                 'userInformation',
                 'userInformation.user',
+                'latestEnrollment.curriculum.majorDegreeLevel.major',
+                'latestEnrollment.curriculum.majorDegreeLevel.degreeLevel',
+                'latestEnrollment.curriculum.semester',
+                'latestEnrollment.curriculum.generation',
+                'latestEnrollment.curriculum.studyShift',
             ])
             ->get();
 
@@ -466,8 +471,6 @@ class StudentController extends Controller implements HasMiddleware
                 'mom' => $userInfo?->mom,
                 'dad' => $userInfo?->dad,
 
-                'scholarships' => Inertia::defer(fn () => StudentScholarship::where('student_id', $student->id)->with(['scholarship', 'verifier', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel'])->get()),
-                'allScholarships' => Inertia::defer(fn () => Scholarship::where('is_active', true)->get()),
                 'majorDegreeLevels' => Inertia::defer(fn () => \App\Models\Educational\Structure\MajorDegreeLevel::with('major', 'degreeLevel')->get()),
                 'academic_years' => AcademicYear::getCachedList(),
 
@@ -508,23 +511,6 @@ class StudentController extends Controller implements HasMiddleware
         }
     }
 
-    public function registrationScholarship(Student $student)
-    {
-        $student->load(['userInformation']);
-
-        return Inertia::render('Educational/Student/RegistrationAndScholarship', [
-            'student' => [
-                'id' => $student->id,
-                'code' => $student->code,
-                'name' => $student->userInformation ? ($student->userInformation->first_name.' '.$student->userInformation->last_name) : 'Unknown',
-            ],
-            'scholarships' => Inertia::defer(fn () => \App\Models\Educational\Scholarship\StudentScholarship::where('student_id', $student->id)
-                ->with(['scholarship', 'verifier', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel'])
-                ->get()),
-            'allScholarships' => Inertia::defer(fn () => \App\Models\Educational\Scholarship\Scholarship::where('is_active', true)->get()),
-            'majorDegreeLevels' => Inertia::defer(fn () => \App\Models\Educational\Structure\MajorDegreeLevel::with('major', 'degreeLevel')->get()),
-        ]);
-    }
 
     public function store(Request $request)
     {
@@ -583,7 +569,6 @@ class StudentController extends Controller implements HasMiddleware
                 'verification_status' => 'pending',
                 'status' => 'active',
             ]);
-
 
             // Parents logic
             $parentsInput = $request->input('parents', []);
@@ -871,10 +856,10 @@ class StudentController extends Controller implements HasMiddleware
                 $student = Student::findOrFail($studentId);
                 // In Laravel, getting latest enrollment might need careful querying
                 $latestEnrollment = \App\Models\Educational\Student\StudentEnrollment::where('student_id', $studentId)->latest('id')->first();
-                
+
                 if ($latestEnrollment && $latestEnrollment->curriculum) {
                     $oldCurr = $latestEnrollment->curriculum;
-                    
+
                     $newCurr = \App\Models\Educational\Curriculum\Curriculum::firstOrCreate([
                         'major_degree_level_id' => $oldCurr->major_degree_level_id,
                         'academic_year_id' => $request->academic_year_id,
@@ -883,14 +868,14 @@ class StudentController extends Controller implements HasMiddleware
                         'shift_id' => $oldCurr->shift_id,
                         'year_level' => $request->year_level,
                     ], [
-                        'status' => 'active'
+                        'status' => 'active',
                     ]);
 
                     $exists = \App\Models\Educational\Student\StudentEnrollment::where('student_id', $studentId)
                         ->where('curriculum_id', $newCurr->id)
                         ->exists();
 
-                    if (!$exists) {
+                    if (! $exists) {
                         \App\Models\Educational\Student\StudentEnrollment::create([
                             'student_id' => $studentId,
                             'curriculum_id' => $newCurr->id,
@@ -902,16 +887,18 @@ class StudentController extends Controller implements HasMiddleware
             }
 
             DB::commit();
+
             return response()->json([
                 'success' => true,
-                'message' => "$count students upgraded successfully."
+                'message' => "$count students upgraded successfully.",
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Bulk Upgrade failed: ' . $e->getMessage());
+            Log::error('Bulk Upgrade failed: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to upgrade students.'
+                'message' => 'Failed to upgrade students.',
             ], 500);
         }
     }
@@ -919,8 +906,9 @@ class StudentController extends Controller implements HasMiddleware
     public function exportTemplate()
     {
         $filename = 'student_import_template.xlsx';
+
         return \Maatwebsite\Excel\Facades\Excel::download(
-            new \App\Exports\StudentsTemplateExport(),
+            new \App\Exports\StudentsTemplateExport,
             $filename
         );
     }
@@ -928,30 +916,33 @@ class StudentController extends Controller implements HasMiddleware
     public function importExcel(Request $request)
     {
         $request->validate([
-            'file' => 'required|mimes:xlsx,xls'
+            'file' => 'required|mimes:xlsx,xls',
         ]);
 
         try {
             \Maatwebsite\Excel\Facades\Excel::import(new \App\Imports\StudentsImport, $request->file('file'));
+
             return response()->json([
                 'success' => true,
-                'message' => 'Students imported successfully!'
+                'message' => 'Students imported successfully!',
             ]);
         } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
             $failures = $e->failures();
             $errors = [];
             foreach ($failures as $failure) {
-                $errors[] = "Row " . $failure->row() . ": " . implode(", ", $failure->errors());
+                $errors[] = 'Row '.$failure->row().': '.implode(', ', $failure->errors());
             }
+
             return response()->json([
                 'success' => false,
-                'message' => 'Validation error: ' . implode(" | ", $errors)
+                'message' => 'Validation error: '.implode(' | ', $errors),
             ], 422);
         } catch (\Exception $e) {
-            Log::error('Import failed: ' . $e->getMessage());
+            Log::error('Import failed: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to import students. ' . $e->getMessage()
+                'message' => 'Failed to import students. '.$e->getMessage(),
             ], 500);
         }
     }

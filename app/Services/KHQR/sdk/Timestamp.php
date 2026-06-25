@@ -2,19 +2,18 @@
 
 namespace App\Services\KHQR\sdk;
 
-use App\Services\KHQR\sdk\EMV;
-
 class TimeStamp
 {
     private string $language_preference;
+
     private string $timestamp_tag;
 
     public function __construct()
     {
-        $emv = new EMV();
+        $emv = new EMV;
 
         $this->language_preference = $emv->language_perference;
-        $this->timestamp_tag       = $emv->timestamp_tag;
+        $this->timestamp_tag = $emv->timestamp_tag;
     }
 
     /**
@@ -29,15 +28,15 @@ class TimeStamp
         $timestamp = (string) round(microtime(true) * 1000);
 
         // Length of timestamp (2 digits)
-        $lengthOfTimestamp = str_pad(strlen($timestamp), 2, "0", STR_PAD_LEFT);
+        $lengthOfTimestamp = str_pad(strlen($timestamp), 2, '0', STR_PAD_LEFT);
 
         // Inner block: language + length + timestamp
-        $inner = $this->language_preference . $lengthOfTimestamp . $timestamp;
+        $inner = $this->language_preference.$lengthOfTimestamp.$timestamp;
 
         // Length of inner block (2 digits)
-        $lengthInner = str_pad(strlen($inner), 2, "0", STR_PAD_LEFT);
+        $lengthInner = str_pad(strlen($inner), 2, '0', STR_PAD_LEFT);
 
         // Final result
-        return $this->timestamp_tag . $lengthInner . $inner;
+        return $this->timestamp_tag.$lengthInner.$inner;
     }
 }

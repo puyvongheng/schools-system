@@ -2,12 +2,12 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-use App\Models\User;
-use App\Models\Educational\Student\Student;
 use App\Jobs\SendTelegramNotification;
+use App\Models\Educational\Student\Student;
+use App\Models\User;
 use App\Services\Notification\TelegramFluent;
 use Carbon\Carbon;
+use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 class SendMonthlyReport extends Command
@@ -35,8 +35,9 @@ class SendMonthlyReport extends Command
         $now = Carbon::now($timezone);
         $chatId = env('TELEGRAM_CHAT_ID');
 
-        if (!$chatId) {
+        if (! $chatId) {
             $this->error('TELEGRAM_CHAT_ID is not configured in your .env file. Cannot send report.');
+
             return;
         }
 
@@ -56,7 +57,7 @@ class SendMonthlyReport extends Command
             'September' => 'កញ្ញា',
             'October' => 'តុលា',
             'November' => 'វិច្ឆិកា',
-            'December' => 'ធ្នូ'
+            'December' => 'ធ្នូ',
         ];
 
         $monthNameEn = $startOfMonth->format('F');
@@ -72,7 +73,7 @@ class SendMonthlyReport extends Command
         $newUsersCount = User::whereBetween('created_at', [$startOfMonth, $endOfMonth])->count();
 
         // Prepare Message
-        $testTag = $this->option('force-test') ? "[TEST] " : "";
+        $testTag = $this->option('force-test') ? '[TEST] ' : '';
 
         $message = "📊 <b>{$testTag}របាយការណ៍ប្រចាំខែ (Monthly Report)</b>\n\n";
         $message .= "🗓 <b>ខែ (Month):</b> {$monthNameKh} {$year}\n";
@@ -80,13 +81,13 @@ class SendMonthlyReport extends Command
         $message .= "🎓 <b>សិស្សថ្មីសរុប (New Students):</b> {$newStudentsCount} នាក់\n";
         $message .= "👤 <b>អ្នកប្រើប្រាស់ប្រព័ន្ធ (New Accounts):</b> {$newUsersCount} នាក់\n";
         $message .= "━━━━━━━━━━━━━━━━━\n";
-        $message .= "⏰ ចេញរបាយការណ៍: " . $now->format('d / m / Y (h:i A)');
+        $message .= '⏰ ចេញរបាយការណ៍: '.$now->format('d / m / Y (h:i A)');
 
         // Dispatch
         SendTelegramNotification::dispatch(
             TelegramFluent::make()
                 ->chat($chatId)
-                ->title("Monthly Analytics Report")
+                ->title('Monthly Analytics Report')
                 ->message($message)
         );
 

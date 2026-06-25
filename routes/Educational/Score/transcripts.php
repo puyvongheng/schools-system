@@ -1,6 +1,7 @@
 <?php
-use Illuminate\Support\Facades\Route;
+
 use App\Http\Controllers\Educational\Score\TranscriptController;
+use Illuminate\Support\Facades\Route;
 
 Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(function () {
     Route::get('/transcript', [TranscriptController::class, 'index'])->name('transcript.index')->middleware('can:scores.scores.view');

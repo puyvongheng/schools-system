@@ -1,6 +1,7 @@
 <?php
-use Illuminate\Support\Facades\Route;
+
 use App\Http\Controllers\Educational\Score\MajorTotalScoreController;
+use Illuminate\Support\Facades\Route;
 
 Route::prefix('educational')->name('educational.')->middleware(['auth', 'can:scores.scores.view'])->group(function () {
     Route::get('/scores/major-total', [MajorTotalScoreController::class, 'index'])->name('scores.major-total.index');
@@ -9,7 +10,7 @@ Route::prefix('educational')->name('educational.')->middleware(['auth', 'can:sco
     Route::get('/scores/major-total/yearly', [MajorTotalScoreController::class, 'yearlyIndex'])->name('scores.major-total.yearly');
     Route::get('/scores/major-total/yearly/all', [MajorTotalScoreController::class, 'yearlyAllIndex'])->name('scores.major-total.yearly.all');
     Route::get('/scores/major-total/yearly/pdf', [MajorTotalScoreController::class, 'yearlyPdf'])->name('scores.major-total.yearly.pdf');
-    
+
     Route::get('/scores/major-total/all-years', [MajorTotalScoreController::class, 'allYearsIndex'])->name('scores.major-total.all-years');
     Route::get('/scores/major-total/pdf', [MajorTotalScoreController::class, 'pdf'])->name('scores.major-total.pdf');
     Route::get('/scores/major-total/zip', [MajorTotalScoreController::class, 'downloadZip'])->name('scores.major-total.zip');

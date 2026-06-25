@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Notifications;
 
 use App\Http\Controllers\Controller;
+use App\Services\Notification\Telegram\Handlers\GroupChatHandler;
+use App\Services\Notification\Telegram\Handlers\MenuCallbackHandler;
+use App\Services\Notification\Telegram\Handlers\PrivateChatHandler;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
-use App\Services\Notification\Telegram\Handlers\GroupChatHandler;
-use App\Services\Notification\Telegram\Handlers\PrivateChatHandler;
-use App\Services\Notification\Telegram\Handlers\MenuCallbackHandler;
 
 class TelegramWebhookController extends Controller
 {
@@ -17,39 +17,38 @@ class TelegramWebhookController extends Controller
     public function setWebhook(Request $request, $domain = null)
     {
         $token = config('services.telegram.bot_token');
-        if (!$token) {
+        if (! $token) {
             return response()->json(['success' => false, 'error' => 'TELEGRAM_BOT_TOKEN is not configured in .env'], 400);
         }
 
         if ($domain) {
             // Ensure the domain has https:// prefix if they just passed the host
-            if (!preg_match("~^(?:f|ht)tps?://~i", $domain)) {
-                $domain = "https://" . $domain;
+            if (! preg_match('~^(?:f|ht)tps?://~i', $domain)) {
+                $domain = 'https://'.$domain;
             }
             $domain = rtrim($domain, '/');
-            $url = $domain . '/telegram/webhook';
+            $url = $domain.'/telegram/webhook';
         } else {
-            $url = $request->getSchemeAndHttpHost() . '/telegram/webhook';
+            $url = $request->getSchemeAndHttpHost().'/telegram/webhook';
         }
 
         $response = Http::get("https://api.telegram.org/bot{$token}/setWebhook?url={$url}");
 
         if ($response->successful()) {
             return response()->json([
-                'success' => true, 
-                'message' => '✅ Telegram Webhook ត្រូវបានកំណត់ទៅកាន់៖ ' . $url,
-                'telegram_response' => $response->json()
+                'success' => true,
+                'message' => '✅ Telegram Webhook ត្រូវបានកំណត់ទៅកាន់៖ '.$url,
+                'telegram_response' => $response->json(),
             ]);
         }
 
         return response()->json([
-            'success' => false, 
+            'success' => false,
             'error' => 'បរាជ័យក្នុងការកំណត់ Webhook',
-            'telegram_response' => $response->json()
+            'telegram_response' => $response->json(),
         ], 400);
     }
 
-    
     /**
      * Handle Telegram Webhook
      */
@@ -65,6 +64,7 @@ class TelegramWebhookController extends Controller
             // --- Group Chat Handling ---
             if (in_array($chatType, ['group', 'supergroup'])) {
                 app(GroupChatHandler::class)->handleCommand($chatId, $text);
+
                 return response()->json(['status' => 'ok']);
             }
 

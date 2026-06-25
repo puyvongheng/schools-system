@@ -122,8 +122,53 @@ class CurriculumController extends Controller implements HasMiddleware
         }
 
         $curriculums = $query->latest()->get();
-        if ($showSubjectsDetails) {
-            // Batch load teacher relationship on all subject pivots to avoid N+1 issues
+
+        // ─── Compute shared classes (រៀនជាមួយគ្នា) and foundation year (ថ្នាក់មូលដ្ឋាន) ───
+        // Load subjects and pivot relationships to perform the grouping comparison
+        $curriculums->load(['subjects']);
+
+        // Group by academic_year_id, semester_id, generation_id, year_level, shift_id
+        $grouped = $curriculums->groupBy(function ($cur) {
+            return "{$cur->academic_year_id}_{$cur->semester_id}_{$cur->generation_id}_{$cur->year_level}_{$cur->shift_id}";
+        });
+
+        foreach ($grouped as $groupCurriculums) {
+            if ($groupCurriculums->count() > 1) {
+                // Compute signature for each curriculum in the group
+                $signatures = [];
+                foreach ($groupCurriculums as $cur) {
+                    $subList = $cur->subjects->map(function ($sub) {
+                        return $sub->id.'_'.($sub->pivot->teacher_id ?? 'null');
+                    })->sort()->values()->all();
+
+                    $signatures[$cur->id] = implode('|', $subList);
+                }
+
+                // Identify curriculums that share the exact same subjects/teachers
+                foreach ($groupCurriculums as $cur) {
+                    $sig = $signatures[$cur->id];
+                    if (empty($sig)) {
+                        continue;
+                    }
+
+                    $others = $groupCurriculums->filter(function ($oc) use ($cur, $signatures, $sig) {
+                        return $oc->id !== $cur->id && $signatures[$oc->id] === $sig;
+                    });
+
+                    if ($others->isNotEmpty()) {
+                        $cur->shared_majors = $others->map(function ($oc) {
+                            return $oc->majorDegreeLevel?->major?->name ?? $oc->name;
+                        })->unique()->values()->all();
+                    }
+                }
+            }
+        }
+
+        // Hide subjects relation from the payload if the user didn't request details
+        if (! $showSubjectsDetails) {
+            $curriculums->makeHidden('subjects');
+        } else {
+            // Batch load teacher relationship on all subject pivots to avoid O(N) queries
             $pivots = $curriculums->flatMap->subjects->map->pivot;
             if ($pivots->isNotEmpty()) {
                 $pivots->first()->newCollection($pivots->all())->load('teacher.userInformation');
@@ -192,10 +237,7 @@ class CurriculumController extends Controller implements HasMiddleware
             ->get(['id', 'subject_id', 'teacher_id', 'academic_year_id', 'semester_id', 'major_degree_level_id', 'shift_id', 'year_level']);
 
         // Fetch matching TuitionFees for the curriculums
-        $tuitionFees = \App\Models\Educational\TuitionFee\TuitionFee::whereIn('academic_year_id', $curriculums->pluck('academic_year_id')->unique())
-            ->whereIn('major_degree_level_id', $curriculums->pluck('major_degree_level_id')->unique())
-            ->whereIn('year_level', $curriculums->pluck('year_level')->unique())
-            ->get(['id', 'academic_year_id', 'major_degree_level_id', 'year_level', 'fee_amount']);
+        $tuitionFees = collect();
 
         $curriculums->each(function ($cur) use ($tuitionFees, $timetableEntries, $showTimetableDetails) {
             $fee = $tuitionFees->where('academic_year_id', $cur->academic_year_id)
@@ -865,8 +907,28 @@ class CurriculumController extends Controller implements HasMiddleware
                 $query->whereHas('majorDegreeLevel', fn ($q) => $q->where('major_id', $request->major_id));
             }
 
+            if ($request->major_degree_level_id) {
+                $query->where('major_degree_level_id', $request->major_degree_level_id);
+            }
+
             if ($request->academic_year_id) {
                 $query->where('academic_year_id', $request->academic_year_id);
+            }
+
+            if ($request->semester_id) {
+                $query->where('semester_id', $request->semester_id);
+            }
+
+            if ($request->generation_id) {
+                $query->where('generation_id', $request->generation_id);
+            }
+
+            if ($request->shift_id) {
+                $query->where('shift_id', $request->shift_id);
+            }
+
+            if ($request->year_level) {
+                $query->where('year_level', $request->year_level);
             }
 
             return response()->json([

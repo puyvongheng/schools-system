@@ -20,18 +20,18 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:evaluations.evaluationcriteria.view', only: ['index', 'export', 'exportPdf']),
-            new Middleware('permission:evaluations.evaluationcriteria.edit', only: ['store', 'update', 'storeCategory', 'updateCategory', 'import']),
-            new Middleware('permission:evaluations.evaluationcriteria.delete', only: ['destroy', 'destroyCategory']),
+            new Middleware('permission:evaluations.evaluationcriteria.edit', only: ['store', 'update', 'storeCategory', 'updateCategory', 'import', 'storeGroup', 'updateGroup']),
+            new Middleware('permission:evaluations.evaluationcriteria.delete', only: ['destroy', 'destroyCategory', 'destroyGroup']),
         ];
     }
 
     public function index(Request $request)
     {
-        $query = EvaluationCriteria::with('category');
+        $query = EvaluationCriteria::with(['category', 'group']);
         if ($request->category_id) {
             $query->where('category_id', $request->category_id);
         }
-    
+
         $getCriteria = function () use ($query) {
             return $query->orderBy('sort_order')->orderBy('code')->get();
         };
@@ -63,10 +63,12 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
         };
 
         $categories = \App\Models\Educational\Evaluation\EvaluationCategory::getCachedList();
+        $groups = \App\Models\Educational\Evaluation\EvaluationCriteriaGroup::getCachedList();
 
         return Inertia::render('Educational/Evaluation/Criteria/Index', [
             'criteria' => Inertia::defer($getCriteria),
             'categories' => $categories,
+            'groups' => $groups,
             'filters' => $request->only(['category_id']),
             'activities' => Inertia::defer($getActivities),
         ]);
@@ -76,6 +78,7 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
     {
         $request->validate([
             'category_id' => 'nullable|exists:evaluation_categories,id',
+            'criteria_group_id' => 'nullable|exists:evaluation_criteria_groups,id',
             'code' => 'required|unique:evaluation_criteria,code',
             'question' => [
                 'required',
@@ -108,6 +111,7 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
     {
         $request->validate([
             'category_id' => 'nullable|exists:evaluation_categories,id',
+            'criteria_group_id' => 'nullable|exists:evaluation_criteria_groups,id',
             'code' => 'required|unique:evaluation_criteria,code,'.$criteria->id,
             'question' => [
                 'required',
@@ -183,7 +187,40 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
         return back()->with('success', 'Template deleted successfully!');
     }
 
- public function export(Request $request)
+    public function storeGroup(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+        ]);
+
+        \App\Models\Educational\Evaluation\EvaluationCriteriaGroup::create($request->all());
+
+        return back()->with('success', 'Group created successfully!');
+    }
+
+    public function updateGroup(Request $request, \App\Models\Educational\Evaluation\EvaluationCriteriaGroup $group)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+        ]);
+
+        $group->update($request->all());
+
+        return back()->with('success', 'Group updated successfully!');
+    }
+
+    public function destroyGroup(\App\Models\Educational\Evaluation\EvaluationCriteriaGroup $group)
+    {
+        if ($group->criteria()->count() > 0) {
+            return back()->with('error', 'Cannot delete group because it has criteria assigned to it.');
+        }
+
+        $group->delete();
+
+        return back()->with('success', 'Group deleted successfully!');
+    }
+
+    public function export(Request $request)
     {
         $format = $request->get('format', 'xlsx');
         $fileName = 'evaluation_criteria_'.now()->format('Ymd_His').'.'.$format;
@@ -204,7 +241,6 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
         return Excel::download(new EvaluationCriteriaExport($criterias), $fileName, $writerType);
     }
 
-    
     public function import(Request $request)
     {
         $request->validate([

@@ -17,7 +17,7 @@ class EvaluationCriteriaExport implements FromCollection, WithHeadings, WithMapp
         return EvaluationCriteria::all();
     }
 
-        public function view(): View
+    public function view(): View
     {
         return view('Educational.exports.Criteria', [
             'students' => $this->students,

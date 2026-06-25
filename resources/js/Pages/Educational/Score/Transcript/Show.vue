@@ -5,11 +5,27 @@
 
         <PageHeader :title="t('academic_operation_summary')">
             <template #extra>
-               
+                <a-space>
+                    <a-select
+                        v-if="student.enrolled_majors && student.enrolled_majors.length > 1"
+                        v-model:value="selectedMajor"
+                        style="width: 250px;"
+                        @change="handleMajorChange"
+                        :placeholder="t('select_major') || 'ជ្រើសរើសជំនាញ'"
+                    >
+                        <a-select-option
+                            v-for="major in student.enrolled_majors"
+                            :key="major.id"
+                            :value="major.id"
+                        >
+                            {{ major.name }} ({{ major.degree }})
+                        </a-select-option>
+                    </a-select>
                     <a-button type="primary" style="background-color: #52c41a; border-color: #52c41a;" @click="downloadPdf">
                         <template #icon><FilePdfOutlined /></template>
                         {{ t('pdf') }}
                     </a-button>
+                </a-space>
             </template>
         </PageHeader>
 
@@ -74,7 +90,19 @@
                                                 :scroll="{ x: 'max-content' }">
 
                                                 <template #bodyCell="{ column, record }">
-                                                    <template v-if="column.key === 'grade'">
+                                                    <template v-if="column.key === 'subject'">
+                                                        <div style="font-weight: bold; font-size: 12px; line-height: 1.4;">
+                                                            {{ record.subject }}
+                                                            <div v-if="record.teacher_name" style="font-size: 10px; color: #8c8c8c; font-weight: normal; margin-top: 2px;">
+                                                                {{ t('teacher') || 'គ្រូបង្រៀន' }}: {{ record.teacher_name }}
+                                                            </div>
+                                                            <div v-if="record.last_input_date" style="font-size: 9px; color: #8c8c8c; font-weight: normal; margin-top: 2px;">
+                                                                {{ t('last_score_input') || 'បញ្ចូលពិន្ទុចុងក្រោយ' }}: {{ record.last_input_date }}
+                                                            </div>
+                                                        </div>
+                                                    </template>
+
+                                                    <template v-else-if="column.key === 'grade'">
                                                         <a-tag :color="getGradeTagColor(record.grade)">
                                                             {{ record.grade }}
                                                         </a-tag>
@@ -191,8 +219,14 @@
         academic_history: Array
     });
 
+    const selectedMajor = ref(props.student.selected_major_id);
+
+    const handleMajorChange = (value) => {
+        router.get(route('educational.transcript.show', props.student.id), { major_id: value }, { preserveState: true });
+    };
+
     const downloadPdf = () => {
-        window.open(route('educational.transcript.show.pdf', props.student.id), '_blank');
+        window.open(route('educational.transcript.show.pdf', { id: props.student.id, major_id: props.student.selected_major_id }), '_blank');
     };
 
     // --- Table Columns Definition ---

@@ -10,9 +10,13 @@ class TeacherRankingCombinedExport implements WithMultipleSheets
     use Exportable;
 
     protected $rankedTeachers;
+
     protected $teachersData;
+
     protected $academicYear;
+
     protected $semester;
+
     protected $faculty;
 
     public function __construct($rankedTeachers, $teachersData, $academicYear = '', $semester = '', $faculty = '')

@@ -51,7 +51,7 @@ return new class extends Migration
         Schema::table('users_telegram', function (Blueprint $table) {
             $table->dropForeign(['telegram_chat_id']);
             $table->dropColumn('telegram_chat_id');
-            
+
             $table->bigInteger('telegram_id')->unique()->nullable();
             $table->string('username')->nullable();
             $table->string('first_name')->nullable();

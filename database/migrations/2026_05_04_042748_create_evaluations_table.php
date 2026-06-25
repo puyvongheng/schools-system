@@ -4,7 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     /**
      * Run the migrations.
      */
@@ -19,7 +20,6 @@ return new class extends Migration {
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
-
 
         // 3. Evaluation Criteria       កមម្រងសំណុរ
         Schema::create('evaluation_criteria', function (Blueprint $table) {
@@ -48,7 +48,7 @@ return new class extends Migration {
                 ->cascadeOnDelete();
 
             $table->foreignId('semester_id')
-                ->constrained('semesters')
+                ->constrained('academic_semesters')
                 ->cascadeOnDelete();
 
             $table->foreignId('major_degree_level_id')
@@ -56,7 +56,7 @@ return new class extends Migration {
                 ->cascadeOnDelete();
 
             $table->foreignId('study_shift_id')
-                ->constrained('study_shifts')
+                ->constrained('academic_study_shifts')
                 ->cascadeOnDelete();
 
             $table->integer('year_level');
@@ -65,9 +65,6 @@ return new class extends Migration {
                 ->nullable()
                 ->constrained('academic_years')
                 ->nullOnDelete();
-
-
-
 
             $table->boolean('is_active')->default(true);
             $table->boolean('requires_login')->default(false);
@@ -93,7 +90,6 @@ return new class extends Migration {
             $table->foreignId('subject_id')->nullable()->constrained('subjects')->onDelete('set null');
             $table->timestamps();
         });
-
 
         // 7. Evaluations (Submissions)
         Schema::create('evaluations', function (Blueprint $table) {
@@ -127,7 +123,6 @@ return new class extends Migration {
             $table->string('hashed_user_token')->nullable()->unique();
             $table->timestamps();
         });
-
 
     }
 

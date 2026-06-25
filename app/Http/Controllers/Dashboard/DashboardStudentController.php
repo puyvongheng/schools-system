@@ -3,23 +3,21 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
-use App\Models\Educational\Timetable\Timetable;
-use App\Models\Educational\Score\Score;
-use App\Models\Educational\Score\ScoreGradeSetting;
 use App\Models\Educational\Evaluation\Evaluation;
 use App\Models\Educational\Evaluation\EvaluationForm;
+use App\Models\Educational\Score\Score;
+use App\Models\Educational\Score\ScoreGradeSetting;
+use App\Traits\HasAcademicPeriodFilters;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
-use Illuminate\Routing\Controllers\HasMiddleware;
-use Illuminate\Routing\Controllers\Middleware;
-use App\Traits\HasAcademicPeriodFilters;
-
-
 class DashboardStudentController extends Controller implements HasMiddleware
 {
     use HasAcademicPeriodFilters;
+
     public static function middleware(): array
     {
         return [
@@ -27,41 +25,35 @@ class DashboardStudentController extends Controller implements HasMiddleware
             new Middleware('role:Student'),
         ];
     }
+
     public function index(\Illuminate\Http\Request $request)
     {
         $request = $this->setDefaultAcademicPeriodFilters($request);
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        if (!$user || !$user->student) {
+        if (! $user || ! $user->student) {
             abort(403, 'Student record not found');
         }
-
         $student = $user->student()->with(['userInformation:id,first_name,last_name,gender,user_id,avatar'])->first();
-
-        // Get all academic periods this student has been enrolled in
         $enrollmentHistory = $student->enrollments()
             ->whereHas('curriculum')
             ->with(['curriculum.academicYear', 'curriculum.semester'])
             ->get()
-            ->map(fn($e) => [
+            ->map(fn ($e) => [
                 'academic_year_id' => $e->curriculum->academic_year_id ?? null,
                 'academic_year_name' => $e->curriculum->academicYear->name ?? 'N/A',
                 'semester_id' => $e->curriculum->semester_id ?? null,
                 'semester_name' => $e->curriculum->semester->name ?? 'N/A',
                 'year_level' => $e->curriculum->year_level ?? 'N/A',
             ])
-            ->filter(fn($i) => !is_null($i['academic_year_id']))
-            ->unique(fn($i) => $i['academic_year_id'] . $i['semester_id'] . $i['year_level'])
+            ->filter(fn ($i) => ! is_null($i['academic_year_id']))
+            ->unique(fn ($i) => $i['academic_year_id'].$i['semester_id'].$i['year_level'])
             ->values();
-
-
         $filters = [
             'academic_year_id' => $request->input('academic_year_id'),
             'semester_id' => $request->input('semester_id'),
             'year_level' => $request->input('year_level'),
         ];
-
-        // Find the matching enrollment
         $enrollmentQuery = $student->enrollments()
             ->whereHas('curriculum')
             ->with([
@@ -73,7 +65,7 @@ class DashboardStudentController extends Controller implements HasMiddleware
                 'curriculum.semester:id,name',
                 'curriculum.generation:id,generations as name',
                 'curriculum.subjects:id,name',
-                'payments:id,student_enrollment_id'
+                'curriculum.curriculumSubjects.teacher.userInformation',
             ]);
 
         if ($filters['academic_year_id'] && $filters['semester_id'] && $filters['year_level']) {
@@ -87,12 +79,12 @@ class DashboardStudentController extends Controller implements HasMiddleware
             $latest = $student->latestEnrollment()
                 ->whereHas('curriculum')
                 ->first();
-                
+
             if ($latest && $latest->curriculum) {
                 $filters['academic_year_id'] = $latest->curriculum->academic_year_id;
                 $filters['semester_id'] = $latest->curriculum->semester_id;
                 $filters['year_level'] = $latest->curriculum->year_level;
-                
+
                 $enrollmentQuery->whereHas('curriculum', function ($q) use ($filters) {
                     $q->where('academic_year_id', $filters['academic_year_id'])
                         ->where('semester_id', $filters['semester_id'])
@@ -108,7 +100,7 @@ class DashboardStudentController extends Controller implements HasMiddleware
             return Inertia::render('students/DashboardStudent', [
                 'data' => ['student' => $student, 'enrollmentsData' => []],
                 'options' => ['history' => $enrollmentHistory],
-                'filters' => $filters
+                'filters' => $filters,
             ]);
         }
 
@@ -131,25 +123,25 @@ class DashboardStudentController extends Controller implements HasMiddleware
                     $teachersInSem = Score::where('student_enrollment_id', $selectedEnrollment->id)
                         ->pluck('teacher_id')
                         ->filter()->unique()->toArray();
-                    
+
                     if (empty($teachersInSem)) {
                         $teachersInSem = \App\Models\Educational\Curriculum\CurriculumSubject::where('curriculum_id', $selectedEnrollment->curriculum_id)
                             ->pluck('teacher_id')->filter()->unique()->toArray();
                     }
 
-                    if (!empty($teachersInSem)) {
-                        $needsEvaluation = !$activeForm->isCompletedByStudent($userId, $teachersInSem);
+                    if (! empty($teachersInSem)) {
+                        $needsEvaluation = ! $activeForm->isCompletedByStudent($userId, $teachersInSem);
                     } else {
                         $needsEvaluation = true;
                     }
                 }
 
                 // Scores
-                $scores = $student->scores()
+                $rawScores = Score::with(['teacher.userInformation'])
                     ->where('student_enrollment_id', $selectedEnrollment->id)
-                    ->select('subject_id', DB::raw('SUM(score) as total_score'))
-                    ->groupBy('subject_id')
-                    ->pluck('total_score', 'subject_id');
+                    ->get();
+                $scoresGrouped = $rawScores->groupBy('subject_id');
+                $scores = $scoresGrouped->map(fn ($g) => $g->sum('score'));
 
                 $totalSubjects = $selectedEnrollment->curriculum->subjects->count();
                 $subjectsWithScoresCount = $scores->count();
@@ -158,9 +150,9 @@ class DashboardStudentController extends Controller implements HasMiddleware
                 $hideScores = false;
                 $showEvaluationButton = false;
                 $disableEvaluationButton = false;
-                $noEvaluationForm = !$activeForm;
+                $noEvaluationForm = ! $activeForm;
 
-                if (!$isScoresComplete) {
+                if (! $isScoresComplete) {
                     $hideScores = true;
                     if ($activeForm && $needsEvaluation) {
                         $showEvaluationButton = true;
@@ -173,7 +165,7 @@ class DashboardStudentController extends Controller implements HasMiddleware
                         $hideScores = true;
                         $showEvaluationButton = false;
                         $disableEvaluationButton = false;
-                    } else if ($needsEvaluation) {
+                    } elseif ($needsEvaluation) {
                         $hideScores = true;
                         $showEvaluationButton = true;
                         $disableEvaluationButton = false;
@@ -187,9 +179,26 @@ class DashboardStudentController extends Controller implements HasMiddleware
                 $hasYearSettings = ScoreGradeSetting::exists();
                 $resolverYearId = $hasYearSettings ? $academicYearId : null;
 
-                $all_subjects = $selectedEnrollment->curriculum->subjects->map(function ($sub) use ($scores, $resolverYearId, $hideScores) {
+                // Build a lookup map for curriculum subjects in this enrollment's curriculum
+                $csMap = [];
+                if ($selectedEnrollment->curriculum && $selectedEnrollment->curriculum->curriculumSubjects) {
+                    foreach ($selectedEnrollment->curriculum->curriculumSubjects as $cs) {
+                        $csMap[$cs->subject_id] = $cs;
+                    }
+                }
+
+                $all_subjects = $selectedEnrollment->curriculum->subjects->map(function ($sub) use ($scores, $scoresGrouped, $csMap, $resolverYearId, $hideScores) {
                     $scoreValue = isset($scores[$sub->id]) ? (float) $scores[$sub->id] : null;
                     $hasScore = isset($scores[$sub->id]);
+
+                    $subjectScores = $scoresGrouped->get($sub->id, collect());
+                    $cs = $csMap[$sub->id] ?? null;
+                    $teacher = $subjectScores->first()?->teacher ?? $cs?->teacher ?? null;
+                    $teacherName = $teacher && $teacher->userInformation
+                        ? $teacher->userInformation->full_name
+                        : null;
+                    $lastInput = $subjectScores->max('updated_at');
+                    $lastInputDate = $lastInput ? $lastInput->format('d/m/Y H:i') : null;
 
                     if ($hideScores && $hasScore) {
                         return [
@@ -201,7 +210,9 @@ class DashboardStudentController extends Controller implements HasMiddleware
                             'grade_description' => null,
                             'min_score' => null,
                             'max_score' => null,
-                            'color' => 'default'
+                            'color' => 'default',
+                            'teacher_name' => $teacherName,
+                            'last_input_date' => $lastInputDate,
                         ];
                     }
 
@@ -216,13 +227,15 @@ class DashboardStudentController extends Controller implements HasMiddleware
                         'grade_description' => $gradeInfo ? $gradeInfo->description : null,
                         'min_score' => $gradeInfo ? (float) $gradeInfo->min_score : null,
                         'max_score' => $gradeInfo ? (float) $gradeInfo->max_score : null,
-                        'color' => $gradeInfo ? ($gradeInfo->is_passing ? 'success' : 'error') : 'default'
+                        'color' => $gradeInfo ? ($gradeInfo->is_passing ? 'success' : 'error') : 'default',
+                        'teacher_name' => $teacherName,
+                        'last_input_date' => $lastInputDate,
                     ];
                 });
 
                 // Ranking
                 $rankingData = null;
-                if (!$hideScores) {
+                if (! $hideScores) {
                     $curriculumId = $selectedEnrollment->curriculum_id;
                     $rankings = \App\Models\Educational\Student\StudentEnrollment::where('curriculum_id', $curriculumId)
                         ->leftJoin('scores', 'student_enrollments.id', '=', 'scores.student_enrollment_id')
@@ -232,10 +245,10 @@ class DashboardStudentController extends Controller implements HasMiddleware
                         ->get();
 
                     $totalStudents = $rankings->count();
-                    $studentRank = $rankings->search(fn($i) => (int) $i->student_id === (int) $student->id);
+                    $studentRank = $rankings->search(fn ($i) => (int) $i->student_id === (int) $student->id);
 
-                    $subjectsWithScores = $all_subjects->filter(fn($s) => $s['score'] !== null);
-                    $scoreValues = $subjectsWithScores->pluck('score')->map(fn($s) => (float) $s);
+                    $subjectsWithScores = $all_subjects->filter(fn ($s) => $s['score'] !== null);
+                    $scoreValues = $subjectsWithScores->pluck('score')->map(fn ($s) => (float) $s);
                     $averageScore = $scoreValues->count() > 0 ? $scoreValues->average() : 0.0;
                     $overallGradeInfo = ($averageScore > 0 && $resolverYearId !== null) ? ScoreGradeSetting::resolveGrade($averageScore, (int) $resolverYearId) : null;
 
@@ -271,9 +284,9 @@ class DashboardStudentController extends Controller implements HasMiddleware
         return Inertia::render('students/DashboardStudent', [
             'data' => Inertia::defer($getDeferredData),
             'options' => [
-                'history' => $enrollmentHistory
+                'history' => $enrollmentHistory,
             ],
-            'filters' => $filters
+            'filters' => $filters,
         ]);
     }
 }

@@ -1,14 +1,13 @@
 <?php
 
 namespace App\Models\Educational\Structure;
-use App\Models\Educational\Teacher\Teacher;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 
-use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
+use App\Models\Educational\Teacher\Teacher;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Subject extends Model
 {
@@ -16,17 +15,19 @@ class Subject extends Model
     use LogsActivity;
 
     protected $table = 'subjects';
+
     protected $fillable = [
         'code',
         'name',
         'faculty_id',
+        'credit',
     ];
- protected $casts = [
+
+    protected $casts = [
         'code' => 'string',
         'name' => 'string',
         'faculty_id' => 'integer',
     ];
-
 
     public function getActivitylogOptions(): LogOptions
     {
@@ -35,12 +36,12 @@ class Subject extends Model
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('subject')
-            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
-                'created'  => "subject_created|{\"name\":\"{$this->name}\"}",
-                'updated'  => "subject_updated|{\"name\":\"{$this->name}\"}",
-                'deleted'  => "subject_deleted|{\"name\":\"{$this->name}\"}",
+            ->setDescriptionForEvent(fn (string $eventName) => match ($eventName) {
+                'created' => "subject_created|{\"name\":\"{$this->name}\"}",
+                'updated' => "subject_updated|{\"name\":\"{$this->name}\"}",
+                'deleted' => "subject_deleted|{\"name\":\"{$this->name}\"}",
                 'restored' => "subject_restored|{\"name\":\"{$this->name}\"}",
-                default    => "subject_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
+                default => "subject_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
 
@@ -49,13 +50,13 @@ class Subject extends Model
         return $this->belongsTo(Faculty::class);
     }
 
-
     public function teachers()
     {
         return $this->belongsToMany(Teacher::class, 'teacher_subjects');
     }
 
-    public function subjects() {
+    public function subjects()
+    {
         return $this->belongsToMany(Subject::class, 'teacher_subjects');
     }
 
@@ -63,7 +64,7 @@ class Subject extends Model
     {
         $clearCache = function ($subject) {
             Cache::forget('subjects_list_all');
-            Cache::forget('subjects_list_' . $subject->faculty_id);
+            Cache::forget('subjects_list_'.$subject->faculty_id);
         };
         static::saved($clearCache);
         static::deleted($clearCache);
@@ -71,13 +72,14 @@ class Subject extends Model
 
     public static function getCachedList($facultyId = null)
     {
-        $cacheKey = 'subjects_list_' . ($facultyId ?? 'all');
-    
+        $cacheKey = 'subjects_list_'.($facultyId ?? 'all');
+
         return Cache::remember($cacheKey, 86400, function () use ($facultyId) {
             $query = self::select('id', 'name', 'code', 'faculty_id');
             if ($facultyId) {
                 return $query->where('faculty_id', $facultyId)->get();
             }
+
             return $query->orderBy('faculty_id')->get();
         });
     }

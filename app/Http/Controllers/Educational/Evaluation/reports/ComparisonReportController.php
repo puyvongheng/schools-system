@@ -4,21 +4,19 @@ namespace App\Http\Controllers\Educational\Evaluation\Reports;
 
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
-use App\Models\Educational\Structure\Faculty;
-use App\Models\Educational\Evaluation\EvaluationScore; // បន្ថែមការ Use Model នេះ
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Illuminate\Support\Facades\DB;
+use App\Models\Educational\Evaluation\EvaluationScore;
+use App\Models\Educational\Structure\Faculty; // បន្ថែមការ Use Model នេះ
 use App\Services\PdfService;
-
-    use App\Traits\HasAcademicPeriodFilters;
+use App\Traits\HasAcademicPeriodFilters;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class ComparisonReportController extends BaseReportController
 {
-
     use HasAcademicPeriodFilters;
 
-public function comparison(Request $request)
+    public function comparison(Request $request)
     {
         $request = $this->setDefaultAcademicPeriodFilters($request);
 
@@ -27,7 +25,7 @@ public function comparison(Request $request)
 
         // Fetch ALL faculties (so even those with no evaluations are shown)
         $authorizedFacultyId = $this->getAuthorizedFacultyId(null);
-        $faculties = Faculty::when($authorizedFacultyId, function($q) use ($authorizedFacultyId) {
+        $faculties = Faculty::when($authorizedFacultyId, function ($q) use ($authorizedFacultyId) {
             return $q->where('id', $authorizedFacultyId);
         })->get();
 
@@ -87,27 +85,27 @@ public function comparison(Request $request)
         $facultyLimits = $facultyLimitsQuery->groupBy('faculties.id')->get()->keyBy('id');
 
         // Build results from ALL faculties, merging in stats (faculties with no data still appear as 0)
-        $results = $faculties->map(function($faculty) use ($statsResult, $facultyLimits) {
-            $stat   = $statsResult->get($faculty->id);
+        $results = $faculties->map(function ($faculty) use ($statsResult, $facultyLimits) {
+            $stat = $statsResult->get($faculty->id);
             $limits = $facultyLimits->get($faculty->id);
 
-            $studentAvg    = $stat ? (float)($stat->student_avg_score ?? 0) : 0;
-            $managementAvg = $stat ? (float)($stat->management_avg_score ?? 0) : 0;
-            $avgScore      = EvaluationScore::calculateWeightedAverage($studentAvg, $managementAvg);
+            $studentAvg = $stat ? (float) ($stat->student_avg_score ?? 0) : 0;
+            $managementAvg = $stat ? (float) ($stat->management_avg_score ?? 0) : 0;
+            $avgScore = EvaluationScore::calculateWeightedAverage($studentAvg, $managementAvg);
 
-            return (object)[
-                'id'                        => $faculty->id,
-                'name'                      => $faculty->name,
-                'student_avg_score'         => $studentAvg,
-                'management_avg_score'      => $managementAvg,
-                'avg_score'                 => $avgScore,
-                'response_count'            => $stat ? (int)$stat->response_count : 0,
-                'student_response_count'    => $stat ? (int)$stat->student_response_count : 0,
-                'management_response_count' => $stat ? (int)$stat->management_response_count : 0,
-                'total_points'              => $stat ? (float)$stat->total_points : 0,
-                'student_limit'             => $limits ? (int)$limits->student_limit : 0,
-                'management_limit'          => $limits ? (int)$limits->management_limit : 0,
-                'total_limit'               => $limits ? (int)$limits->total_limit : 0,
+            return (object) [
+                'id' => $faculty->id,
+                'name' => $faculty->name,
+                'student_avg_score' => $studentAvg,
+                'management_avg_score' => $managementAvg,
+                'avg_score' => $avgScore,
+                'response_count' => $stat ? (int) $stat->response_count : 0,
+                'student_response_count' => $stat ? (int) $stat->student_response_count : 0,
+                'management_response_count' => $stat ? (int) $stat->management_response_count : 0,
+                'total_points' => $stat ? (float) $stat->total_points : 0,
+                'student_limit' => $limits ? (int) $limits->student_limit : 0,
+                'management_limit' => $limits ? (int) $limits->management_limit : 0,
+                'total_limit' => $limits ? (int) $limits->total_limit : 0,
             ];
         });
 
@@ -133,20 +131,17 @@ public function comparison(Request $request)
 
         return Inertia::render('Educational/Evaluation/Reports/Comparison', [
             'comparisonData' => $results,
-            'trends'         => $trends,
-            'academicYears'  => $academicYears,
-            'semesters'      => $semesters,
-            'filters'        => $request->only(['academic_year_id', 'semester_id']),
+            'trends' => $trends,
+            'academicYears' => $academicYears,
+            'semesters' => $semesters,
+            'filters' => $request->only(['academic_year_id', 'semester_id']),
         ]);
     }
-
-
-
 
     public function exportComparison(Request $request)
     {
         $format = $request->format ?? 'xlsx';
-        $filename = 'faculty_comparison_' . date('Y-m-d_His');
+        $filename = 'faculty_comparison_'.date('Y-m-d_His');
 
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
@@ -166,8 +161,12 @@ public function comparison(Request $request)
                 DB::raw('SUM(evaluation_scores.score) as total_points')
             );
 
-        if ($academicYearId) $facultyStats->where('evaluation_forms.academic_year_id', $academicYearId);
-        if ($semesterId) $facultyStats->where('evaluation_forms.semester_id', $semesterId);
+        if ($academicYearId) {
+            $facultyStats->where('evaluation_forms.academic_year_id', $academicYearId);
+        }
+        if ($semesterId) {
+            $facultyStats->where('evaluation_forms.semester_id', $semesterId);
+        }
 
         $results = $facultyStats->groupBy('faculties.id', 'faculties.name')
             ->orderBy('avg_score', 'desc')
@@ -186,16 +185,21 @@ public function comparison(Request $request)
                 DB::raw("SUM(CASE WHEN evaluation_forms.evaluator_type = 'student' OR evaluation_forms.evaluator_type IS NULL THEN evaluation_forms.response_limit ELSE 0 END) as student_limit")
             );
 
-        if ($academicYearId) $facultyLimitsQuery->where('evaluation_forms.academic_year_id', $academicYearId);
-        if ($semesterId) $facultyLimitsQuery->where('evaluation_forms.semester_id', $semesterId);
+        if ($academicYearId) {
+            $facultyLimitsQuery->where('evaluation_forms.academic_year_id', $academicYearId);
+        }
+        if ($semesterId) {
+            $facultyLimitsQuery->where('evaluation_forms.semester_id', $semesterId);
+        }
 
         $facultyLimits = $facultyLimitsQuery->groupBy('faculties.id')->get()->keyBy('id');
 
-        $results = $results->map(function($item) use ($facultyLimits) {
+        $results = $results->map(function ($item) use ($facultyLimits) {
             $limits = $facultyLimits->get($item->id);
-            $item->student_limit = $limits ? (int)$limits->student_limit : 0;
-            $item->management_limit = $limits ? (int)$limits->management_limit : 0;
-            $item->total_limit = $limits ? (int)$limits->total_limit : 0;
+            $item->student_limit = $limits ? (int) $limits->student_limit : 0;
+            $item->management_limit = $limits ? (int) $limits->management_limit : 0;
+            $item->total_limit = $limits ? (int) $limits->total_limit : 0;
+
             return $item;
         });
 
@@ -211,21 +215,22 @@ public function comparison(Request $request)
             $mpdf = PdfService::createMpdf(['format' => 'A4-P']);
             $mpdf->SetTitle('របាយការណ៍ប្រៀបធៀបតាមមហាវិទ្យាល័យ');
             $mpdf->WriteHTML($html);
-            return $mpdf->Output($filename . '.pdf', 'I');
+
+            return $mpdf->Output($filename.'.pdf', 'I');
         }
 
         return \Maatwebsite\Excel\Facades\Excel::download(
-            new \App\Exports\TeacherPerformanceExport($results->map(fn($r) => [
-                'id' => '-', 
-                'code' => '-', 
-                'name' => $r->name, 
-                'gender' => '-', 
-                'response_count' => $r->response_count, 
-                'total_score' => $r->total_points, 
-                'avg_score' => $r->avg_score, 
-                'grade' => $this->calculateGrade($r->avg_score)
-            ])), 
-            $filename . '.' . $format,
+            new \App\Exports\TeacherPerformanceExport($results->map(fn ($r) => [
+                'id' => '-',
+                'code' => '-',
+                'name' => $r->name,
+                'gender' => '-',
+                'response_count' => $r->response_count,
+                'total_score' => $r->total_points,
+                'avg_score' => $r->avg_score,
+                'grade' => $this->calculateGrade($r->avg_score),
+            ])),
+            $filename.'.'.$format,
             $format === 'csv' ? \Maatwebsite\Excel\Excel::CSV : \Maatwebsite\Excel\Excel::XLSX
         );
     }

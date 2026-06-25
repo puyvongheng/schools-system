@@ -259,12 +259,14 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
     ],
 
     children: [
+      /*
       {
         key: '/educational/structure/tuition-fees',
         href: '/educational/structure/tuition-fees',
         label: t('menu.tuition_fees') || t('tuition_fees') || 'តម្លៃសិក្សាគោល (Tuition Fees)',
         icon: 'DollarOutlined', gradient: 'bg-gradient-to-br from-emerald-400 to-teal-600', can: ['academic.tuitionfees.view']
       },
+      */
       {
         key: '/educational/curriculums', href: '/educational/curriculums', label: t('menu.curriculum'),
         icon: 'ProfileOutlined', gradient: 'bg-gradient-to-br from-indigo-400 to-indigo-600', can: ['academic.curriculums.view']
@@ -318,7 +320,7 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
 
 
 
-  { key: '/payment-methods', href: '/payment-methods', label: t('payment_methods'), icon: 'CreditCardOutlined', gradient: 'bg-gradient-to-br from-emerald-500 to-teal-600', can: ['finance.methods.view'] },
+
 
   /*
   {

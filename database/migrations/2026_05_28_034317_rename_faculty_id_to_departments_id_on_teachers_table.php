@@ -11,9 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('teachers', function (Blueprint $table) {
-            $table->renameColumn('faculty_id', 'departments_id');
-        });
+        if (Schema::hasColumn('teachers', 'faculty_id') && ! Schema::hasColumn('teachers', 'departments_id')) {
+            Schema::table('teachers', function (Blueprint $table) {
+                $table->renameColumn('faculty_id', 'departments_id');
+            });
+        }
     }
 
     /**
@@ -21,8 +23,10 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('teachers', function (Blueprint $table) {
-            $table->renameColumn('departments_id', 'faculty_id');
-        });
+        if (Schema::hasColumn('teachers', 'departments_id') && ! Schema::hasColumn('teachers', 'faculty_id')) {
+            Schema::table('teachers', function (Blueprint $table) {
+                $table->renameColumn('departments_id', 'faculty_id');
+            });
+        }
     }
 };

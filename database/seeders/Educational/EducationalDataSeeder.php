@@ -2,13 +2,13 @@
 
 namespace Database\Seeders\Educational;
 
-use Illuminate\Database\Seeder;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
 use App\Models\Educational\Curriculum\Curriculum;
-use App\Models\Educational\TuitionFee\TuitionFee;
-use App\Models\Educational\Timetable\StudyShift;
 use App\Models\Educational\Structure\MajorDegreeLevel;
+use App\Models\Educational\Timetable\StudyShift;
+use App\Models\Educational\TuitionFee\TuitionFee;
+use Illuminate\Database\Seeder;
 
 class EducationalDataSeeder extends Seeder
 {
@@ -50,12 +50,12 @@ class EducationalDataSeeder extends Seeder
                 [
                     'major_degree_level_id' => $mdl->id,
                     'academic_year_id' => $ay2425->id,
-                    'year_level' => 1
+                    'year_level' => 1,
                 ],
                 [
                     'fee_amount' => $mdl->tuition_fee,
-                    'description' => 'ថ្លៃសិក្សាឆ្នាំទី ១ សម្រាប់ ' . $mdl->major?->name,
-                    'is_active' => true
+                    'description' => 'ថ្លៃសិក្សាឆ្នាំទី ១ សម្រាប់ '.$mdl->major?->name,
+                    'is_active' => true,
                 ]
             );
         }
@@ -64,7 +64,7 @@ class EducationalDataSeeder extends Seeder
         foreach ($mdls as $mdl) {
             Curriculum::updateOrCreate(
                 [
-                    'name' => 'កម្មវិធីសិក្សា ' . $mdl->major?->name . ' (ឆ្នាំទី ១)',
+                    'name' => 'កម្មវិធីសិក្សា '.$mdl->major?->name.' (ឆ្នាំទី ១)',
                     'major_degree_level_id' => $mdl->id,
                     'academic_year_id' => $ay2425->id,
                     'semester_id' => $s1->id,

@@ -1,7 +1,7 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Teacher\TeacherPortalController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/teacher-portal/dashboard', [TeacherPortalController::class, 'index'])
     ->middleware(['role:Teacher|Admin|Super-Admin'])

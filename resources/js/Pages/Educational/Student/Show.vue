@@ -21,6 +21,7 @@
     import StudentForm from './components/Profile/StudentForm.vue'
     import UserInformationForm from '@/Pages/Educational/UserInformation/Form.vue'
     import TelegramUsersForm from '@/Pages/Educational/UserInformation/telegram_usersForm.vue'
+    import StudentHistory from './components/Profile/StudentHistory.vue'
 
     const selectedTelegramUserInfoId = ref(null)
     const showTelegramUserDrawer = ref(false)
@@ -46,8 +47,6 @@
         birth_address: Object,
         current_address: Object,
         parents: Array,
-        scholarships: Array,
-        allScholarships: Array,
         majorDegreeLevels: Array,
         timeline: Array,
         mom: Object,
@@ -272,9 +271,9 @@
 
             <PageHeader :title="t('personal_info')">
             <template #extra>
-                    <!-- <a-button v-if="hasPermission('academic.students.edit')" type="primary"  @click="showRegistrationDrawer = true" class="bg-green-600 border-none hover:bg-green-500">
+                    <a-button v-if="hasPermission('academic.students.edit')" type="primary"  @click="showRegistrationDrawer = true" class="bg-green-600 border-none hover:bg-green-500">
                         <BankOutlined /> ការចុះឈ្មោះ
-                    </a-button> -->
+                    </a-button>
                     <Link :href="route('educational.transcript.show', student.id)" v-if="hasPermission('academic.students.view')">
                         <a-button type="primary" >
                             Transcript
@@ -333,48 +332,37 @@
         <!-- ✏️ Edit Drawer -->
         <StudentForm v-model:open="modalVisible" :student="selectedStudent" :id="student.id" :academic-years="academic_years" mode="edit" @saved="onSaved"
             @cancel="closeModal" />
-
-    
-
-
          <div v-if="student">
+                <a-row :gutter="[10,10]">
 
+                     <a-col :xs="24" :md="6" align="center">
+                        <a-image style="object-fit: cover" :src="profile?.avatar
+                             ? `/storage/${profile.avatar}`
+                             : '/images/default-avatar.png'" />
+                        
+                        <div class="mt-4 px-4" v-if="profileCompletion < 100">
+                            <a-progress :percent="profileCompletion" size="small" status="active" />
+                            <div class="text-left text-xs bg-red-50 text-red-600 p-2 rounded border border-red-100" v-if="missingFields.length > 0">
+                                <div class="font-bold mb-1">⚠️ ព័ត៌មានដែលខ្វះ៖</div>
+                                <ul class="list-disc pl-4 mb-0 space-y-1">
+                                    <li v-for="(field, index) in missingFields" :key="index">{{ field }}</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="mt-4 px-4" v-else>
+                            <a-progress :percent="100" size="small" status="success" />
+                        </div>
+                        <div class="mt-6 mb-6">
+                            <a-button type="primary" block size="large" @click="showRegistrationDrawer = true" v-if="hasPermission('academic.students.edit')">
+                                <template #icon><BankOutlined /></template>
+                                ការចុះឈ្មោះ
+                            </a-button>
+                        </div>
+                     </a-col>
 
-            <!-- 👤 Basic Info -->
-               <a-row :gutter="[10,10]">
-
-                    <a-col :xs="24" :md="6" align="center">
-                       <a-image style="object-fit: cover" :src="profile?.avatar
-                            ? `/storage/${profile.avatar}`
-                            : '/images/default-avatar.png'" />
-                       
-                       <div class="mt-4 px-4" v-if="profileCompletion < 100">
-                           <a-progress :percent="profileCompletion" size="small" status="active" />
-                           <div class="text-left text-xs bg-red-50 text-red-600 p-2 rounded border border-red-100" v-if="missingFields.length > 0">
-                               <div class="font-bold mb-1">⚠️ ព័ត៌មានដែលខ្វះ៖</div>
-                               <ul class="list-disc pl-4 mb-0 space-y-1">
-                                   <li v-for="(field, index) in missingFields" :key="index">{{ field }}</li>
-                               </ul>
-                           </div>
-                       </div>
-                       <div class="mt-4 px-4" v-else>
-                           <a-progress :percent="100" size="small" status="success" />
-                       </div>
-
-                                    <div class="mt-6 mb-6">
-                <Link :href="route('students.registration-scholarship', student.id)">
-                    <a-button type="primary" block size="large">
-                        <template #icon><BankOutlined /></template>
-                        {{ t('ការចុះឈ្មោះ') }}
-                    </a-button>
-                </Link>
-            </div>
-                    </a-col>
-
-
-            
-                    <a-col :xs="24" :md="18">
-
+                     <a-col :xs="24" :md="18">
+                        <a-tabs v-model:activeKey="activeKey">
+                            <a-tab-pane key="1" :tab="t('personal_info') || 'ព័ត៌មានផ្ទាល់ខ្លួន'">
                                <a-card :bordered="false" >
                                     <template #title>
                                         <a-space>
@@ -624,8 +612,13 @@
 
 
 
-                    </a-col>
-               </a-row>
+                            </a-tab-pane>
+                            <a-tab-pane key="2" :tab="t('academic_history') || 'ប្រវត្តិសិក្សា'">
+                                <StudentHistory :id="student.id" />
+                            </a-tab-pane>
+                        </a-tabs>
+                     </a-col>
+                </a-row>
 
 
 

@@ -1,6 +1,7 @@
 <?php
-use Illuminate\Support\Facades\Route;
+
 use App\Http\Controllers\Educational\Calendar\SemesterController;
+use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
     Route::get('semesters/export/pdf', [SemesterController::class, 'pdf'])->name('semesters.pdf');

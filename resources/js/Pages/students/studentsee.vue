@@ -7,9 +7,6 @@
     import StudentSelfRegistration from './StudentSelfRegistration.vue'
     import DashboardStats from '@/Pages/components/dashboard/DashboardStats.vue'
     import { 
-        WalletOutlined, 
-        DollarCircleOutlined, 
-        CreditCardOutlined,
         HistoryOutlined,
         ReadOutlined,
         BookOutlined,
@@ -30,47 +27,12 @@
 
     // Modal state
     const showTuitionModal = ref(false)
-    const showPaymentDrawer = ref(false)
     const selectedTab = ref('new')
 
     const openRegistration = (tab = 'new') => {
         selectedTab.value = tab
         showTuitionModal.value = true
     }
-
-    const formatCurrency = (val) => {
-        return new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency: 'USD'
-        }).format(val || 0)
-    }
-
-    const financialStats = computed(() => [
-        {
-            title: t('wallet_balance'),
-            value: formatCurrency(props.financials.wallet_balance),
-            icon: WalletOutlined,
-            color: '#3b82f6',
-            trend: 'Live',
-            bg: isDarkMode.value ? 'linear-gradient(135deg, #111a2c 0%, #111827 100%)' : 'linear-gradient(135deg, #eff6ff 0%, #ffffff 100%)'
-        },
-        {
-            title: t('total_paid'),
-            value: formatCurrency(props.financials.total_paid),
-            icon: DollarCircleOutlined,
-            color: '#10b981',
-            trend: props.financials.paid_percentage + '%',
-            bg: isDarkMode.value ? 'linear-gradient(135deg, #10231d 0%, #111827 100%)' : 'linear-gradient(135deg, #ecfdf5 0%, #ffffff 100%)'
-        },
-        {
-            title: t('total_debt'),
-            value: formatCurrency(props.financials.total_debt),
-            icon: CreditCardOutlined,
-            color: '#ef4444',
-            trend: 'Pending',
-            bg: isDarkMode.value ? 'linear-gradient(135deg, #2a1215 0%, #111827 100%)' : 'linear-gradient(135deg, #fef2f2 0%, #ffffff 100%)'
-        }
-    ]);
 
     const academicStats = computed(() => [
         {
@@ -101,7 +63,7 @@
 </script>
 
 <template>
-    <AuthenticatedLayout :header-title="t('financial_portal')">
+    <AuthenticatedLayout :header-title="t('student_portal') || 'Student Portal'">
         <div class="container-fluid py-4">
             <!-- Header section -->
             <div class="row align-items-center mb-5 g-4">
@@ -128,70 +90,30 @@
                                    :icon-name="HistoryOutlined"
                                    :text="t('academic_history')"
                         />
-                        
-                        <Btn @click="showPaymentDrawer = true" 
-                                   gradient="primary"
-                                   class="!h-full !px-4 !fw-bold !shadow-sm !rounded-full !border-none"
-                                   :icon-name="WalletOutlined"
-                                   :text="t('pay_tuition')"
-                        />
                     </div>
                 </div>
             </div>
 
-            <!-- Financial Dashboard Summary -->
+            <!-- Academic Dashboard Summary -->
             <div class="mb-5">
                 <div class="d-flex align-items-center gap-3 mb-3">
-                    <h4 class="fw-bold text-secondary mb-0">{{ t('financial_report') }}</h4>
-                    <a-tag color="processing" class="rounded-pill px-3">Live Overview</a-tag>
+                    <h4 class="fw-bold text-secondary mb-0">{{ t('academic_overview') || 'Academic Overview' }}</h4>
+                    <a-tag color="processing" class="rounded-pill px-3">Student Info</a-tag>
                 </div>
-                
-                <DashboardStats :stats="financialStats" :lg="8" :xl="8" />
-            </div>
-
-            <!-- Dashboard Stats Grid (Secondary) -->
-            <div class="mb-5">
                 <DashboardStats :stats="academicStats" :lg="8" :xl="8" />
             </div>
         </div>
 
-            <!-- Modals & Drawers -->
-            <a-modal v-model:open="showTuitionModal" width="900px" :footer="null" destroy-on-close :closable="true">
-                <template #title>
-                        <a-typography-text strong>{{ t('register_study') }}</a-typography-text>
-                </template>
-                <StudentSelfRegistration 
-                    :student-id="student.id" 
-                    :scholarships="student.scholarships" 
-                    :initial-tab="selectedTab"
-                    :wallet-balance="financials.wallet_balance"
-                    @success="showTuitionModal = false" 
-                />
-            </a-modal>
-
-
-            <a-drawer v-model:open="showPaymentDrawer" width="min(100vw, 550px)" destroy-on-close>
-                <template #title>
-                        <a-typography-text strong>{{ t('pay_tuition') }}</a-typography-text>
-                </template>
-                <div class="p-2">
-                        <a-typography-title :level="5">{{ t('select_course_to_pay') }}</a-typography-title>
-                        <a-typography-text>
-                            {{ t('wallet_pay_hint') }}
-                        </a-typography-text>
-                    <StudentSelfRegistration 
-                        :student-id="student.id" 
-                        :scholarships="student.scholarships" 
-                        :wallet-balance="financials.wallet_balance"
-                        @success="showPaymentDrawer = false" 
-                    />
-                </div>
-            </a-drawer>
+        <!-- Modals & Drawers -->
+        <a-modal v-model:open="showTuitionModal" width="900px" :footer="null" destroy-on-close :closable="true">
+            <template #title>
+                    <a-typography-text strong>{{ t('register_study') }}</a-typography-text>
+            </template>
+            <StudentSelfRegistration 
+                :student-id="student.id" 
+                :initial-tab="selectedTab"
+                @success="showTuitionModal = false" 
+            />
+        </a-modal>
     </AuthenticatedLayout>
 </template>
-
-
-
-
-
-

@@ -4,15 +4,15 @@ namespace App\Models\Educational\Score;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class ScoreGradeSetting extends Model
 {
     use LogsActivity;
 
     protected $table = 'score_grade_settings';
+
     protected $fillable = [
         'grade',
         'min_score',
@@ -21,14 +21,14 @@ class ScoreGradeSetting extends Model
         'description',
         'is_passing',
     ];
-    protected $casts = [
-        'grade'       => 'string',
-        'min_score'   => 'decimal:2',
-        'max_score'   => 'decimal:2',
-        'grade_point' => 'decimal:2',
-        'is_passing'  => 'boolean',
-    ];
 
+    protected $casts = [
+        'grade' => 'string',
+        'min_score' => 'decimal:2',
+        'max_score' => 'decimal:2',
+        'grade_point' => 'decimal:2',
+        'is_passing' => 'boolean',
+    ];
 
     public function getActivitylogOptions(): LogOptions
     {
@@ -37,10 +37,10 @@ class ScoreGradeSetting extends Model
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('grade_setting')
-            ->setDescriptionForEvent(fn(string $eventName) => "Grade Setting \"{$this->grade}\" was {$eventName}.");
+            ->setDescriptionForEvent(fn (string $eventName) => "Grade Setting \"{$this->grade}\" was {$eventName}.");
     }
-    use HasFactory;
 
+    use HasFactory;
 
     // ──────────────────────────── Scopes ────────────────────────────
 

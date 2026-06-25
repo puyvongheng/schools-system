@@ -2,14 +2,13 @@
 
 namespace App\Models\cms;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use App\Models\User;
 
 class CmsPost extends Model
 {
-
     protected $table = 'cms_posts';
 
     protected $fillable = [
@@ -39,12 +38,8 @@ class CmsPost extends Model
         return $this->belongsTo(CmsCategory::class, 'category_id');
     }
 
-
-
-
     public function images(): HasMany
     {
         return $this->hasMany(CmsPostImage::class, 'post_id')->orderBy('sort_order');
     }
-
 }

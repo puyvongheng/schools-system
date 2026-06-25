@@ -10,8 +10,8 @@
             <!-- Body Sections -->
               <RegisterTable 
                         :enrollments="student.enrollments" 
+                        @delete="deleteEnrollment"
                         @refresh="fetchHistory" 
-                        @pay="id => openPayModal(id, 'enrollment')"
                     />
          
         </div>
@@ -19,14 +19,6 @@
         <div v-else class="flex justify-center items-center h-[50vh]">
             <a-spin size="large" />
         </div>
-
-        <!-- Modals -->
-        <PaymentModal 
-            v-model:open="payModalVisible" 
-            :id="selectedEnrollmentId" 
-            :type="paymentType"
-            @success="fetchHistory" 
-        />
 </template>
 
 <script setup>
@@ -34,7 +26,6 @@ import { ref, onMounted } from 'vue'
 import axios from 'axios'
 import { message, theme } from 'ant-design-vue'
 import RegisterTable from '../Registration/RegisterTable.vue'
-import PaymentModal from '../Payment/PaymentModal.vue'
 
 const { useToken } = theme;
 const { token } = useToken();
@@ -46,11 +37,8 @@ const props = defineProps({
 // --- State ---
 const student = ref(null)
 const error = ref(null)
-const payModalVisible = ref(false)
 const enrollModalVisible = ref(false)
-const selectedEnrollmentId = ref(null)
 const selectedEnrollment = ref(null)
-const paymentType = ref('enrollment')
 
 // --- Actions ---
 const fetchHistory = async () => {
@@ -62,15 +50,19 @@ const fetchHistory = async () => {
     }
 }
 
+const deleteEnrollment = async (id) => {
+    try {
+        await axios.delete(`/student_enrollments/${id}`)
+        message.success('បានលុបការចុះឈ្មោះចូលរៀនជោគជ័យ ✅')
+        fetchHistory()
+    } catch (err) {
+        message.error(err.response?.data?.message || 'មិនអាចលុបបានទេ')
+    }
+}
+
 const openEnrollModal = (enrollment) => {
     selectedEnrollment.value = enrollment
     enrollModalVisible.value = true
-}
-
-const openPayModal = (enrollmentId, type = 'enrollment') => {
-    selectedEnrollmentId.value = enrollmentId
-    paymentType.value = type
-    payModalVisible.value = true
 }
 
 onMounted(fetchHistory)
@@ -88,9 +80,3 @@ onMounted(fetchHistory)
     border-radius: 32px !important;
 }
 </style>
-
-
-
-
-
-

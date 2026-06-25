@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class EvaluationTemplateSeeder extends Seeder
@@ -49,11 +48,27 @@ class EvaluationTemplateSeeder extends Seeder
             ],
         ];
 
+        $groupMappings = [
+            '1.1' => 'ការគោរពពេលវេលា និងវិន័យ',
+            '1.2' => 'គ្រោងមេរៀន និងឯកសារជំនួយស្មារតី',
+            '2.1' => 'វិធីសាស្ត្របង្រៀន និងការប្រើប្រាស់បច្ចេកវិទ្យា',
+            '2.2' => 'វិធីសាស្ត្របង្រៀន និងការប្រើប្រាស់បច្ចេកវិទ្យា',
+            '3.1' => 'ការគោរពពេលវេលា និងវិន័យ',
+        ];
+
         foreach ($criteria as $item) {
+            $groupName = $groupMappings[$item['code']] ?? null;
+            $groupId = null;
+            if ($groupName) {
+                $group = \App\Models\Educational\Evaluation\EvaluationCriteriaGroup::firstOrCreate(['name' => $groupName]);
+                $groupId = $group->id;
+            }
+
             \App\Models\Educational\Evaluation\EvaluationCriteria::updateOrCreate(
                 ['code' => $item['code']],
                 [
                     'category_id' => $template->id,
+                    'criteria_group_id' => $groupId,
                     'question' => $item['question'],
                     'sort_order' => $item['sort_order'],
                     'is_active' => true,

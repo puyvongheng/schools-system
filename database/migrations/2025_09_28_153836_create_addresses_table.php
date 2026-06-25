@@ -32,5 +32,6 @@ return new class extends Migration
 
         Schema::disableForeignKeyConstraints();
         Schema::dropIfExists('addresses');
-        Schema::enableForeignKeyConstraints();    }
+        Schema::enableForeignKeyConstraints();
+    }
 };

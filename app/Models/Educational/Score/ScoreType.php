@@ -1,14 +1,15 @@
 <?php
+
 namespace App\Models\Educational\Score;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Spatie\Activitylog\Traits\LogsActivity;
+use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class ScoreType extends Model
 {
-    use LogsActivity, HasFactory;
+    use HasFactory, LogsActivity;
 
     protected $table = 'score_types';
 
@@ -17,13 +18,13 @@ class ScoreType extends Model
         'max_score',
         'min_score',
     ];
+
     protected $casts = [
         'name' => 'string',
         'max_score' => 'decimal:2',
         'min_score' => 'decimal:2',
     ];
 
-  
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
@@ -31,6 +32,6 @@ class ScoreType extends Model
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('score_type')
-            ->setDescriptionForEvent(fn(string $eventName) => "Score Type \"{$this->name}\" was {$eventName}.");
+            ->setDescriptionForEvent(fn (string $eventName) => "Score Type \"{$this->name}\" was {$eventName}.");
     }
 }

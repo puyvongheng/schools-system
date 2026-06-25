@@ -8,11 +8,11 @@ class FileHelper
 {
     public static function copyToStudent(?string $path, string $folder): ?string
     {
-        if (!$path || !Storage::disk('public')->exists($path)) {
+        if (! $path || ! Storage::disk('public')->exists($path)) {
             return null;
         }
 
-        $newPath = $folder . '/' . basename($path);
+        $newPath = $folder.'/'.basename($path);
 
         Storage::disk('public')->copy($path, $newPath);
 

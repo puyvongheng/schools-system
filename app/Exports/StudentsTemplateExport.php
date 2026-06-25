@@ -3,18 +3,18 @@
 namespace App\Exports;
 
 use Maatwebsite\Excel\Concerns\FromArray;
+use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class StudentsTemplateExport implements FromArray, WithHeadings, WithStyles, WithColumnWidths
+class StudentsTemplateExport implements FromArray, WithColumnWidths, WithHeadings, WithStyles
 {
     public function array(): array
     {
         // Sample data rows to guide the importer
         return [
-            ['STU-001', 'ដារ៉ា', 'គឹម', 'Dara', 'Kim', 'male', '2000-05-15', '012345678', 'dara@example.com', 'Computer Science', '2025-2026', '1'],
+            ['STU-001', 'ដារ៉ា', 'គឹម', 'Dara', 'Kim', 'male', '2000-05-15', '012345678', 'dara@example.com', 'Computer Science', 'Bachelor', '2025-2026', 'Semester 1', 'Batch 25', 'Morning', '1'],
         ];
     }
 
@@ -31,7 +31,11 @@ class StudentsTemplateExport implements FromArray, WithHeadings, WithStyles, Wit
             'Phone',
             'Email',
             'Major Name',
+            'Degree Level',
             'Academic Year (name)',
+            'Semester',
+            'Generation',
+            'Shift',
             'Year Level (1-5)',
         ];
     }
@@ -60,7 +64,11 @@ class StudentsTemplateExport implements FromArray, WithHeadings, WithStyles, Wit
             'I' => 25,
             'J' => 25,
             'K' => 18,
-            'L' => 15,
+            'L' => 18,
+            'M' => 15,
+            'N' => 15,
+            'O' => 15,
+            'P' => 15,
         ];
     }
 }

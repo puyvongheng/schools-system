@@ -11,6 +11,7 @@ use Maatwebsite\Excel\Concerns\WithMapping;
 class EvaluationResultExport implements FromCollection, WithHeadings, WithMapping
 {
     protected $formId;
+
     protected $criteria;
 
     public function __construct($formId)
@@ -21,8 +22,8 @@ class EvaluationResultExport implements FromCollection, WithHeadings, WithMappin
     }
 
     /**
-    * @return \Illuminate\Support\Collection
-    */
+     * @return \Illuminate\Support\Collection
+     */
     public function collection()
     {
         return Evaluation::where('form_id', $this->formId)
@@ -41,11 +42,11 @@ class EvaluationResultExport implements FromCollection, WithHeadings, WithMappin
             'Semester',
             'Major',
             'Year Level',
-            'Shift'
+            'Shift',
         ];
 
         foreach ($this->criteria as $criterion) {
-            $headers[] = $criterion->code . ': ' . $criterion->question;
+            $headers[] = $criterion->code.': '.$criterion->question;
         }
 
         $headers[] = 'Good Points';

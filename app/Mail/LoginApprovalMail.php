@@ -13,6 +13,7 @@ class LoginApprovalMail extends Mailable
     use Queueable, SerializesModels;
 
     public $approvalUrl;
+
     public $userName;
 
     /**

@@ -21,8 +21,7 @@ class UserInformation extends Model
 {
     use HasFactory, LogsActivity;
 
-
-     protected $table = 'user_information';
+    protected $table = 'user_information';
 
     protected $fillable = [
         'first_name',
@@ -61,7 +60,6 @@ class UserInformation extends Model
         'updated_at' => 'datetime:Y-m-d-H-i',
     ];
 
-    
     public function getActivitylogOptions(): LogOptions
     {
         // Determine log name based on relationship
@@ -84,8 +82,8 @@ class UserInformation extends Model
                 'phone',
                 'profession',
 
-    'birth_address_id',
-    'current_address_id',
+                'birth_address_id',
+                'current_address_id',
             ])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
@@ -127,8 +125,6 @@ class UserInformation extends Model
             }
         });
     }
-
-   
 
     protected $appends = ['full_name', 'full_latin_name', 'full_name_kh'];
 

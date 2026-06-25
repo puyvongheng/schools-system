@@ -38,7 +38,7 @@ class EvaluationCategory extends Model
 
     public static function getCachedList()
     {
-        return Cache::remember('evaluation_categories_list', 86400, function () {
+        return Cache::remember('evaluation_categories_list', 864000, function () {
             return self::with('criteria')->get();
         });
     }

@@ -5,13 +5,10 @@ namespace App\Http\Controllers\Educational\Evaluation\Reports;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
 use App\Models\Educational\Evaluation\Evaluation;
+use App\Models\Educational\Evaluation\EvaluationScore;
 use App\Models\Educational\Teacher\Teacher;
 use App\Services\PdfService;
 use App\Traits\HasAcademicPeriodFilters;
-use App\Models\Educational\Evaluation\EvaluationScore;
-
-
-
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -55,12 +52,12 @@ class TeacherAnalysisReportController extends BaseReportController
             // Use form_id as the group key (NOT $title) so each class (form) stays separate
             // even when 2 classes share the same subject/major/year/shift
             $formId = $ev->form ? $ev->form->id : 'no_form';
-            $groupKey = $formId . '_' . $subjectName;
+            $groupKey = $formId.'_'.$subjectName;
 
             if (! isset($groups[$groupKey])) {
                 $groups[$groupKey] = [
-                    'title'       => $title,
-                    'form_id'     => $formId,
+                    'title' => $title,
+                    'form_id' => $formId,
                     'evaluations' => [],
                 ];
             }
@@ -82,7 +79,6 @@ class TeacherAnalysisReportController extends BaseReportController
             }
         }
         unset($grp);
-
 
         $result = [];
         foreach ($groups as $grp) {
@@ -341,10 +337,7 @@ class TeacherAnalysisReportController extends BaseReportController
         $studentAvg = $scoreRow ? (float) $scoreRow->student_avg : 0;
         $managementAvg = $scoreRow ? (float) $scoreRow->management_avg : 0;
 
-
-
-        $combinedAvg =  EvaluationScore::calculateWeightedAverage($studentAvg, $managementAvg);
-
+        $combinedAvg = EvaluationScore::calculateWeightedAverage($studentAvg, $managementAvg);
 
         // Use a subquery with DISTINCT form_ids to prevent double-counting response_limit
         // when a teacher has multiple subjects (pivot rows) in the same form
@@ -361,7 +354,7 @@ class TeacherAnalysisReportController extends BaseReportController
             $distinctFormsSubquery->where('evaluation_forms.semester_id', $semesterId);
         }
 
-        $limitsRow = DB::table(DB::raw('(' . $distinctFormsSubquery->toSql() . ') as distinct_forms'))
+        $limitsRow = DB::table(DB::raw('('.$distinctFormsSubquery->toSql().') as distinct_forms'))
             ->mergeBindings($distinctFormsSubquery)
             ->select(
                 DB::raw("SUM(CASE WHEN distinct_forms.evaluator_type = 'management' THEN distinct_forms.response_limit ELSE 0 END) as management_limit"),
@@ -371,7 +364,7 @@ class TeacherAnalysisReportController extends BaseReportController
         $countsQuery = DB::table('evaluation_form_teachers')
             ->join('evaluation_forms', 'evaluation_form_teachers.form_id', '=', 'evaluation_forms.id')
             ->where('evaluation_form_teachers.teacher_id', $teacher->id);
-            
+
         if ($academicYearId) {
             $countsQuery->where('evaluation_forms.academic_year_id', $academicYearId);
         }
@@ -393,6 +386,100 @@ class TeacherAnalysisReportController extends BaseReportController
             'total_classes' => $totalClassesCount,
             'total_subjects' => $totalSubjectsCount,
             'grade' => \App\Models\Educational\Evaluation\EvaluationScore::getScoreteacher($combinedAvg),
+        ];
+
+        // Query criteria group averages for this teacher
+        $evaluationGroupsQuery = DB::table('evaluation_scores')
+            ->join('evaluations', 'evaluation_scores.evaluation_id', '=', 'evaluations.id')
+            ->join('evaluation_criteria', 'evaluation_scores.criteria_id', '=', 'evaluation_criteria.id')
+            ->join('evaluation_criteria_groups', 'evaluation_criteria.criteria_group_id', '=', 'evaluation_criteria_groups.id')
+            ->join('evaluation_forms', 'evaluations.form_id', '=', 'evaluation_forms.id')
+            ->where('evaluations.teacher_id', $teacher->id);
+
+        if ($academicYearId) {
+            $evaluationGroupsQuery->where('evaluation_forms.academic_year_id', $academicYearId);
+        }
+        if ($semesterId) {
+            $evaluationGroupsQuery->where('evaluation_forms.semester_id', $semesterId);
+        }
+
+        $evaluationGroups = $evaluationGroupsQuery->select(
+            'evaluation_criteria_groups.id as group_id',
+            'evaluation_criteria_groups.name as name',
+            DB::raw('AVG(evaluation_scores.score) as average_score'),
+            DB::raw('COUNT(evaluation_scores.id) as response_count')
+        )
+            ->groupBy('evaluation_criteria_groups.id', 'evaluation_criteria_groups.name')
+            ->orderBy('average_score', 'desc')
+            ->get();
+
+        $strengths = [];
+        $improvements = [];
+
+        // Sort by average_score descending
+        $sortedGroups = collect($evaluationGroups)->sortByDesc('average_score');
+
+        foreach ($sortedGroups as $group) {
+            $avg = round((float) $group->average_score, 2);
+            if ($avg >= 4.0) {
+                $strengths[] = [
+                    'group_id' => $group->group_id,
+                    'name' => $group->name,
+                    'score' => $avg,
+                    'feedback' => "គ្រូបង្រៀនបង្ហាញសមត្ថភាពដ៏ល្អប្រសើរ និងមានភាពលេចធ្លោខ្លាំងលើផ្នែក «{$group->name}» (មធ្យមភាគ៖ {$avg}/5)",
+                ];
+            } else {
+                $improvements[] = [
+                    'group_id' => $group->group_id,
+                    'name' => $group->name,
+                    'score' => $avg,
+                    'feedback' => "គ្រូបង្រៀនគួរតែពង្រឹង និងកែលម្អបន្ថែមលើផ្នែក «{$group->name}» ដើម្បីបង្កើនគុណភាពបង្រៀន (មធ្យមភាគ៖ {$avg}/5)",
+                ];
+            }
+        }
+
+        // If no strengths / improvements are categorized but there are evaluations, assign relative top/bottom
+        if ($evaluationGroups->isNotEmpty()) {
+            if (empty($strengths)) {
+                $topGroup = $sortedGroups->first();
+                $avg = round((float) $topGroup->average_score, 2);
+                $strengths[] = [
+                    'group_id' => $topGroup->group_id,
+                    'name' => $topGroup->name,
+                    'score' => $avg,
+                    'feedback' => "ចំណុចដែលល្អជាងគេបង្គួររបស់គ្រូគឺលើផ្នែក «{$topGroup->name}» (មធ្យមភាគ៖ {$avg}/5)",
+                ];
+            }
+            if (empty($improvements) && $sortedGroups->count() > 1) {
+                $lowestGroup = $sortedGroups->last();
+                $avg = round((float) $lowestGroup->average_score, 2);
+                $improvements[] = [
+                    'group_id' => $lowestGroup->group_id,
+                    'name' => $lowestGroup->name,
+                    'score' => $avg,
+                    'feedback' => "ទោះបីជាទទួលបានពិន្ទុល្អគ្រប់ផ្នែក គ្រូអាចបន្តអភិវឌ្ឍបន្ថែមលើផ្នែក «{$lowestGroup->name}» (មធ្យមភាគ៖ {$avg}/5)",
+                ];
+            }
+        }
+
+        $totalResponsesQuery = DB::table('evaluations')
+            ->join('evaluation_forms', 'evaluations.form_id', '=', 'evaluation_forms.id')
+            ->where('evaluations.teacher_id', $teacher->id);
+
+        if ($academicYearId) {
+            $totalResponsesQuery->where('evaluation_forms.academic_year_id', $academicYearId);
+        }
+        if ($semesterId) {
+            $totalResponsesQuery->where('evaluation_forms.semester_id', $semesterId);
+        }
+        $totalResponses = $totalResponsesQuery->count();
+
+        $evaluationData = [
+            'has_evaluations' => $evaluationGroups->isNotEmpty(),
+            'groups' => $sortedGroups->map(fn ($item) => (array) $item)->values()->all(),
+            'strengths' => $strengths,
+            'improvements' => $improvements,
+            'total_responses' => $totalResponses,
         ];
 
         // Academic filters
@@ -431,7 +518,9 @@ class TeacherAnalysisReportController extends BaseReportController
             'scoreSummary' => $scoreSummary,
             'academicYears' => $academicYears,
             'semesters' => $semesters,
+            'multiplication' => EvaluationScore::getMultiplication(),
             'filters' => $request->only(['academic_year_id', 'semester_id']),
+            'evaluationData' => $evaluationData,
         ];
     }
 
@@ -443,6 +532,398 @@ class TeacherAnalysisReportController extends BaseReportController
     public function teacherChart(Request $request, Teacher $teacher)
     {
         return Inertia::render('Educational/Evaluation/Reports/TeacherChart', $this->getTeacherData($request, $teacher));
+    }
+
+    public function exportSummaryPdf(Request $request, Teacher $teacher)
+    {
+        ini_set('memory_limit', '512M');
+        ini_set('pcre.backtrack_limit', 50000000);
+        set_time_limit(300);
+
+        $data = $this->getTeacherData($request, $teacher, false);
+        $academicYearId = $request->academic_year_id;
+        $semesterId = $request->semester_id;
+
+        $academicYearName = $academicYearId ? AcademicYear::find($academicYearId)?->name : 'ទាំងអស់';
+        $semesterName = $semesterId ? Semester::find($semesterId)?->name : 'ទាំងអស់';
+
+        // Build criteria group summary from all evaluations
+        $criteriaGroups = \App\Models\Educational\Evaluation\EvaluationCriteriaGroup::with('criteria')->orderBy('id')->get();
+
+        // Build per-group averages from criteriaBreakdown
+        $criteriaBreakdown = collect($data['criteriaBreakdown']);
+        $groupSummary = $criteriaGroups->map(function ($group) use ($criteriaBreakdown) {
+            $criteriaIds = $group->criteria->pluck('id');
+            $groupScores = $criteriaBreakdown->filter(fn ($c) => $criteriaIds->contains($c->id));
+            $studentScores = $groupScores->where('evaluator_type', 'student');
+            $managementScores = $groupScores->where('evaluator_type', 'management');
+            $studentAvg = $studentScores->count() > 0 ? round($studentScores->avg('avg_score'), 2) : null;
+            $managementAvg = $managementScores->count() > 0 ? round($managementScores->avg('avg_score'), 2) : null;
+
+            return [
+                'group_name' => $group->name,
+                'student_avg' => $studentAvg,
+                'management_avg' => $managementAvg,
+            ];
+        })->values();
+
+        // Collect all comments
+        $allStudentComments = [];
+        foreach ($data['studentMatrixGroups'] ?? [] as $group) {
+            foreach ($group['rows'] ?? [] as $row) {
+                if (! empty($row['comments']['good_points']) || ! empty($row['comments']['improvements'])) {
+                    $allStudentComments[] = [
+                        'good_points' => $row['comments']['good_points'],
+                        'improvements' => $row['comments']['improvements'],
+                    ];
+                }
+            }
+        }
+
+        $allManagementComments = [];
+        foreach ($data['managementMatrixGroups'] ?? [] as $group) {
+            foreach ($group['rows'] ?? [] as $row) {
+                if (! empty($row['comments']['good_points']) || ! empty($row['comments']['improvements'])) {
+                    $allManagementComments[] = [
+                        'good_points' => $row['comments']['good_points'],
+                        'improvements' => $row['comments']['improvements'],
+                    ];
+                }
+            }
+        }
+
+        $html = view('Educational.pdf.evaluation.teacher_summary_report', [
+            'data' => $data,
+            'academicYear' => $academicYearName,
+            'semester' => $semesterName,
+            'exportedBy' => auth()->user()->email ?? 'System',
+            'date' => now()->format('d/m/Y'),
+            'groupSummary' => $groupSummary,
+            'allStudentComments' => $allStudentComments,
+            'allManagementComments' => $allManagementComments,
+            'criteriaGroups' => $criteriaGroups,
+        ])->render();
+
+        $mpdf = PdfService::createMpdf(['format' => 'A4-P']);
+        $mpdf->SetTitle('សង្ខេបការវាយតម្លៃគ្រូបង្រៀន');
+        $mpdf->WriteHTML($html);
+
+        $filename = 'teacher_summary_'.$teacher->code.'_'.date('Y-m-d_His').'.pdf';
+
+        return $mpdf->Output($filename, 'I');
+    }
+
+    public function exportSummaryWord(Request $request, Teacher $teacher)
+    {
+        ini_set('memory_limit', '512M');
+        set_time_limit(300);
+
+        $data = $this->getTeacherData($request, $teacher, false);
+        $academicYearId = $request->academic_year_id;
+        $semesterId = $request->semester_id;
+
+        $academicYearName = $academicYearId ? AcademicYear::find($academicYearId)?->name : 'ទាំងអស់';
+        $semesterName = $semesterId ? Semester::find($semesterId)?->name : 'ទាំងអស់';
+
+        $teacher->load('userInformation');
+        $scoreSummary = $data['scoreSummary'];
+        $subjectBreakdown = collect($data['subjectBreakdown']);
+        $multiplication = $data['multiplication'];
+
+        // Build group summary
+        $criteriaGroups = \App\Models\Educational\Evaluation\EvaluationCriteriaGroup::with('criteria')->orderBy('id')->get();
+        $criteriaBreakdown = collect($data['criteriaBreakdown']);
+        $groupSummary = $criteriaGroups->map(function ($group) use ($criteriaBreakdown) {
+            $criteriaIds = $group->criteria->pluck('id');
+            $groupScores = $criteriaBreakdown->filter(fn ($c) => $criteriaIds->contains($c->id));
+            $studentAvg = $groupScores->where('evaluator_type', 'student')->avg('avg_score');
+            $managementAvg = $groupScores->where('evaluator_type', 'management')->avg('avg_score');
+
+            return [
+                'group_name' => $group->name,
+                'student_avg' => $studentAvg ? round($studentAvg, 2) : null,
+                'management_avg' => $managementAvg ? round($managementAvg, 2) : null,
+            ];
+        })->values();
+
+        // Collect comments
+        $allStudentComments = [];
+        foreach ($data['studentMatrixGroups'] ?? [] as $mg) {
+            foreach ($mg['rows'] ?? [] as $row) {
+                if (! empty($row['comments']['good_points']) || ! empty($row['comments']['improvements'])) {
+                    $allStudentComments[] = $row['comments'];
+                }
+            }
+        }
+        $allManagementComments = [];
+        foreach ($data['managementMatrixGroups'] ?? [] as $mg) {
+            foreach ($mg['rows'] ?? [] as $row) {
+                if (! empty($row['comments']['good_points']) || ! empty($row['comments']['improvements'])) {
+                    $allManagementComments[] = $row['comments'];
+                }
+            }
+        }
+
+        // ─── Build PHPWord document ────────────────────────────────────
+        $phpWord = new \PhpOffice\PhpWord\PhpWord;
+        $phpWord->setDefaultFontName('Khmer OS Battambang');
+        $phpWord->setDefaultFontSize(11);
+
+        // Page margins (1 inch = 1440 twips, 1cm ≈ 567 twips)
+        $section = $phpWord->addSection([
+            'paperSize' => 'A4',
+            'orientation' => 'portrait',
+            'marginTop' => 1100,
+            'marginBottom' => 1100,
+            'marginLeft' => 1440,
+            'marginRight' => 1100,
+        ]);
+
+        // Styles
+        $muolStyle = ['bold' => true, 'size' => 11, 'name' => 'Khmer OS Muol Light', 'color' => '000000'];
+        $titleStyle = ['bold' => true, 'size' => 12, 'name' => 'Khmer OS Muol Light', 'color' => '000000'];
+        $subtitleStyle = ['bold' => true, 'size' => 10, 'name' => 'Khmer OS Battambang'];
+        $sectionStyle = ['bold' => true, 'size' => 11, 'name' => 'Khmer OS Muol Light', 'color' => '000000'];
+        $normalStyle = ['size' => 10, 'name' => 'Khmer OS Battambang'];
+        $boldStyle = ['bold' => true, 'size' => 10, 'name' => 'Khmer OS Battambang'];
+        $centerPara = ['alignment' => 'center'];
+        $leftPara = ['alignment' => 'left'];
+        $borderStyle = ['borderSize' => 6, 'borderColor' => '333333'];
+        $thStyle = ['bold' => true, 'size' => 9, 'name' => 'Khmer OS Muol Light', 'color' => '000000'];
+
+        // ── UNIVERSITY & KINGDOM HEADER ───────────────────────────────
+        $headerTable = $section->addTable(['cellMargin' => 0, 'borderSize' => 0, 'borderColor' => 'FFFFFF']);
+        $headerRow = $headerTable->addRow(null, ['cantSplit' => true]);
+
+        $leftCell = $headerRow->addCell(4683);
+        $logoPath = public_path('img/logo/logo.png');
+        if (file_exists($logoPath)) {
+            $leftCell->addImage($logoPath, [
+                'width' => 50,
+                'height' => 50,
+                'alignment' => 'center',
+            ]);
+        }
+        $leftCell->addText('សាកលវិទ្យាល័យជាតិបាត់ដំបង', ['bold' => true, 'size' => 10, 'name' => 'Khmer OS Muol Light', 'color' => '000000'], $centerPara);
+
+        $facultyName = $teacher->department && $teacher->department->faculty ? $teacher->department->faculty->name : 'N/A';
+        $leftCell->addText($facultyName, ['bold' => true, 'size' => 9, 'name' => 'Khmer OS Battambang', 'color' => '000000'], $centerPara);
+        $leftCell->addText('5', ['size' => 10, 'name' => 'Tacteing'], $centerPara);
+
+        $rightCell = $headerRow->addCell(4683);
+        $rightCell->addText('ព្រះរាជាណាចក្រកម្ពុជា', ['bold' => true, 'size' => 11, 'name' => 'Khmer OS Muol Light', 'color' => '000000'], $centerPara);
+        $rightCell->addText('ជាតិ សាសនា ព្រះមហាក្សត្រ', ['bold' => true, 'size' => 10, 'name' => 'Khmer OS Muol Light', 'color' => '000000'], $centerPara);
+        $rightCell->addText('5', ['size' => 11, 'name' => 'Tacteing'], $centerPara);
+
+        $section->addTextBreak(1);
+
+        // ── TITLE ──────────────────────────────────────────────────────
+        $teacherName = $teacher->userInformation->full_name ?? $teacher->code;
+        $section->addText('លទ្ធផលនៃការវាយតម្លៃការបង្រៀនរបស់សាស្ត្រាចារ្យ៖ '.$teacherName, $titleStyle, $centerPara);
+        $section->addText('ឆមាសទី'.$this->toKhmerNumerals($semesterName).' ឆ្នាំសិក្សា '.$this->toKhmerNumerals($academicYearName), $subtitleStyle, $centerPara);
+        $section->addTextBreak(1);
+
+        // ── RETRIEVE PER-SUBJECT PERFORMANCE DATA ───────────────────────
+        $subjectDetails = DB::table('evaluation_scores')
+            ->join('evaluations', 'evaluation_scores.evaluation_id', '=', 'evaluations.id')
+            ->join('evaluation_forms', 'evaluations.form_id', '=', 'evaluation_forms.id')
+            ->join('evaluation_form_teachers', function ($join) {
+                $join->on('evaluations.form_id', '=', 'evaluation_form_teachers.form_id')
+                    ->on('evaluations.teacher_id', '=', 'evaluation_form_teachers.teacher_id');
+            })
+            ->join('subjects', 'evaluation_form_teachers.subject_id', '=', 'subjects.id')
+            ->where('evaluations.teacher_id', $teacher->id);
+
+        if ($academicYearId) {
+            $subjectDetails->where('evaluation_forms.academic_year_id', $academicYearId);
+        }
+        if ($semesterId) {
+            $subjectDetails->where('evaluation_forms.semester_id', $semesterId);
+        }
+
+        $subjectDetails = $subjectDetails->select(
+            'subjects.id as subject_id',
+            'subjects.name as subject_name',
+            'subjects.code as subject_code',
+            DB::raw("AVG(CASE WHEN evaluation_forms.evaluator_type = 'student' OR evaluation_forms.evaluator_type IS NULL THEN evaluation_scores.score END) as student_avg"),
+            DB::raw("AVG(CASE WHEN evaluation_forms.evaluator_type = 'management' THEN evaluation_scores.score END) as management_avg")
+        )
+            ->groupBy('subjects.id', 'subjects.name', 'subjects.code')
+            ->get();
+
+        // ── SUBJECTS & RATINGS TABLE ───────────────────────────────────
+        $table1 = $section->addTable(['cellMargin' => 40, 'borderSize' => 6, 'borderColor' => '333333']);
+
+        // Row 1
+        $row1 = $table1->addRow(null, ['tblHeader' => true, 'cantSplit' => true]);
+        $row1->addCell(1800, ['vMerge' => 'restart', 'borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('ជំនាញ', $thStyle, $centerPara);
+        $row1->addCell(3400, ['vMerge' => 'restart', 'borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('មុខវិជ្ជា', $thStyle, $centerPara);
+        $row1->addCell(2400, ['gridSpan' => 3, 'borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('ប្រភេទវាយតម្លៃ', $thStyle, $centerPara);
+        $row1->addCell(1600, ['vMerge' => 'restart', 'borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('ពិន្ទុមធ្យមភាគសរុប', $thStyle, $centerPara);
+
+        // Row 2
+        $row2 = $table1->addRow(null, ['tblHeader' => true, 'cantSplit' => true]);
+        $row2->addCell(1800, ['vMerge' => 'continue', 'borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF']);
+        $row2->addCell(3400, ['vMerge' => 'continue', 'borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF']);
+        $row2->addCell(800, ['borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('សិស្ស', $thStyle, $centerPara);
+        $row2->addCell(800, ['borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('អង្គភាព', $thStyle, $centerPara);
+        $row2->addCell(800, ['borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('ស្វ័យ', $thStyle, $centerPara);
+        $row2->addCell(1600, ['vMerge' => 'continue', 'borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF']);
+
+        // Data Rows
+        if ($subjectDetails->isEmpty()) {
+            $row = $table1->addRow(null, ['cantSplit' => true]);
+            $row->addCell(9200, $borderStyle)->addText('គ្មានទិន្នន័យ', $normalStyle, $centerPara);
+        } else {
+            foreach ($subjectDetails as $sub) {
+                $majorName = DB::table('evaluation_form_teachers')
+                    ->join('evaluation_forms', 'evaluation_form_teachers.form_id', '=', 'evaluation_forms.id')
+                    ->join('major_degree_levels', 'evaluation_forms.major_degree_level_id', '=', 'major_degree_levels.id')
+                    ->join('majors', 'major_degree_levels.major_id', '=', 'majors.id')
+                    ->where('evaluation_form_teachers.teacher_id', $teacher->id)
+                    ->where('evaluation_form_teachers.subject_id', $sub->subject_id)
+                    ->value('majors.name') ?: ($teacher->department ? $teacher->department->name : 'N/A');
+
+                $sAvg = $sub->student_avg ? (float) $sub->student_avg : 0;
+                $mAvg = $sub->management_avg ? (float) $sub->management_avg : 0;
+                $wAvg = EvaluationScore::calculateWeightedAverage($sAvg, $mAvg);
+
+                $sAvgText = $sAvg > 0 ? $this->toKhmerNumerals(number_format($sAvg, 2)) : '—';
+                $mAvgText = $mAvg > 0 ? $this->toKhmerNumerals(number_format($mAvg, 2)) : '—';
+                $selfAvgText = '—';
+                $wAvgText = $this->toKhmerNumerals(number_format($wAvg, 2));
+
+                $row = $table1->addRow(null, ['cantSplit' => true]);
+                $row->addCell(1800, $borderStyle)->addText($majorName, $normalStyle);
+                $row->addCell(3400, $borderStyle)->addText($sub->subject_name, $normalStyle);
+                $row->addCell(800, $borderStyle)->addText($sAvgText, $normalStyle, $centerPara);
+                $row->addCell(800, $borderStyle)->addText($mAvgText, $normalStyle, $centerPara);
+                $row->addCell(800, $borderStyle)->addText($selfAvgText, $normalStyle, $centerPara);
+                $row->addCell(1600, $borderStyle)->addText($wAvgText, $boldStyle, $centerPara);
+            }
+        }
+        $section->addTextBreak(1);
+
+        // ── STUDENT FEEDBACK COMMENTS ─────────────────────────────────
+        $studentGoodPoints = [];
+        $studentImprovements = [];
+        foreach ($allStudentComments as $c) {
+            if (! empty($c['good_points'])) {
+                $studentGoodPoints[] = trim($c['good_points']);
+            }
+            if (! empty($c['improvements'])) {
+                $studentImprovements[] = trim($c['improvements']);
+            }
+        }
+        $studentGoodPoints = array_unique($studentGoodPoints);
+        $studentImprovements = array_unique($studentImprovements);
+
+        $section->addText('យោបល់ទ្រទ្រង់របស់សិស្ស ទៅកាន់សាស្ត្រាចារ្យ និងមុខវិជ្ជា', $sectionStyle);
+        $stTable = $section->addTable(['cellMargin' => 50, 'borderSize' => 6, 'borderColor' => '333333']);
+
+        $row = $stTable->addRow(null, ['cantSplit' => true]);
+        $row->addCell(4000, $borderStyle)->addText('១. តើអ្វីដែលអ្នកយល់ថាជាចំណុចល្អរបស់លោកគ្រូអ្នកគ្រូរបស់អ្នក?', $boldStyle);
+        $cell = $row->addCell(5200, $borderStyle);
+        if (empty($studentGoodPoints)) {
+            $cell->addText('—', $normalStyle);
+        } else {
+            foreach ($studentGoodPoints as $gp) {
+                $cell->addText('• '.$gp, $normalStyle);
+            }
+        }
+
+        $row = $stTable->addRow(null, ['cantSplit' => true]);
+        $row->addCell(4000, $borderStyle)->addText('២. តើអ្វីទៅដែលអ្នកយល់ថាជាចំណុចដែលលោកគ្រូអ្នកគ្រូរបស់អ្នកគួរកែលម្អបន្ថែម?', $boldStyle);
+        $cell = $row->addCell(5200, $borderStyle);
+        if (empty($studentImprovements)) {
+            $cell->addText('—', $normalStyle);
+        } else {
+            foreach ($studentImprovements as $imp) {
+                $cell->addText('• '.$imp, $normalStyle);
+            }
+        }
+        $section->addTextBreak(1);
+
+        // ── MANAGEMENT FEEDBACK COMMENTS ──────────────────────────────
+        $mgmtGoodPoints = [];
+        $mgmtImprovements = [];
+        foreach ($allManagementComments as $c) {
+            if (! empty($c['good_points'])) {
+                $mgmtGoodPoints[] = trim($c['good_points']);
+            }
+            if (! empty($c['improvements'])) {
+                $mgmtImprovements[] = trim($c['improvements']);
+            }
+        }
+        $mgmtGoodPoints = array_unique($mgmtGoodPoints);
+        $mgmtImprovements = array_unique($mgmtImprovements);
+
+        $section->addText('យោបល់ទ្រទ្រង់របស់អង្គភាព ទៅកាន់សាស្ត្រាចារ្យ និងមុខវិជ្ជា', $sectionStyle);
+        $mgTable = $section->addTable(['cellMargin' => 50, 'borderSize' => 6, 'borderColor' => '333333']);
+
+        $row = $mgTable->addRow(null, ['cantSplit' => true]);
+        $row->addCell(4000, $borderStyle)->addText('១. ចំណុចល្អរបស់គ្រូបង្រៀន', $boldStyle);
+        $cell = $row->addCell(5200, $borderStyle);
+        if (empty($mgmtGoodPoints)) {
+            $cell->addText('—', $normalStyle);
+        } else {
+            foreach ($mgmtGoodPoints as $gp) {
+                $cell->addText('• '.$gp, $normalStyle);
+            }
+        }
+
+        $row = $mgTable->addRow(null, ['cantSplit' => true]);
+        $row->addCell(4000, $borderStyle)->addText('២. ចំណុចខ្វះខាត ឬចំណុចកែលម្អ', $boldStyle);
+        $cell = $row->addCell(5200, $borderStyle);
+        if (empty($mgmtImprovements)) {
+            $cell->addText('—', $normalStyle);
+        } else {
+            foreach ($mgmtImprovements as $imp) {
+                $cell->addText('• '.$imp, $normalStyle);
+            }
+        }
+        $section->addTextBreak(2);
+
+        // ── SIGNATURE ─────────────────────────────────────────────────
+        $sigTable = $section->addTable(['cellMargin' => 0, 'borderSize' => 0, 'borderColor' => 'FFFFFF']);
+        $sigRow = $sigTable->addRow(500, ['cantSplit' => true]);
+        $sigRow->addCell(4600)->addText('បានឃើញ និងឯកភាព', $boldStyle, $centerPara);
+
+        $dayText = $this->toKhmerNumerals(now()->format('d'));
+        $monthText = $this->toKhmerNumerals(now()->format('m'));
+        $yearText = $this->toKhmerNumerals(now()->format('Y'));
+        $dateText = 'បាត់ដំបង, ថ្ងៃទី '.$dayText.' ខែ '.$monthText.' ឆ្នាំ '.$yearText;
+        $sigRow->addCell(4600)->addText($dateText, $normalStyle, $centerPara);
+
+        $sigRow2 = $sigTable->addRow(500, ['cantSplit' => true]);
+        $sigRow2->addCell(4600)->addText('សាកលវិទ្យាធិការ', $boldStyle, $centerPara);
+        $sigRow2->addCell(4600)->addText('អនុប្រធានទទួលបន្ទុកការិយាល័យ', $boldStyle, $centerPara);
+
+        $sigRow3 = $sigTable->addRow(1200, ['cantSplit' => true]);
+        $sigRow3->addCell(4600)->addText('', $normalStyle);
+        $sigRow3->addCell(4600)->addText('', $normalStyle);
+
+        $sigRow4 = $sigTable->addRow(500, ['cantSplit' => true]);
+        $sigRow4->addCell(4600)->addText('.............................................', $normalStyle, $centerPara);
+        $sigRow4->addCell(4600)->addText('.............................................', $normalStyle, $centerPara);
+
+        // ── Stream as .docx ───────────────────────────────────────────
+        $filename = 'teacher_summary_'.$teacher->code.'_'.date('Y-m-d_His').'.docx';
+        $tempPath = sys_get_temp_dir().'/'.$filename;
+
+        $writer = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007');
+        $writer->save($tempPath);
+
+        return response()->download($tempPath, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ])->deleteFileAfterSend(true);
+    }
+
+    private function toKhmerNumerals($number)
+    {
+        $khmerDigits = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+
+        return str_replace(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], $khmerDigits, (string) $number);
     }
 
     public function exportAnalysis(Request $request, Teacher $teacher)
@@ -537,6 +1018,7 @@ class TeacherAnalysisReportController extends BaseReportController
                             'average' => $stat['average'] ?? 0,
                         ];
                     }
+
                     return $result;
                 })($group['colStats'] ?? []),
                 'overallAverage' => (float) ($group['overallAverage'] ?? 0),

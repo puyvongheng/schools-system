@@ -3,14 +3,13 @@
 namespace App\Http\Controllers\Educational\Evaluation;
 
 use App\Http\Controllers\Controller;
+use App\Models\Educational\Evaluation\Evaluation;
 use App\Models\Educational\Teacher\Teacher;
 use App\Models\Educational\Timetable\StudyShift;
-use App\Models\Educational\Evaluation\Evaluation;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Inertia\Inertia;
 
 class EvaluationController extends Controller implements HasMiddleware
 {
@@ -20,6 +19,7 @@ class EvaluationController extends Controller implements HasMiddleware
             new Middleware('permission:evaluations.evaluations.view', only: ['index']),
         ];
     }
+
     public function index(Request $request)
     {
         $query = Evaluation::with(['form', 'student.userInformation', 'teacher.userInformation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'academicYear', 'semester']);
@@ -38,7 +38,7 @@ class EvaluationController extends Controller implements HasMiddleware
             });
         }
         $evaluations = $query->latest()->paginate(10);
-        $teachers = Teacher::with('userInformation')->get()->map(fn($t) => [
+        $teachers = Teacher::with('userInformation')->get()->map(fn ($t) => [
             'id' => $t->id,
             'name' => $t->userInformation->full_name ?? $t->code,
         ]);

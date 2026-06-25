@@ -7,12 +7,13 @@ use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 class StudentRankingExport implements WithMultipleSheets
 {
     protected $topAttendance;
+
     protected $topScores;
 
     public function __construct($topAttendance, $topScores)
     {
         $this->topAttendance = $topAttendance;
-        $this->topScores     = $topScores;
+        $this->topScores = $topScores;
     }
 
     public function sheets(): array
@@ -25,19 +26,24 @@ class StudentRankingExport implements WithMultipleSheets
 }
 
 // ── Sheet 1: Top Attendance ──────────────────────────────────────────────────
-class StudentRankingAttendanceSheet implements
-    \Maatwebsite\Excel\Concerns\FromCollection,
-    \Maatwebsite\Excel\Concerns\WithHeadings,
-    \Maatwebsite\Excel\Concerns\WithMapping,
-    \Maatwebsite\Excel\Concerns\ShouldAutoSize,
-    \Maatwebsite\Excel\Concerns\WithTitle,
-    \Maatwebsite\Excel\Concerns\WithStyles
+class StudentRankingAttendanceSheet implements \Maatwebsite\Excel\Concerns\FromCollection, \Maatwebsite\Excel\Concerns\ShouldAutoSize, \Maatwebsite\Excel\Concerns\WithHeadings, \Maatwebsite\Excel\Concerns\WithMapping, \Maatwebsite\Excel\Concerns\WithStyles, \Maatwebsite\Excel\Concerns\WithTitle
 {
     protected $data;
-    public function __construct($data) { $this->data = $data; }
 
-    public function title(): string { return 'Top Attendance'; }
-    public function collection() { return $this->data; }
+    public function __construct($data)
+    {
+        $this->data = $data;
+    }
+
+    public function title(): string
+    {
+        return 'Top Attendance';
+    }
+
+    public function collection()
+    {
+        return $this->data;
+    }
 
     public function headings(): array
     {
@@ -46,7 +52,9 @@ class StudentRankingAttendanceSheet implements
 
     public function map($row): array
     {
-        static $i = 0; $i++;
+        static $i = 0;
+        $i++;
+
         return [
             $i,
             $row->code,
@@ -64,19 +72,24 @@ class StudentRankingAttendanceSheet implements
 }
 
 // ── Sheet 2: Top Scores ──────────────────────────────────────────────────────
-class StudentRankingScoreSheet implements
-    \Maatwebsite\Excel\Concerns\FromCollection,
-    \Maatwebsite\Excel\Concerns\WithHeadings,
-    \Maatwebsite\Excel\Concerns\WithMapping,
-    \Maatwebsite\Excel\Concerns\ShouldAutoSize,
-    \Maatwebsite\Excel\Concerns\WithTitle,
-    \Maatwebsite\Excel\Concerns\WithStyles
+class StudentRankingScoreSheet implements \Maatwebsite\Excel\Concerns\FromCollection, \Maatwebsite\Excel\Concerns\ShouldAutoSize, \Maatwebsite\Excel\Concerns\WithHeadings, \Maatwebsite\Excel\Concerns\WithMapping, \Maatwebsite\Excel\Concerns\WithStyles, \Maatwebsite\Excel\Concerns\WithTitle
 {
     protected $data;
-    public function __construct($data) { $this->data = $data; }
 
-    public function title(): string { return 'Top Scores'; }
-    public function collection() { return $this->data; }
+    public function __construct($data)
+    {
+        $this->data = $data;
+    }
+
+    public function title(): string
+    {
+        return 'Top Scores';
+    }
+
+    public function collection()
+    {
+        return $this->data;
+    }
 
     public function headings(): array
     {
@@ -85,7 +98,9 @@ class StudentRankingScoreSheet implements
 
     public function map($row): array
     {
-        static $i = 0; $i++;
+        static $i = 0;
+        $i++;
+
         return [
             $i,
             $row->code,

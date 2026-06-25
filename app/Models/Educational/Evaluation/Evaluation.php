@@ -115,30 +115,30 @@ class Evaluation extends Model
         return $array;
     }
 
-
     public static function generate_hash($auth_id, $teacherId, $formId, $academicYearId)
     {
-        if (! $auth_id || ! $teacherId || ! $formId) { return null;  }
+        if (! $auth_id || ! $teacherId || ! $formId) {
+            return null;
+        }
         $salt = config('app.key');
+
         return hash('sha256', $auth_id.$salt.$teacherId.$formId.$academicYearId);
     }
 
-
     public static function verify($formId, $academicYearId, $teacherIds)
     {
-        if (empty($teacherIds)) { return false; }
-        $identifier = auth()->check() ? auth()->id() : session()->getId();
-        foreach ($teacherIds as $teacherId) {
-            $hash = static::generate_hash($identifier, $teacherId, $formId, $academicYearId);
-            if (static::where('hashed_student_token', $hash)->exists()) {
-                return true;
-            }
+        if (empty($teacherIds)) {
+            return false;
         }
-        return false;
+        $identifier = auth()->check() ? auth()->id() : session()->getId();
+        $hashes = [];
+        foreach ($teacherIds as $teacherId) {
+            $hashes[] = static::generate_hash($identifier, $teacherId, $formId, $academicYearId);
+        }
+
+        return static::whereIn('hashed_student_token', $hashes)->exists();
     }
 
-    
-    
     public static function createWithHashing(array $attributes = [])
     {
         $studentId = auth()->id();

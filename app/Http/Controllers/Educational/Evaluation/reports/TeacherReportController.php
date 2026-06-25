@@ -4,23 +4,19 @@ namespace App\Http\Controllers\Educational\Evaluation\Reports;
 
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
-use App\Models\Educational\Teacher\Teacher;
 use App\Models\Educational\Evaluation\Evaluation;
-use App\Models\Educational\Structure\Faculty;
-use App\Models\Educational\Structure\Department;
 use App\Models\Educational\Evaluation\EvaluationScore;
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Illuminate\Support\Facades\DB;
+use App\Models\Educational\Structure\Faculty;
+use App\Models\Educational\Teacher\Teacher;
 use App\Services\PdfService;
-
-    use App\Traits\HasAcademicPeriodFilters;
-
-  
+use App\Traits\HasAcademicPeriodFilters;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class TeacherReportController extends BaseReportController
 {
-      use HasAcademicPeriodFilters;
+    use HasAcademicPeriodFilters;
 
     public function index(Request $request)
     {
@@ -31,7 +27,7 @@ class TeacherReportController extends BaseReportController
         $semesterId = $request->semester_id;
         $facultyId = $this->getAuthorizedFacultyId($request->faculty_id);
 
-        $departmentId = $request->department_id ? (int)$request->department_id : null;
+        $departmentId = $request->department_id ? (int) $request->department_id : null;
 
         // Base query for teachers
         $teachersQuery = Teacher::with(['userInformation']);
@@ -87,26 +83,23 @@ class TeacherReportController extends BaseReportController
         }
         $limits = $limitsQuery->groupBy('evaluation_form_teachers.teacher_id')->get()->keyBy('teacher_id');
 
-
         // Fetch data for filters
         $academicYears = AcademicYear::getCachedList();
         $semesters = $academicYearId ? Semester::getCachedList($academicYearId) : [];
         // $faculties = Faculty::getCachedList();
 
-                  $user = auth()->user();
+        $user = auth()->user();
 
         // ១. ឆែកលក្ខខណ្ឌថាគាត់ជា User ធម្មតាដែលត្រូវលាក់/Filter Faculty មែនទេ
-        if ($user && !$user->can('system.users.bypass_faculty_filter') && $user->faculty_id) {
+        if ($user && ! $user->can('system.users.bypass_faculty_filter') && $user->faculty_id) {
             // ចាប់យកតែ Faculty ណាដែលជារបស់គាត់ផ្ទាល់
             $faculties = Faculty::where('id', $user->faculty_id)->select('id', 'name')->get();
         } else {
             // ២. បើគាត់ជា Admin ឬមានសិទ្ធិ Bypass គឺឲ្យឃើញទាំងអស់ (អាចទាញពី Cache រួមបាន)
             $faculties
               = Faculty::getCachedList();
-          
-            
-        }
 
+        }
 
         $departmentsQuery = \App\Models\Educational\Structure\Department::select('id', 'name', 'faculty_id');
         if ($facultyId) {
@@ -115,38 +108,37 @@ class TeacherReportController extends BaseReportController
         $departments = $departmentsQuery->orderBy('name')->get();
 
         // Map statistics to teachers
-        $teacherData = $teachersQuery->get()->map(function($teacher) use ($stats, $limits) {
+        $teacherData = $teachersQuery->get()->map(function ($teacher) use ($stats, $limits) {
             $s = $stats->get($teacher->id);
             $l = $limits->get($teacher->id);
-            
-            $studentAvg = $s ? (float)$s->student_avg : 0;
-            $managementAvg = $s ? (float)$s->management_avg : 0;
 
-          $avg = EvaluationScore::calculateWeightedAverage($studentAvg, $managementAvg);
+            $studentAvg = $s ? (float) $s->student_avg : 0;
+            $managementAvg = $s ? (float) $s->management_avg : 0;
 
+            $avg = EvaluationScore::calculateWeightedAverage($studentAvg, $managementAvg);
 
             return [
                 'id' => $teacher->id,
                 'code' => $teacher->code,
                 'name' => $teacher->userInformation->full_name ?? $teacher->code,
-                'avatar' => $teacher->userInformation->avatar ? asset('storage/' . $teacher->userInformation->avatar) : null,
+                'avatar' => $teacher->userInformation->avatar ? asset('storage/'.$teacher->userInformation->avatar) : null,
                 'gender' => $teacher->userInformation->gender ?? 'N/A',
-                'response_count' => $s ? (int)$s->response_count : 0,
-                'total_score' => $s ? (float)$s->total_score : 0,
-                'student_response_count' => $s ? (int)$s->student_response_count : 0,
-                'management_response_count' => $s ? (int)$s->management_response_count : 0,
-                'student_limit' => $l ? (int)$l->student_limit : 0,
-                'management_limit' => $l ? (int)$l->management_limit : 0,
+                'response_count' => $s ? (int) $s->response_count : 0,
+                'total_score' => $s ? (float) $s->total_score : 0,
+                'student_response_count' => $s ? (int) $s->student_response_count : 0,
+                'management_response_count' => $s ? (int) $s->management_response_count : 0,
+                'student_limit' => $l ? (int) $l->student_limit : 0,
+                'management_limit' => $l ? (int) $l->management_limit : 0,
                 'student_avg' => number_format($studentAvg, 2),
                 'management_avg' => number_format($managementAvg, 2),
-                'avg_score' => (float)$avg,
+                'avg_score' => (float) $avg,
                 'grade' => \App\Models\Educational\Evaluation\EvaluationScore::getScoreteacher($avg),
                 'grade_color' => $this->getGradeColor($avg),
             ];
         })->sortByDesc('avg_score')->values();
 
         // 1. Grade Distribution
-        $gradeDistribution = collect($teacherData)->groupBy('grade')->map(fn($group) => $group->count());
+        $gradeDistribution = collect($teacherData)->groupBy('grade')->map(fn ($group) => $group->count());
 
         // 2. Top 5 Teachers for Bar Chart
         $top5Teachers = collect($teacherData)->take(5)->values();
@@ -166,13 +158,13 @@ class TeacherReportController extends BaseReportController
     public function export(Request $request)
     {
         $format = $request->format ?? 'xlsx';
-        $filename = 'teacher_performance_report_' . date('Y-m-d_His');
+        $filename = 'teacher_performance_report_'.date('Y-m-d_His');
 
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
         $facultyId = $this->getAuthorizedFacultyId($request->faculty_id);
 
-        $departmentId = $request->department_id ? (int)$request->department_id : null;
+        $departmentId = $request->department_id ? (int) $request->department_id : null;
 
         // Replicate logic from index to get the same data
         $teachersQuery = Teacher::with(['userInformation']);
@@ -224,12 +216,12 @@ class TeacherReportController extends BaseReportController
         }
         $limits = $limitsQuery->groupBy('evaluation_form_teachers.teacher_id')->get()->keyBy('teacher_id');
 
-        $teacherData = $teachersQuery->get()->map(function($teacher) use ($stats, $limits) {
+        $teacherData = $teachersQuery->get()->map(function ($teacher) use ($stats, $limits) {
             $s = $stats->get($teacher->id);
             $l = $limits->get($teacher->id);
 
-            $studentAvg = $s ? (float)$s->student_avg : 0;
-            $managementAvg = $s ? (float)$s->management_avg : 0;
+            $studentAvg = $s ? (float) $s->student_avg : 0;
+            $managementAvg = $s ? (float) $s->management_avg : 0;
 
             if ($studentAvg > 0 && $managementAvg > 0) {
                 $avg = ($studentAvg * 3 + $managementAvg * 5) / 8;
@@ -245,11 +237,11 @@ class TeacherReportController extends BaseReportController
                 'code' => $teacher->code,
                 'name' => $teacher->userInformation->full_name ?? $teacher->code,
                 'gender' => $teacher->userInformation->gender ?? 'N/A',
-                'student_participation' => ($s ? (int)$s->student_response_count : 0) . ' / ' . ($l ? (int)$l->student_limit : 0),
-                'management_participation' => ($s ? (int)$s->management_response_count : 0) . ' / ' . ($l ? (int)$l->management_limit : 0),
-                'response_count' => $s ? (int)$s->response_count : 0,
-                'total_score' => $s ? (float)$s->total_score : 0,
-                'avg_score' => (float)$avg,
+                'student_participation' => ($s ? (int) $s->student_response_count : 0).' / '.($l ? (int) $l->student_limit : 0),
+                'management_participation' => ($s ? (int) $s->management_response_count : 0).' / '.($l ? (int) $l->management_limit : 0),
+                'response_count' => $s ? (int) $s->response_count : 0,
+                'total_score' => $s ? (float) $s->total_score : 0,
+                'avg_score' => (float) $avg,
                 'grade' => \App\Models\Educational\Evaluation\EvaluationScore::getScoreteacher($avg),
             ];
         })->sortByDesc('avg_score')->values();
@@ -267,12 +259,13 @@ class TeacherReportController extends BaseReportController
             $mpdf = PdfService::createMpdf(['format' => 'A4-P']);
             $mpdf->SetTitle('របាយការណ៍វាយតម្លៃគ្រូបង្រៀន');
             $mpdf->WriteHTML($html);
-            return $mpdf->Output($filename . '.pdf', 'I');
+
+            return $mpdf->Output($filename.'.pdf', 'I');
         }
 
         return \Maatwebsite\Excel\Facades\Excel::download(
-            new \App\Exports\TeacherPerformanceExport($teacherData), 
-            $filename . '.' . $format,
+            new \App\Exports\TeacherPerformanceExport($teacherData),
+            $filename.'.'.$format,
             $format === 'csv' ? \Maatwebsite\Excel\Excel::CSV : \Maatwebsite\Excel\Excel::XLSX
         );
     }

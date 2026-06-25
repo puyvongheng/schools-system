@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Educational\Evaluation\EvaluationCategory;
 use App\Models\Educational\Evaluation\EvaluationCriteria;
+use Illuminate\Database\Seeder;
 
 class EvaluationCriteriaSeeder extends Seeder
 {
@@ -18,10 +18,10 @@ class EvaluationCriteriaSeeder extends Seeder
             // ── Template 1: Standard University Teacher Evaluation ──
             [
                 'category' => [
-                    'name'        => 'ទម្រង់វាយតម្លៃគ្រូបង្រៀនស្តង់ដារ (Standard Teacher Evaluation Form)',
+                    'name' => 'ទម្រង់វាយតម្លៃគ្រូបង្រៀនស្តង់ដារ (Standard Teacher Evaluation Form)',
                     'description' => 'ទម្រង់វាយតម្លៃស្តង់ដារសម្រាប់មហាវិទ្យាល័យ ផ្អែកលើស្តង់ដាក្រសួងអប់រំជាតិ',
-                    'sort_order'  => 1,
-                    'is_active'   => true,
+                    'sort_order' => 1,
+                    'is_active' => true,
                 ],
                 'criteria' => [
                     ['code' => '1', 'question' => 'គ្រូបង្រៀនគោរពពេលវេលាម៉ោងរៀនទៀងទាត់ ទាំងម៉ោងចូល និងម៉ោងចេញតាមកាលវិភាគ', 'sort_order' => 1],
@@ -45,10 +45,10 @@ class EvaluationCriteriaSeeder extends Seeder
             // ── Template 2: Management Evaluation Form ──
             [
                 'category' => [
-                    'name'        => 'កម្រងសំណួរវាយតម្លៃគ្រូបង្រៀន (ដោយអង្គភាពបណ្តុះបណ្តាល)',
+                    'name' => 'កម្រងសំណួរវាយតម្លៃគ្រូបង្រៀន (ដោយអង្គភាពបណ្តុះបណ្តាល)',
                     'description' => 'ទម្រង់វាយតម្លៃគ្រូបង្រៀនដោយថ្នាក់ដឹកនាំ ឬអង្គភាពបណ្តុះបណ្តាល',
-                    'sort_order'  => 2,
-                    'is_active'   => true,
+                    'sort_order' => 2,
+                    'is_active' => true,
                 ],
                 'criteria' => [
                     ['code' => 'M1', 'question' => 'ការរៀបចំខ្លួនរបស់គ្រូបង្រៀនមានរបៀបរៀបរយនិងសមរម្យទាំងសម្លៀកបំពាក់', 'sort_order' => 1],
@@ -75,6 +75,44 @@ class EvaluationCriteriaSeeder extends Seeder
             ],
         ];
 
+        // Create default criteria groups and build a mapping by code
+        $groupsConfig = [
+            'punctuality' => [
+                'name' => 'ការគោរពពេលវេលា និងវិន័យ',
+                'codes' => ['1', '5', 'M10', 'M11', 'M20', '1.1', '3.1'],
+            ],
+            'attire' => [
+                'name' => 'សម្លៀកបំពាក់ និងសីលធម៌បង្រៀន',
+                'codes' => ['2', '3', 'M1', 'M2'],
+            ],
+            'methodology' => [
+                'name' => 'វិធីសាស្ត្របង្រៀន និងការប្រើប្រាស់បច្ចេកវិទ្យា',
+                'codes' => ['8', '9', '10', '11', '12', 'M3', 'M6', 'M7', 'M8', 'M9', '2.1', '2.2'],
+            ],
+            'syllabus' => [
+                'name' => 'គ្រោងមេរៀន និងឯកសារជំនួយស្មារតី',
+                'codes' => ['6', '7', 'M4', 'M5', 'M17', '1.2'],
+            ],
+            'assessment' => [
+                'name' => 'ការវាយតម្លៃ និងមតិត្រឡប់ដល់និស្សិត',
+                'codes' => ['13', '14', '15', 'M12', 'M13', 'M14', 'M18'],
+            ],
+            'relations' => [
+                'name' => 'ទំនាក់ទំនង និងការសហការ',
+                'codes' => ['4', 'M15', 'M16', 'M19'],
+            ],
+        ];
+
+        $groupMap = [];
+        foreach ($groupsConfig as $gInfo) {
+            $group = \App\Models\Educational\Evaluation\EvaluationCriteriaGroup::firstOrCreate(
+                ['name' => $gInfo['name']]
+            );
+            foreach ($gInfo['codes'] as $code) {
+                $groupMap[$code] = $group->id;
+            }
+        }
+
         foreach ($templates as $templateData) {
             // Create or update the category
             $category = EvaluationCategory::updateOrCreate(
@@ -87,13 +125,15 @@ class EvaluationCriteriaSeeder extends Seeder
 
             // Create criteria linked to this category
             foreach ($templateData['criteria'] as $criterionData) {
+                $groupId = $groupMap[$criterionData['code']] ?? null;
                 EvaluationCriteria::updateOrCreate(
                     ['code' => $criterionData['code'], 'category_id' => $category->id],
                     [
                         'category_id' => $category->id,
-                        'question'    => $criterionData['question'],
-                        'sort_order'  => $criterionData['sort_order'],
-                        'is_active'   => true,
+                        'criteria_group_id' => $groupId,
+                        'question' => $criterionData['question'],
+                        'sort_order' => $criterionData['sort_order'],
+                        'is_active' => true,
                     ]
                 );
             }

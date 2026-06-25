@@ -47,7 +47,7 @@ class User extends Authenticatable implements MustVerifyEmail
      * @var list<string>
      */
     protected $fillable = [
-        // 'name',
+        'name',
         'email',
         'password',
         'faculty_id',

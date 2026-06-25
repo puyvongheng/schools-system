@@ -31,13 +31,13 @@ class RolesAndPermissionsSeeder extends Seeder
 
             ],
 
-            'finance' => [
-                'payments' => ['view', 'create', 'edit', 'delete'],
-                'methods' => ['view', 'create', 'edit', 'delete'],
-                'studentstatuses' => ['view', 'create', 'edit', 'delete'],
-                'studentpayments' => ['view', 'create', 'edit', 'delete'],
-                'studentpaymentsverifystatus' => ['view', 'create', 'edit', 'delete'],
-            ],
+            // 'finance' => [
+            //     'payments' => ['view', 'create', 'edit', 'delete'],
+            //     'methods' => ['view', 'create', 'edit', 'delete'],
+            //     'studentstatuses' => ['view', 'create', 'edit', 'delete'],
+            //     'studentpayments' => ['view', 'create', 'edit', 'delete'],
+            //     'studentpaymentsverifystatus' => ['view', 'create', 'edit', 'delete'],
+            // ],
 
             'academic' => [
                 'students' => ['view', 'create', 'edit', 'delete', 'edit_own', 'bypass_validation'],
@@ -45,8 +45,8 @@ class RolesAndPermissionsSeeder extends Seeder
                 'academic_years' => ['view', 'create', 'edit', 'delete'],
                 'semesters' => ['view', 'create', 'edit', 'delete'],
                 'curriculums' => ['view', 'create', 'edit', 'delete'],
-                'tuitionfees' => ['view', 'create', 'edit', 'delete'],
-                'scholarships' => ['view', 'create', 'edit', 'delete'],
+                // 'tuitionfees' => ['view', 'create', 'edit', 'delete'],
+                // 'scholarships' => ['view', 'create', 'edit', 'delete'],
                 'registrations' => ['view', 'create', 'edit', 'delete'],
                 'faculties' => ['view', 'create', 'edit', 'delete'],
                 'majors' => ['view', 'create', 'edit', 'delete'],
@@ -65,11 +65,11 @@ class RolesAndPermissionsSeeder extends Seeder
                 'rooms' => ['view', 'create', 'edit', 'delete'],
                 'studyshifts' => ['view', 'create', 'edit', 'delete'],
             ],
+
             'evaluations' => [
                 'evaluations' => ['view', 'create', 'edit', 'delete'],
                 'evaluationcriteria' => ['view', 'create', 'edit', 'delete'],
                 'evaluationforms' => ['view', 'create', 'edit', 'delete'],
-                'evaluationreports' => ['reports', 'rankings', 'dashboard', 'comparison', 'reports_teacher_show', 'export', 'filter', 'Department', 'Faculty'],
             ],
         ];
 

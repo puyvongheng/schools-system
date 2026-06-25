@@ -22,7 +22,7 @@ class TelegramChatController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('chat_id', 'like', "%{$search}%");
+                    ->orWhere('chat_id', 'like', "%{$search}%");
             });
         }
 
@@ -42,7 +42,7 @@ class TelegramChatController extends Controller
         return Inertia::render('Permissions/TelegramChats', [
             'chats' => $chats,
             'filters' => $request->only(['search', 'type', 'sort_field', 'sort_order']),
-            'types' => \App\Models\UserInformation\TelegramChatType::cases()
+            'types' => \App\Models\UserInformation\TelegramChatType::cases(),
         ]);
     }
 
@@ -60,7 +60,7 @@ class TelegramChatController extends Controller
 
         if ($request->hasFile('photo')) {
             $path = $request->file('photo')->store('telegram_chats', 'public');
-            $chat->update(['photo_url' => '/storage/' . $path]);
+            $chat->update(['photo_url' => '/storage/'.$path]);
         }
 
         return redirect()->back()->with('success', 'Telegram Chat created successfully.');
@@ -69,7 +69,7 @@ class TelegramChatController extends Controller
     public function update(Request $request, TelegramChat $telegramChat)
     {
         $validated = $request->validate([
-            'chat_id' => 'required|string|unique:telegram_chats,chat_id,' . $telegramChat->id,
+            'chat_id' => 'required|string|unique:telegram_chats,chat_id,'.$telegramChat->id,
             'title' => 'required|string|max:255',
             'type' => 'required|in:person,group,supergroup,channel',
             'is_active' => 'boolean',
@@ -84,7 +84,7 @@ class TelegramChatController extends Controller
                 \Illuminate\Support\Facades\Storage::disk('public')->delete($oldPath);
             }
             $path = $request->file('photo')->store('telegram_chats', 'public');
-            $telegramChat->update(['photo_url' => '/storage/' . $path]);
+            $telegramChat->update(['photo_url' => '/storage/'.$path]);
         }
 
         return redirect()->back()->with('success', 'Telegram Chat updated successfully.');
@@ -106,20 +106,20 @@ class TelegramChatController extends Controller
             'file' => 'nullable|file|max:20480',
         ]);
 
-        if (!$request->filled('message') && !$request->hasFile('file')) {
+        if (! $request->filled('message') && ! $request->hasFile('file')) {
             return response()->json(['success' => false, 'message' => 'Please provide a message or a file.'], 400);
         }
 
         $chatIds = $request->input('chat_ids');
         $message = $request->input('message', '');
-        
+
         $filePath = null;
         $isImage = false;
 
         if ($request->hasFile('file')) {
             $file = $request->file('file');
             $path = $file->store('telegram_temp', 'public');
-            $filePath = storage_path('app/public/' . $path);
+            $filePath = storage_path('app/public/'.$path);
             $mimeType = $file->getMimeType();
             $isImage = str_starts_with($mimeType, 'image/');
         }
@@ -137,7 +137,7 @@ class TelegramChatController extends Controller
 
         return response()->json([
             'success' => true,
-            'batch_id' => $batchId
+            'batch_id' => $batchId,
         ]);
     }
 
@@ -149,20 +149,20 @@ class TelegramChatController extends Controller
         $failedList = \Illuminate\Support\Facades\Cache::get("telegram_bulk_{$batchId}_failed_list", []);
 
         return response()->json([
-            'total' => (int)$total,
-            'sent' => (int)$sent,
-            'failed' => (int)$failed,
+            'total' => (int) $total,
+            'sent' => (int) $sent,
+            'failed' => (int) $failed,
             'failed_list' => $failedList,
-            'is_cancelled' => \Illuminate\Support\Facades\Cache::get("telegram_bulk_{$batchId}_cancelled", false)
+            'is_cancelled' => \Illuminate\Support\Facades\Cache::get("telegram_bulk_{$batchId}_cancelled", false),
         ]);
     }
 
     public function cancelBulkMessage($batchId)
     {
         \Illuminate\Support\Facades\Cache::put("telegram_bulk_{$batchId}_cancelled", true, now()->addHours(2));
+
         return response()->json(['success' => true]);
     }
-
 
     public function sendSingleMessage(Request $request)
     {
@@ -172,13 +172,13 @@ class TelegramChatController extends Controller
             'file' => 'nullable|file|max:20480',
         ]);
 
-        if (!$request->filled('message') && !$request->hasFile('file')) {
+        if (! $request->filled('message') && ! $request->hasFile('file')) {
             return response()->json(['success' => false, 'message' => 'Please provide a message or a file.'], 400);
         }
 
         $chatId = $request->input('chat_id');
         $message = $request->input('message', '');
-        
+
         $filePath = null;
         $isImage = false;
 
@@ -199,9 +199,11 @@ class TelegramChatController extends Controller
             } else {
                 \App\Services\Notification\TelegramService::sendMessage($message, $chatId);
             }
+
             return response()->json(['success' => true]);
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error("Failed to send telegram message to {$chatId}: " . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error("Failed to send telegram message to {$chatId}: ".$e->getMessage());
+
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }

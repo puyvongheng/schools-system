@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Educational\Student\Registration\Enrollment;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Curriculum\Curriculum;
 use App\Models\Educational\Student\StudentEnrollment;
-use App\Models\Educational\Student\StudentPayment;
 use App\Models\Educational\Student\StudentRegistration;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -17,10 +16,35 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.registrations.view', only: ['showEnrollment']),
+            new Middleware('permission:academic.registrations.view', only: ['showEnrollment', 'history']),
             new Middleware('permission:academic.registrations.create', only: ['enrollStudent']),
             new Middleware('permission:academic.registrations.delete', only: ['removeEnrollment']),
         ];
+    }
+
+    public function history($id)
+    {
+        try {
+            $student = \App\Models\Educational\Student\Student::with([
+                'enrollments.curriculum.academicYear',
+                'enrollments.curriculum.semester',
+                'enrollments.curriculum.generation',
+                'enrollments.curriculum.studyShift',
+                'enrollments.curriculum.majorDegreeLevel.major',
+                'enrollments.curriculum.majorDegreeLevel.degreeLevel',
+            ])->findOrFail($id);
+
+            return response()->json([
+                'success' => true,
+                'student' => $student,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'រកមិនឃើញប្រវត្តិចុះឈ្មោះសិស្សទេ',
+                'error' => $e->getMessage(),
+            ], 404);
+        }
     }
 
     public function showEnrollment($id)
@@ -31,24 +55,6 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
                 'curriculum.majorDegreeLevel.major',
             ])->findOrFail($id);
 
-            // 🔹 ទាញប្រវត្តិបង់ប្រាក់ទាំងអស់សម្រាប់វគ្គនេះ
-            $payments = StudentPayment::where('student_enrollment_id', $enrollment->id)
-                ->orderBy('payment_date', 'desc')
-                ->get([
-                    'id',
-                    'amount_due',
-                    'amount_paid',
-                    'balance',
-                    'payment_status',
-                    'payment_method_id',
-                    'payment_date',
-                ]);
-
-            $lastPayment = $payments->first();
-            $totalPaid = $payments->sum('amount_paid');
-            $totalDue = $enrollment->final_fee ?? $enrollment->curriculum->price ?? 0;
-            $remainingBalance = $totalDue - $totalPaid;
-
             // 📅 ទាញយកថ្ងៃខែពី Semester
             $semester = $enrollment->curriculum->semester;
 
@@ -57,41 +63,15 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
                 'data' => [
                     'id' => $enrollment->id,
                     'student_id' => $enrollment->student_id,
-                    'tuition_fee' => $totalDue,
-                    'final_fee' => $totalDue,
-                    'total_due' => $totalDue,
-                    'total_paid' => $totalPaid,
-                    'remaining_balance' => max($remainingBalance, 0),
+                    'tuition_fee' => 0.0,
+                    'final_fee' => 0.0,
+                    'total_due' => 0.0,
+                    'total_paid' => 0.0,
+                    'remaining_balance' => 0.0,
                     'status' => $enrollment->status,
-
-                    // 🔹 បន្ថែមថ្ងៃខែសិក្សាសម្រាប់ឱ្យដឹងថ្ងៃត្រូវបង់ (Start/End Date)
                     'semester' => $semester,
-
-                    // 💰 ការបង់ប្រាក់ចុងក្រោយបំផុត
-                    'last_payment' => $lastPayment ? [
-                        'id' => $lastPayment->id,
-                        'amount_due' => $lastPayment->amount_due,
-                        'amount_paid' => $lastPayment->amount_paid,
-                        'balance' => $lastPayment->balance,
-                        'payment_status' => $lastPayment->payment_status,
-                        'payment_method_id' => $lastPayment->payment_method_id,
-                        'payment_date' => $lastPayment->payment_date
-                            ? Carbon::parse($lastPayment->payment_date)->format('Y-m-d')
-                            : null,
-                    ] : null,
-                    'payment_history' => $payments->map(function ($p) {
-                        return [
-                            'id' => $p->id,
-                            'amount_due' => $p->amount_due,
-                            'amount_paid' => $p->amount_paid,
-                            'balance' => $p->balance,
-                            'payment_status' => $p->payment_status,
-                            'payment_method_id' => $p->payment_method_id,
-                            'payment_date' => $p->payment_date
-                                ? Carbon::parse($p->payment_date)->format('Y-m-d')
-                                : null,
-                        ];
-                    }),
+                    'last_payment' => null,
+                    'payment_history' => [],
                 ],
             ]);
         } catch (\Exception $e) {
@@ -204,6 +184,52 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
                 $e->getMessage()
             );
 
+        }
+    }
+
+    public function bulkRemoveClass(Request $request)
+    {
+        $validated = $request->validate([
+            'student_ids' => 'required|array',
+            'student_ids.*' => 'exists:students,id',
+            'academic_year_id' => 'required|exists:academic_years,id',
+            'semester_id' => 'required|exists:academic_semesters,id',
+            'shift_id' => 'required|exists:academic_study_shifts,id',
+            'major_degree_level_id' => 'required|exists:major_degree_levels,id',
+            'year_level' => 'required|integer',
+            'generation_id' => 'nullable|exists:academic_years,id',
+        ]);
+
+        try {
+            $curriculum = Curriculum::where('major_degree_level_id', $validated['major_degree_level_id'])
+                ->where('academic_year_id', $validated['academic_year_id'])
+                ->where('semester_id', $validated['semester_id'])
+                ->where('shift_id', $validated['shift_id'])
+                ->where('year_level', $validated['year_level'])
+                ->when($validated['generation_id'] ?? null, fn ($q, $gId) => $q->where('generation_id', $gId))
+                ->first();
+
+            if (! $curriculum) {
+                return response()->json(['success' => false, 'message' => 'រកមិនឃើញថ្នាក់សិក្សានេះទេ ❌'], 404);
+            }
+
+            $enrollments = StudentEnrollment::whereIn('student_id', $validated['student_ids'])
+                ->where('curriculum_id', $curriculum->id)
+                ->get();
+
+            if ($enrollments->isEmpty()) {
+                return response()->json(['success' => false, 'message' => 'មិនមានសិស្សដែលបានជ្រើសរើសនៅក្នុងថ្នាក់នេះទេ ⚠️'], 400);
+            }
+
+            \Illuminate\Support\Facades\DB::transaction(function () use ($enrollments) {
+                foreach ($enrollments as $enrollment) {
+                    StudentEnrollment::deleteEnrollment($enrollment->id);
+                }
+            });
+
+            return response()->json(['success' => true, 'message' => 'បានដកសិស្សចេញពីថ្នាក់ដោយជោគជ័យ ✅']);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
 }

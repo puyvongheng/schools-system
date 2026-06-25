@@ -13,6 +13,10 @@ const props = defineProps({
     type: Object,
     default: null
   },
+  multiplication: {
+    type: Object,
+    default: null
+  },
   // optional: emit events so parent can scroll to a section
   onSubjectClick: {
     type: Function,
@@ -147,13 +151,14 @@ const handleClassClick = () => {
       <!-- Score Breakdown -->
       <a-card size="small" class="mt-4">
         <a-row :gutter="12">
+
           <!-- Student Avg -->
           <a-col :span="8">
             <div class="text-center">
               <a-typography-text type="secondary">និស្សិត</a-typography-text>
               <a-tooltip
-                :title="scoreSummary.student_avg > 0
-                  ? `និស្សិត ×3 = ${(scoreSummary.student_avg * 3).toFixed(2)}`
+                :title="scoreSummary.student_avg > 0 && multiplication
+             ? `និស្សិត ${multiplication.student_multiplication} = ${(scoreSummary.student_avg * multiplication.student_multiplication).toFixed(2)}`
                   : 'មិនមានទិន្នន័យ'"
               >
                 <a-statistic
@@ -170,8 +175,8 @@ const handleClassClick = () => {
             <div class="text-center">
               <a-typography-text type="secondary">ថ្នាក់ដឹកនាំ</a-typography-text>
               <a-tooltip
-                :title="scoreSummary.management_avg > 0
-                  ? `ថ្នាក់ដឹកនាំ ×5 = ${(scoreSummary.management_avg * 5).toFixed(2)}`
+                :title="scoreSummary.management_avg > 0 && multiplication
+                  ? `ថ្នាក់ដឹកនាំ ×${multiplication.management_multiplication} = ${(scoreSummary.management_avg * multiplication.management_multiplication).toFixed(2)}`
                   : 'មិនមានទិន្នន័យ'"
               >
                 <a-statistic
@@ -188,8 +193,8 @@ const handleClassClick = () => {
             <div class="text-center">
               <a-typography-text type="secondary">មធ្យមរួម</a-typography-text>
               <a-tooltip
-                v-if="scoreSummary.student_avg > 0 && scoreSummary.management_avg > 0"
-                :title="`(${scoreSummary.student_avg.toFixed(2)}×3 + ${scoreSummary.management_avg.toFixed(2)}×5) ÷ 8 = ${scoreSummary.combined_avg.toFixed(2)}`"
+                v-if="scoreSummary.student_avg > 0 && scoreSummary.management_avg > 0 && multiplication"
+                :title="`(${scoreSummary.student_avg.toFixed(2)}×${multiplication.student_multiplication} + ${scoreSummary.management_avg.toFixed(2)}×${multiplication.management_multiplication}) ÷ ${multiplication.student_multiplication + multiplication.management_multiplication} = ${scoreSummary.combined_avg.toFixed(2)}`"
               >
                 <a-statistic
                   :value="scoreSummary.combined_avg"

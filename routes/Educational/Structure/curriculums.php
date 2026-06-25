@@ -14,6 +14,7 @@ Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(
     Route::get('/curriculums/json', [CurriculumController::class, 'getJson'])->name('curriculums.json');
     Route::get('/curriculums/pdf', [CurriculumController::class, 'pdf'])->name('curriculums.pdf');
     Route::get('/curriculums/excel', [CurriculumController::class, 'excel'])->name('curriculums.excel');
+    Route::post('/curriculums/import', [CurriculumController::class, 'import'])->name('curriculums.import');
     Route::get('/curriculums/zip', [CurriculumController::class, 'zip'])->name('curriculums.zip');
     Route::post('/curriculums/batch-destroy', [CurriculumController::class, 'batchDestroy'])->name('curriculums.batch-destroy');
     Route::resource('curriculums', CurriculumController::class);

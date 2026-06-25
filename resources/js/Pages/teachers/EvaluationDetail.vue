@@ -48,7 +48,8 @@ const props = defineProps({
   academicYears: Array,
   semesters: Array,
   filters: Object,
-  historyWithRanking: Array
+  historyWithRanking: Array,
+  multiplication: Object
 })
 
 const filterData = reactive({
@@ -318,6 +319,7 @@ const handleMatrixPageChange = (page) => {
         <TeacherEvaluationCard
           :teacher="teacher"
           :scoreSummary="scoreSummary"
+          :multiplication="multiplication"
           @subject-click="scrollToElement('subjects-section')"
           @class-click="scrollToElement('classes-section')"
         />

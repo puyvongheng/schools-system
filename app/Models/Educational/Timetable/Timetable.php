@@ -2,14 +2,13 @@
 
 namespace App\Models\Educational\Timetable;
 
-use App\Models\Educational\Room\Room;
-use Illuminate\Database\Eloquent\Model;
-use App\Models\Educational\Structure\Subject;
-use App\Models\Educational\Teacher\Teacher;
-use App\Models\Educational\Structure\MajorDegreeLevel;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
-use App\Models\Educational\Timetable\StudyShift;
+use App\Models\Educational\Room\Room;
+use App\Models\Educational\Structure\MajorDegreeLevel;
+use App\Models\Educational\Structure\Subject;
+use App\Models\Educational\Teacher\Teacher;
+use Illuminate\Database\Eloquent\Model;
 
 class Timetable extends Model
 {
@@ -43,7 +42,6 @@ class Timetable extends Model
         'room_id' => 'integer',
     ];
 
-
     public function timeSlot()
     {
         return $this->belongsTo(TimeSlot::class, 'time_slots_id');
@@ -59,7 +57,6 @@ class Timetable extends Model
         return $this->belongsTo(Teacher::class);
     }
 
-
     public function subject()
     {
         return $this->belongsTo(Subject::class, 'subject_id');
@@ -74,7 +71,6 @@ class Timetable extends Model
     {
         return $this->belongsTo(AcademicYear::class, 'generation_id');
     }
-
 
     public function room()
     {
@@ -99,32 +95,32 @@ class Timetable extends Model
         return $query->when($filters['major_degree_level_id'] ?? null, function ($q, $v) {
             $q->where('major_degree_level_id', $v);
         })
-        ->when($filters['academic_years_id'] ?? $filters['academic_year_id'] ?? null, function ($q, $v) {
-            $q->where('academic_year_id', $v);
-        })
-        ->when($filters['batch'] ?? null, function ($q, $v) {
-            $q->where('batch', $v);
-        })
-        ->when($filters['shift_id'] ?? null, function ($q, $v) {
-            $q->whereHas('timeSlot', fn($t) => $t->where('shift_id', $v));
-        })
-        ->when($filters['year_level'] ?? null, function ($q, $v) {
-            $q->where('year_level', $v);
-        })
-        ->when($filters['generation_id'] ?? null, function ($q, $v) {
-            $q->where('generation_id', $v);
-        })
-        ->when($filters['teacher_id'] ?? null, function ($q, $v) {
-            $q->where('teacher_id', $v);
-        })
-        ->when($filters['room_id'] ?? null, function ($q, $v) {
-            $q->where('room_id', $v);
-        })
-        ->when($filters['semester_id'] ?? null, function ($q, $v) {
-            $q->where('semester_id', $v);
-        })
-        ->when($filters['day'] ?? null, function ($q, $v) {
-            $q->whereHas('timeSlot', fn($t) => $t->where('session_day', $v));
-        });
+            ->when($filters['academic_years_id'] ?? $filters['academic_year_id'] ?? null, function ($q, $v) {
+                $q->where('academic_year_id', $v);
+            })
+            ->when($filters['batch'] ?? null, function ($q, $v) {
+                $q->where('batch', $v);
+            })
+            ->when($filters['shift_id'] ?? null, function ($q, $v) {
+                $q->whereHas('timeSlot', fn ($t) => $t->where('shift_id', $v));
+            })
+            ->when($filters['year_level'] ?? null, function ($q, $v) {
+                $q->where('year_level', $v);
+            })
+            ->when($filters['generation_id'] ?? null, function ($q, $v) {
+                $q->where('generation_id', $v);
+            })
+            ->when($filters['teacher_id'] ?? null, function ($q, $v) {
+                $q->where('teacher_id', $v);
+            })
+            ->when($filters['room_id'] ?? null, function ($q, $v) {
+                $q->where('room_id', $v);
+            })
+            ->when($filters['semester_id'] ?? null, function ($q, $v) {
+                $q->where('semester_id', $v);
+            })
+            ->when($filters['day'] ?? null, function ($q, $v) {
+                $q->whereHas('timeSlot', fn ($t) => $t->where('session_day', $v));
+            });
     }
 }

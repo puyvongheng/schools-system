@@ -1,5 +1,8 @@
 <?php
-use Illuminate\Support\Facades\{Auth,Route};   // ✅ correct
+
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;   // ✅ correct
+
 Route::fallback(function () {
     if (Auth::check()) {
         // If logged in → redirect to dashboard

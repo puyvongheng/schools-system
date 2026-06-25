@@ -1,14 +1,13 @@
 <?php
 
 namespace App\Http\Controllers\cms;
+
 use App\Http\Controllers\Controller;
 use App\Models\cms\CmsCategory;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Illuminate\Support\Str;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Inertia\Inertia;
 
 class CmsCategoryController extends Controller implements HasMiddleware
 {
@@ -21,12 +20,13 @@ class CmsCategoryController extends Controller implements HasMiddleware
             // new Middleware('permission:cms.posts.delete', only: ['destroy']),
         ];
     }
+
     public function index(Request $request)
     {
         $items = CmsCategory::latest()->get();
 
         return Inertia::render('cms/Category/Index', [
-            'items' => $items
+            'items' => $items,
         ]);
     }
 
@@ -40,6 +40,7 @@ class CmsCategoryController extends Controller implements HasMiddleware
             'name' => $request->name,
             'slug' => $this->makeSlug($request->name),
         ]);
+
         return redirect()->back()->with('success', 'Category created successfully');
     }
 
@@ -70,6 +71,7 @@ class CmsCategoryController extends Controller implements HasMiddleware
     {
         $slug = preg_replace('/[^\p{L}\p{M}\p{N}\s-]+/u', '', $string);
         $slug = preg_replace('/[\s-]+/u', '-', $slug);
+
         return mb_strtolower(trim($slug, '-'), 'UTF-8') ?: 'category';
     }
 }

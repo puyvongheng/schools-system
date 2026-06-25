@@ -2,12 +2,12 @@
 
 namespace Database\Seeders\CMS;
 
-use Illuminate\Database\Seeder;
-use App\Models\cms\CmsPost;
 use App\Models\cms\CmsCategory;
+use App\Models\cms\CmsPost;
 use App\Models\User;
-use Illuminate\Support\Str;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class CmsSeeder extends Seeder
 {
@@ -42,14 +42,14 @@ class CmsSeeder extends Seeder
             'បច្ចេកវិទ្យាវៃឆ្លាត',
             'ជីវិត និងគ្រួសារ',
             'ចំណេះដឹងទូទៅ',
-            'ព័ត៌មានសង្ខេប'
+            'ព័ត៌មានសង្ខេប',
         ];
 
         foreach ($khmerCategories as $idx => $name) {
             CmsCategory::create([
                 'name' => $name,
-                'slug' => 'category-' . ($idx + 1), // Using English slugs to avoid DB issues with Khmer
-                'description' => 'ការពិពណ៌នាអំពី ' . $name,
+                'slug' => 'category-'.($idx + 1), // Using English slugs to avoid DB issues with Khmer
+                'description' => 'ការពិពណ៌នាអំពី '.$name,
             ]);
         }
         $categories = CmsCategory::all();
@@ -70,16 +70,16 @@ class CmsSeeder extends Seeder
 
         for ($i = 1; $i <= 40; $i++) {
             $titleBase = $postTitles[rand(0, count($postTitles) - 1)];
-            $title = ($i > 10) ? $titleBase . ' ភាគទី ' . $i : $titleBase;
+            $title = ($i > 10) ? $titleBase.' ភាគទី '.$i : $titleBase;
 
             $post = CmsPost::create([
                 'title' => $title,
-                'slug' => 'post-' . $i . '-' . Str::random(5),
-                'content' => 'នេះគឺជាខ្លឹមសារលម្អិតនៃអត្ថបទដែលមានចំណងជើងថា "' . $title . '"។ នៅក្នុងអត្ថបទនេះ យើងនឹងលើកយកចំណុចសំខាន់ៗមួយចំនួនមកពិភាក្សា... ' . Str::repeat(' អត្ថបទនេះផ្តល់នូវចំណេះដឹងសំខាន់ៗសម្រាប់អ្នកអានគ្រប់មជ្ឈដ្ឋាន។', 5),
+                'slug' => 'post-'.$i.'-'.Str::random(5),
+                'content' => 'នេះគឺជាខ្លឹមសារលម្អិតនៃអត្ថបទដែលមានចំណងជើងថា "'.$title.'"។ នៅក្នុងអត្ថបទនេះ យើងនឹងលើកយកចំណុចសំខាន់ៗមួយចំនួនមកពិភាក្សា... '.Str::repeat(' អត្ថបទនេះផ្តល់នូវចំណេះដឹងសំខាន់ៗសម្រាប់អ្នកអានគ្រប់មជ្ឈដ្ឋាន។', 5),
                 'category_id' => $categories->random()->id,
                 'type' => rand(0, 1) ? 'news' : 'article',
                 'status' => 'published',
-                'featured_image' => 'https://picsum.photos/seed/post' . $i . '/800/450',
+                'featured_image' => 'https://picsum.photos/seed/post'.$i.'/800/450',
                 'is_featured' => ($i <= 5),
                 'published_at' => now()->subDays(rand(1, 30)),
                 'user_id' => $admin->id,
@@ -89,7 +89,7 @@ class CmsSeeder extends Seeder
             for ($k = 1; $k <= 2; $k++) {
                 DB::table('cms_post_images')->insert([
                     'post_id' => $post->id,
-                    'image_path' => 'https://picsum.photos/seed/post' . $i . 'img' . $k . '/800/450',
+                    'image_path' => 'https://picsum.photos/seed/post'.$i.'img'.$k.'/800/450',
                     'sort_order' => $k,
                     'created_at' => now(),
                     'updated_at' => now(),

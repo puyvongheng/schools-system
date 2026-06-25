@@ -9,7 +9,15 @@
     FeedBack
     </span>
 
-        <a-form-item label="What are the teacher's strengths? (ចំណុចល្អៗ)" class="">
+        <a-form-item label="ចំណុចល្អ" >
+          <template #exsatn>
+             <a-typography-title :level="4">
+
+    </a-typography-title>
+
+          </template>
+
+
           <a-textarea 
             :value="goodPoints" 
             @input="$emit('update:goodPoints', $event.target.value)"
@@ -17,7 +25,7 @@
             placeholder="Share your positive observations..." 
           />
         </a-form-item>
-        <a-form-item label="Any suggestions for improvement? (ចំណុចត្រូវកែលម្អ)" class="">
+        <a-form-item label="ចំណុចត្រូវកែលម្អ" >
           <a-textarea 
             :value="improvements" 
             @input="$emit('update:improvements', $event.target.value)"

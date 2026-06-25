@@ -1,7 +1,12 @@
 <?php
-use App\Models\Educational\Timetable\{StudyShift, TimeSlot};
+
+use App\Http\Controllers\Educational\Teacher\TeacherController;
+use App\Http\Controllers\Educational\Teacher\TeacherSubjectController;
+use App\Http\Controllers\Educational\Teacher\TeacherTeachingTimeController;
+use App\Http\Controllers\Educational\Teacher\TeacherUserController;
+use App\Models\Educational\Timetable\TimeSlot;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Educational\Teacher\{TeacherController, TeacherTeachingTimeController, TeacherSubjectController, TeacherUserController};
+
 Route::middleware(['auth'])->group(function () {
     Route::post('/teachers/bulk-delete', [TeacherController::class, 'bulkDestroy'])->name('teachers.bulk-delete')->middleware('permission:academic.teachers.delete');
     Route::get('/teachers-subjects-list/{teacher}', [TeacherSubjectController::class, 'index']);
@@ -12,7 +17,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/teachers/export/pdf', [TeacherController::class, 'pdf'])->name('teachers.pdf');
     Route::get('/teachers/export/excle', [TeacherController::class, 'excle'])->name('teachers.xls');
     Route::get('/teachers/export/csv', [TeacherController::class, 'csv'])->name('teachers.csv');
+    Route::get('/teachers/export-template', [TeacherController::class, 'exportTemplate'])->name('teachers.export.template')->middleware('permission:academic.teachers.create');
+    Route::post('/teachers/import', [TeacherController::class, 'importExcel'])->name('teachers.import')->middleware('permission:academic.teachers.create');
     Route::get('/teachers/subject', [TeacherController::class, 'subjectIndex'])->name('teachers.subject.index');
+    Route::post('/teachers/{id}/update-position', [TeacherController::class, 'updatePosition'])->name('teachers.update-position')->middleware('permission:academic.teachers.edit');
     Route::get('/teachers/TeacherTeachingTime', [TeacherController::class, 'teachingTimeIndex'])->name('teachers.teaching-time.index');
     Route::resource('teachers', TeacherController::class)->middleware('permission:academic.teachers.view');
     Route::get('/teachers/{teacher}/teaching-time', [TeacherTeachingTimeController::class, 'index'])->middleware('permission:academic.teachers.view');

@@ -2,7 +2,6 @@
 
 namespace App\Models\Educational\Structure;
 
-use App\Models\Educational\TuitionFee\TuitionFee;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -17,11 +16,13 @@ class Major extends Model
     use SoftDeletes;
 
     protected $table = 'majors';
+
     protected $fillable = [
         'code',
         'name',
         'department_id',
     ];
+
     protected $casts = [
         'code' => 'string',
         'name' => 'string',
@@ -43,8 +44,6 @@ class Major extends Model
                 default => "major_triggered|{\"event\":\"{$eventName}\",\"name\":\"{$this->name}\"}",
             });
     }
-
-  
 
     // របៀបទី ១៖ ប្រើ Null Safe Operator (ណែនាំឱ្យប្រើ)
     public function faculty()
@@ -74,13 +73,7 @@ class Major extends Model
         return $this->hasMany(Subject::class);
     }
 
-    /**
-     * Get the tuition fees for this major through major degree levels.
-     */
-    public function tuitionFees()
-    {
-        return $this->hasManyThrough(TuitionFee::class, MajorDegreeLevel::class, 'major_id', 'major_degree_level_id');
-    }
+
 
     protected static function booted()
     {

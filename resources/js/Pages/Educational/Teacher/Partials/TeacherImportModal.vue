@@ -151,9 +151,11 @@ const normalizePreviewData = (data) => {
 
         // Normalize Position
         let pos = String(row.position || 'teacher').toLowerCase().trim()
-        if (!['teacher', 'principal', 'head_of_department', 'vice_principal'].includes(pos)) {
+        if (!['teacher', 'rector', 'dean', 'head_of_department', 'vice_rector', 'principal', 'vice_principal'].includes(pos)) {
             pos = 'teacher'
         }
+        if (pos === 'principal') pos = 'rector'
+        if (pos === 'vice_principal') pos = 'vice_rector'
         row.position = pos
 
         return row
@@ -475,10 +477,11 @@ const columns = computed(() => {
                         allow-clear
                         class="rounded"
                     >
-                        <a-select-option value="teacher">គ្រូបង្រៀន (Teacher)</a-select-option>
-                        <a-select-option value="principal">នាយក (Principal)</a-select-option>
+                        <a-select-option value="rector">សាកលវិទ្យាធិការ (Rector)</a-select-option>
+                        <a-select-option value="vice_rector">សាកលវិទ្យាធិការរង (Vice Rector)</a-select-option>
+                        <a-select-option value="dean">ព្រឹទ្ធបុរស (Dean)</a-select-option>
                         <a-select-option value="head_of_department">ប្រធានដេប៉ាតឺម៉ង់ (Head of Dept)</a-select-option>
-                        <a-select-option value="vice_principal">អនុនាយក (Vice Principal)</a-select-option>
+                        <a-select-option value="teacher">គ្រូបង្រៀន (Teacher)</a-select-option>
                     </a-select>
 
                     <!-- Department -->
@@ -564,10 +567,11 @@ const columns = computed(() => {
                     </template>
                     <template v-if="column.key === 'position'">
                         <a-select v-model:value="record.position" size="small" style="width: 100%" class="rounded">
-                            <a-select-option value="teacher">គ្រូបង្រៀន (Teacher)</a-select-option>
-                            <a-select-option value="principal">នាយក (Principal)</a-select-option>
+                            <a-select-option value="rector">សាកលវិទ្យាធិការ (Rector)</a-select-option>
+                            <a-select-option value="vice_rector">សាកលវិទ្យាធិការរង (Vice Rector)</a-select-option>
+                            <a-select-option value="dean">ព្រឹទ្ធបុរស (Dean)</a-select-option>
                             <a-select-option value="head_of_department">ប្រធានដេប៉ាតឺម៉ង់ (Head of Dept)</a-select-option>
-                            <a-select-option value="vice_principal">អនុនាយក (Vice Principal)</a-select-option>
+                            <a-select-option value="teacher">គ្រូបង្រៀន (Teacher)</a-select-option>
                         </a-select>
                     </template>
                     <template v-if="column.key === 'department'">

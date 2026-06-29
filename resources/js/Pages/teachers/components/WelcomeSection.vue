@@ -71,10 +71,10 @@ const departmentName = computed(() =>
             {{ t(teacher?.position )}}
 
                    <!-- <a-select-option value="teacher">{{ t('teacher') || 'Teacher' }}</a-select-option>
-                        <a-select-option value="principal">{{ t('principal') || 'Principal' }}</a-select-option>
+                        <a-select-option value="rector">{{ t('rector') || 'Rector' }}</a-select-option>
+                        <a-select-option value="dean">{{ t('dean') || 'Dean' }}</a-select-option>
                         <a-select-option value="head_of_department">{{ t('head_of_department') || 'Head of Dept' }}</a-select-option>
-                        <a-select-option value="vice_principal">{{ t('vice_principal') || 'Vice Principal' }}</a-select-option>
-                   
+                        <a-select-option value="vice_rector">{{ t('vice_rector') || 'Vice Rector' }}</a-select-option>
              -->
 
           </span>

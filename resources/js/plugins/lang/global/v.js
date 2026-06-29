@@ -5,6 +5,7 @@ export default {
     visualize: { en: 'Visualize', km: 'បង្ហាញរចនាសម្ព័ន្ធ' },
     view_teacher: { en: 'View Teacher', km: 'មើលសាស្រ្តាចារ្យ' },
     vice_principal: { en: 'Vice Principal', km: 'នាយករង' },
+    vice_rector: { en: 'Vice Rector', km: 'សាកលវិទ្យាធិការរង' },
     view_student_info: { en: 'View Student Info', km: 'មើលព័ត៌មានសិស្ស' },
     verification_status: { en: 'Verification Status', km: 'ស្ថានភាពផ្ទៀងផ្ទាត់' },
     verified: { en: 'Verified', km: 'បានផ្ទៀងផ្ទាត់' },

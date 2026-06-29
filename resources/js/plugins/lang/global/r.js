@@ -1,5 +1,6 @@
 export default {
     register: { en: 'Register', km: 'ចុះឈ្មោះ' },
+    rector: { en: 'Rector', km: 'សាកលវិទ្យាធិការ' },
     remember_me: { en: 'Remember me', km: 'ចងចាំខ្ញុំ' },
     regex_khmer: { en: 'Must use Khmer characters', km: 'ត្រូវតែប្រើប្រាស់អក្សរខ្មែរ' },
     regex_latin: { en: 'Must use Latin characters', km: 'ត្រូវតែប្រើប្រាស់អក្សរឡាតាំង' },

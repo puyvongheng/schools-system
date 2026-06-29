@@ -14,8 +14,13 @@ use Spatie\Activitylog\Traits\LogsActivity;
 enum TeacherPosition: string
 {
     case Teacher = 'teacher';
-    case Principal = 'principal';
+    case Rector = 'rector';
+    case Dean = 'dean';
     case HeadOfDepartment = 'head_of_department';
+    case ViceRector = 'vice_rector';
+
+    // Keep for compatibility
+    case Principal = 'principal';
     case VicePrincipal = 'vice_principal';
 }
 

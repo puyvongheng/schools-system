@@ -199,10 +199,11 @@
                         :loading="updatingPositionId === record.id"
                         @change="val => handlePositionChange(record.id, val)"
                     >
-                        <a-select-option value="teacher">{{ t('teacher') || 'Teacher' }}</a-select-option>
-                        <a-select-option value="principal">{{ t('principal') || 'Principal' }}</a-select-option>
+                        <a-select-option value="rector">{{ t('rector') || 'Rector' }}</a-select-option>
+                        <a-select-option value="vice_rector">{{ t('vice_rector') || 'Vice Rector' }}</a-select-option>
+                        <a-select-option value="dean">{{ t('dean') || 'Dean' }}</a-select-option>
                         <a-select-option value="head_of_department">{{ t('head_of_department') || 'Head of Dept' }}</a-select-option>
-                        <a-select-option value="vice_principal">{{ t('vice_principal') || 'Vice Principal' }}</a-select-option>
+                        <a-select-option value="teacher">{{ t('teacher') || 'Teacher' }}</a-select-option>
                    
                     </a-select>
                     <span v-else>{{ t(record.position) || record.position }}</span>
@@ -478,10 +479,11 @@ const columns = computed(() => [
         key: 'position',
         sorter: true,
         filters: [
-            { text: t('teacher'),            value: 'teacher' },
-            { text: t('principal'),          value: 'principal' },
-            { text: t('head_of_department'), value: 'head_of_department' },
-            { text: t('vice_principal'),     value: 'vice_principal' },
+            { text: t('rector') || 'Rector',                 value: 'rector' },
+            { text: t('vice_rector') || 'Vice Rector',       value: 'vice_rector' },
+            { text: t('dean') || 'Dean',                     value: 'dean' },
+            { text: t('head_of_department'),                 value: 'head_of_department' },
+            { text: t('teacher'),                            value: 'teacher' },
         ],
         filteredValue: props.filters.position ? [props.filters.position] : null,
         filterMultiple: false,

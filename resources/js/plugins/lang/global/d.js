@@ -1,6 +1,7 @@
 export default {
     dark: { en: 'Dark', km: 'ងងឹត' },
     dashboard: { en: 'Dashboard', km: 'ផ្ទាំងគ្រប់គ្រង' },
+    dean: { en: 'Dean', km: 'ព្រឹទ្ធបុរស' },
     delete_payment_method: { en: 'Delete Payment Method', km: 'លុបវិធីបង់ប្រាក់' },
     dob: { en: 'Date of Birth', km: 'ថ្ងៃខែឆ្នាំកំណើត' },
     display_name: { en: 'Display Name', km: 'ឈ្មោះបង្ហាញ' },

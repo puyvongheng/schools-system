@@ -37,24 +37,24 @@ jobs:
       - name: Deploy files to Server via SCP
         uses: appleboy/scp-action@v0.1.7
         with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USERNAME }}
+          host: ${{ secrets.SSH_HOST || '198.54.115.155' }}
+          username: ${{ secrets.SSH_USERNAME || 'puyvstkh' }}
           key: ${{ secrets.SSH_KEY }}
           passphrase: ${{ secrets.SSH_PASSPHRASE || '^dSZ+tA~tlBsY#P!' }} # Uses repository secret, falls back to the passphrase provided
-          port: ${{ secrets.SSH_PORT || 22 }}
+          port: ${{ secrets.SSH_PORT || 21098 }}
           source: ".,!node_modules,!.git,!.github,!tests,!phpunit.xml"
-          target: ${{ secrets.PROJECT_PATH || '/home/puyvongheng/myapp' }}
+          target: ${{ secrets.PROJECT_PATH || '/home/puyvstkh/myapp' }}
 
       - name: Run Production Optimization and Migration via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USERNAME }}
+          host: ${{ secrets.SSH_HOST || '198.54.115.155' }}
+          username: ${{ secrets.SSH_USERNAME || 'puyvstkh' }}
           key: ${{ secrets.SSH_KEY }}
           passphrase: ${{ secrets.SSH_PASSPHRASE || '^dSZ+tA~tlBsY#P!' }}
-          port: ${{ secrets.SSH_PORT || 22 }}
+          port: ${{ secrets.SSH_PORT || 21098 }}
           script: |
-            cd ${{ secrets.PROJECT_PATH || '/home/puyvongheng/myapp' }}
+            cd ${{ secrets.PROJECT_PATH || '/home/puyvstkh/myapp' }}
             php artisan migrate --force
             php artisan optimize
             php artisan view:clear

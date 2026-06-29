@@ -226,7 +226,7 @@ class TeacherController extends Controller implements HasMiddleware
             'dob' => 'nullable|date',
             'phone' => 'nullable|string|max:50',
             'profession' => 'nullable|string|max:255',
-            'position' => 'required|in:teacher,principal,head_of_department,vice_principal',
+            'position' => 'required|in:teacher,rector,dean,head_of_department,vice_rector,principal,vice_principal',
             'code' => ['required', 'string', 'max:50', Rule::unique('teachers')],
         ];
 
@@ -499,7 +499,7 @@ class TeacherController extends Controller implements HasMiddleware
         $teacher = Teacher::findOrFail($id);
 
         $request->validate([
-            'position' => 'required|in:teacher,principal,head_of_department,vice_principal',
+            'position' => 'required|in:teacher,rector,dean,head_of_department,vice_rector,principal,vice_principal',
         ]);
 
         try {
@@ -690,7 +690,7 @@ class TeacherController extends Controller implements HasMiddleware
 
             // Normalize Position
             $pos = strtolower(trim($row['position'] ?? 'teacher'));
-            if (!in_array($pos, ['teacher', 'principal', 'head_of_department', 'vice_principal'])) {
+            if (!in_array($pos, ['teacher', 'rector', 'dean', 'head_of_department', 'vice_rector', 'principal', 'vice_principal'])) {
                 $pos = 'teacher';
             }
             $row['position'] = $pos;

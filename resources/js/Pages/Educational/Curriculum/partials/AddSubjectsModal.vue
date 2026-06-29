@@ -297,7 +297,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { SearchOutlined, CheckCircleOutlined } from '@ant-design/icons-vue'
-import AvatarTable from '@/Pages/Components/AvatarTable.vue'
+import AvatarTable from '@/Pages/components/AvatarTable.vue'
 
 const { t } = useI18n()
 import {

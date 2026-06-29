@@ -686,16 +686,23 @@ class TeacherAnalysisReportController extends BaseReportController
         $sectionStyle = ['bold' => true, 'size' => 11, 'name' => 'Khmer OS Muol Light', 'color' => '000000'];
         $normalStyle = ['size' => 10, 'name' => 'Khmer OS Battambang'];
         $boldStyle = ['bold' => true, 'size' => 10, 'name' => 'Khmer OS Battambang'];
-        $centerPara = ['alignment' => 'center'];
+        $centerPara = [
+            'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER,
+            'spaceAfter' => 0,
+            'spaceBefore' => 0,
+        ];
+
         $leftPara = ['alignment' => 'left'];
         $borderStyle = ['borderSize' => 6, 'borderColor' => '333333'];
         $thStyle = ['bold' => true, 'size' => 9, 'name' => 'Khmer OS Muol Light', 'color' => '000000'];
 
         // ── UNIVERSITY & KINGDOM HEADER ───────────────────────────────
+        // ── UNIVERSITY & KINGDOM HEADER ───────────────────────────────
         $headerTable = $section->addTable(['cellMargin' => 0, 'borderSize' => 0, 'borderColor' => 'FFFFFF']);
         $headerRow = $headerTable->addRow(null, ['cantSplit' => true]);
 
-        $leftCell = $headerRow->addCell(4683);
+        // ជួរឈរទី ១ (ខាងឆ្វេង) - ឡូហ្គោ និងឈ្មោះសាកលវិទ្យាល័យ
+        $leftCell = $headerRow->addCell(3122);
         $logoPath = public_path('img/logo/logo.png');
         if (file_exists($logoPath)) {
             $leftCell->addImage($logoPath, [
@@ -704,24 +711,25 @@ class TeacherAnalysisReportController extends BaseReportController
                 'alignment' => 'center',
             ]);
         }
-        $leftCell->addText('សាកលវិទ្យាល័យជាតិបាត់ដំបង', ['bold' => true, 'size' => 10, 'name' => 'Khmer OS Muol Light', 'color' => '000000'], $centerPara);
+        $leftCell->addText('សាកលវិទ្យាល័យជាតិមានជ័យ', ['bold' => true, 'size' => 10, 'name' => 'Khmer OS Muol Light', 'color' => '000000'], $centerPara);
+        $leftCell->addText('ការិយាល័យធានាគុណភាពផ្ទៃក្នុង');
+        $leftCell->addText('3', ['size' => 28, 'name' => 'Tacteing'], $centerPara);
 
-        $facultyName = $teacher->department && $teacher->department->faculty ? $teacher->department->faculty->name : 'N/A';
-        $leftCell->addText($facultyName, ['bold' => true, 'size' => 9, 'name' => 'Khmer OS Battambang', 'color' => '000000'], $centerPara);
-        $leftCell->addText('5', ['size' => 10, 'name' => 'Tacteing'], $centerPara);
+        // ជួរឈរទី ២ (កណ្តាល) - ព្រះរាជាណាចក្រកម្ពុជា
+        $middleCell = $headerRow->addCell(3122);
+        $middleCell->addText('ព្រះរាជាណាចក្រកម្ពុជា', ['bold' => true, 'size' => 11, 'name' => 'Khmer OS Muol Light', 'color' => '000000'], $centerPara);
+        $middleCell->addText('ជាតិ សាសនា ព្រះមហាក្សត្រ', ['bold' => true, 'size' => 10, 'name' => 'Khmer OS Muol Light', 'color' => '000000'], $centerPara);
+        $middleCell->addText('3', ['size' => 28, 'name' => 'Tacteing'], $centerPara);
 
-        $rightCell = $headerRow->addCell(4683);
-        $rightCell->addText('ព្រះរាជាណាចក្រកម្ពុជា', ['bold' => true, 'size' => 11, 'name' => 'Khmer OS Muol Light', 'color' => '000000'], $centerPara);
-        $rightCell->addText('ជាតិ សាសនា ព្រះមហាក្សត្រ', ['bold' => true, 'size' => 10, 'name' => 'Khmer OS Muol Light', 'color' => '000000'], $centerPara);
-        $rightCell->addText('5', ['size' => 11, 'name' => 'Tacteing'], $centerPara);
-
-        $section->addTextBreak(1);
+        // ជួរឈរទី ៣ (ខាងស្តាំ) - ទុកទទេ
+        $rightCell = $headerRow->addCell(3122);
+        $rightCell->addText('', ['size' => 10, 'name' => 'Khmer OS Battambang'], $centerPara);
 
         // ── TITLE ──────────────────────────────────────────────────────
         $teacherName = $teacher->userInformation->full_name ?? $teacher->code;
-        $section->addText('លទ្ធផលនៃការវាយតម្លៃការបង្រៀនរបស់សាស្ត្រាចារ្យ៖ '.$teacherName, $titleStyle, $centerPara);
-        $section->addText('ឆមាសទី'.$this->toKhmerNumerals($semesterName).' ឆ្នាំសិក្សា '.$this->toKhmerNumerals($academicYearName), $subtitleStyle, $centerPara);
-        $section->addTextBreak(1);
+
+        $section->addText('លទ្ធផលនៃការវាយតម្លៃការបង្រៀនរបស់សាស្ត្រាចារ្យ៖ '.$teacherName, $centerPara);
+        $section->addText('ឆមាសទី'.$this->toKhmerNumerals($semesterName).' ឆ្នាំសិក្សា '.$this->toKhmerNumerals($academicYearName), $centerPara);
 
         // ── RETRIEVE PER-SUBJECT PERFORMANCE DATA ───────────────────────
         $subjectDetails = DB::table('evaluation_scores')
@@ -751,58 +759,84 @@ class TeacherAnalysisReportController extends BaseReportController
             ->groupBy('subjects.id', 'subjects.name', 'subjects.code')
             ->get();
 
+        foreach ($subjectDetails as $sub) {
+            $sub->major_name = DB::table('evaluation_form_teachers')
+                ->join('evaluation_forms', 'evaluation_form_teachers.form_id', '=', 'evaluation_forms.id')
+                ->join('major_degree_levels', 'evaluation_forms.major_degree_level_id', '=', 'major_degree_levels.id')
+                ->join('majors', 'major_degree_levels.major_id', '=', 'majors.id')
+                ->where('evaluation_form_teachers.teacher_id', $teacher->id)
+                ->where('evaluation_form_teachers.subject_id', $sub->subject_id)
+                ->value('majors.name') ?: ($teacher->department ? $teacher->department->name : 'N/A');
+        }
+        $isSingleMajor = collect($subjectDetails)->pluck('major_name')->unique()->count() <= 1;
+
         // ── SUBJECTS & RATINGS TABLE ───────────────────────────────────
-        $table1 = $section->addTable(['cellMargin' => 40, 'borderSize' => 6, 'borderColor' => '333333']);
+        $table1 = $section->addTable([
+            'cellMargin' => 40,
+            'borderSize' => 6,
+            'borderColor' => '333333',
+            'layout' => 'autofit', // ធ្វើឱ្យ Cell រួញ/ពង្រីក តាមទំហំ Text
+            'width' => 5000,       // 5000 ស្មើនឹង 100% នៅក្នុង PhpWord
+            'unit' => 'pct',        // គិតជាភាគរយ
+        ]);
+
+        $centerPara = [
+            'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER,
+            'spaceAfter' => 0,
+            'spaceBefore' => 0,
+        ];
 
         // Row 1
         $row1 = $table1->addRow(null, ['tblHeader' => true, 'cantSplit' => true]);
-        $row1->addCell(1800, ['vMerge' => 'restart', 'borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('ជំនាញ', $thStyle, $centerPara);
-        $row1->addCell(3400, ['vMerge' => 'restart', 'borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('មុខវិជ្ជា', $thStyle, $centerPara);
-        $row1->addCell(2400, ['gridSpan' => 3, 'borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('ប្រភេទវាយតម្លៃ', $thStyle, $centerPara);
-        $row1->addCell(1600, ['vMerge' => 'restart', 'borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('ពិន្ទុមធ្យមភាគសរុប', $thStyle, $centerPara);
+        $row1->addCell(1800, ['vMerge' => 'restart', 'borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('ជំនាញ', null, $centerPara);
+        $row1->addCell(3400, ['vMerge' => 'restart', 'borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('មុខវិជ្ជា', null, $centerPara);
+        $row1->addCell(3200, ['gridSpan' => 3, 'borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('ពិន្ទុទទួលបាន', null, $centerPara);
 
         // Row 2
         $row2 = $table1->addRow(null, ['tblHeader' => true, 'cantSplit' => true]);
         $row2->addCell(1800, ['vMerge' => 'continue', 'borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF']);
         $row2->addCell(3400, ['vMerge' => 'continue', 'borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF']);
-        $row2->addCell(800, ['borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('សិស្ស', $thStyle, $centerPara);
-        $row2->addCell(800, ['borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('អង្គភាព', $thStyle, $centerPara);
-        $row2->addCell(800, ['borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('ស្វ័យ', $thStyle, $centerPara);
-        $row2->addCell(1600, ['vMerge' => 'continue', 'borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF']);
+        $row2->addCell(900, ['borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('និស្សិត', null, $centerPara);
+        $row2->addCell(900, ['borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('ថ្នាក់ដឹកនាំ', null, $centerPara);
+        $row2->addCell(1400, ['borderSize' => 6, 'borderColor' => '333333', 'bgColor' => 'FFFFFF', 'valign' => 'center'])->addText('មធ្យមរួម', null, $centerPara);
 
         // Data Rows
         if ($subjectDetails->isEmpty()) {
             $row = $table1->addRow(null, ['cantSplit' => true]);
             $row->addCell(9200, $borderStyle)->addText('គ្មានទិន្នន័យ', $normalStyle, $centerPara);
         } else {
-            foreach ($subjectDetails as $sub) {
-                $majorName = DB::table('evaluation_form_teachers')
-                    ->join('evaluation_forms', 'evaluation_form_teachers.form_id', '=', 'evaluation_forms.id')
-                    ->join('major_degree_levels', 'evaluation_forms.major_degree_level_id', '=', 'major_degree_levels.id')
-                    ->join('majors', 'major_degree_levels.major_id', '=', 'majors.id')
-                    ->where('evaluation_form_teachers.teacher_id', $teacher->id)
-                    ->where('evaluation_form_teachers.subject_id', $sub->subject_id)
-                    ->value('majors.name') ?: ($teacher->department ? $teacher->department->name : 'N/A');
+            $overallStudentAvg = $scoreSummary['student_avg'] ? (float) $scoreSummary['student_avg'] : 0;
+            $overallManagementAvg = $scoreSummary['management_avg'] ? (float) $scoreSummary['management_avg'] : 0;
+            $overallCombinedAvg = $scoreSummary['combined_avg'] ? (float) $scoreSummary['combined_avg'] : 0;
 
-                $sAvg = $sub->student_avg ? (float) $sub->student_avg : 0;
-                $mAvg = $sub->management_avg ? (float) $sub->management_avg : 0;
-                $wAvg = EvaluationScore::calculateWeightedAverage($sAvg, $mAvg);
+            $overallStudentAvgText = $overallStudentAvg > 0 ? number_format($overallStudentAvg, 2) : '';
+            $overallManagementAvgText = $overallManagementAvg > 0 ? number_format($overallManagementAvg, 2) : '';
+            $overallCombinedAvgText = $overallCombinedAvg > 0 ? number_format($overallCombinedAvg, 2) : '';
 
-                $sAvgText = $sAvg > 0 ? $this->toKhmerNumerals(number_format($sAvg, 2)) : '—';
-                $mAvgText = $mAvg > 0 ? $this->toKhmerNumerals(number_format($mAvg, 2)) : '—';
-                $selfAvgText = '—';
-                $wAvgText = $this->toKhmerNumerals(number_format($wAvg, 2));
-
+            foreach ($subjectDetails as $index => $sub) {
                 $row = $table1->addRow(null, ['cantSplit' => true]);
-                $row->addCell(1800, $borderStyle)->addText($majorName, $normalStyle);
+                if ($isSingleMajor) {
+                    if ($index === 0) {
+                        $row->addCell(1800, array_merge($borderStyle, ['vMerge' => 'restart', 'valign' => 'center']))->addText($sub->major_name, $normalStyle);
+                    } else {
+                        $row->addCell(1800, array_merge($borderStyle, ['vMerge' => 'continue']));
+                    }
+                } else {
+                    $row->addCell(1800, $borderStyle)->addText($sub->major_name, $normalStyle);
+                }
                 $row->addCell(3400, $borderStyle)->addText($sub->subject_name, $normalStyle);
-                $row->addCell(800, $borderStyle)->addText($sAvgText, $normalStyle, $centerPara);
-                $row->addCell(800, $borderStyle)->addText($mAvgText, $normalStyle, $centerPara);
-                $row->addCell(800, $borderStyle)->addText($selfAvgText, $normalStyle, $centerPara);
-                $row->addCell(1600, $borderStyle)->addText($wAvgText, $boldStyle, $centerPara);
+
+                if ($index === 0) {
+                    $row->addCell(900, array_merge($borderStyle, ['vMerge' => 'restart', 'valign' => 'center']))->addText($overallStudentAvgText, $normalStyle, $centerPara);
+                    $row->addCell(900, array_merge($borderStyle, ['vMerge' => 'restart', 'valign' => 'center']))->addText($overallManagementAvgText, $normalStyle, $centerPara);
+                    $row->addCell(1400, array_merge($borderStyle, ['vMerge' => 'restart', 'valign' => 'center']))->addText($overallCombinedAvgText, $boldStyle, $centerPara);
+                } else {
+                    $row->addCell(900, array_merge($borderStyle, ['vMerge' => 'continue']));
+                    $row->addCell(900, array_merge($borderStyle, ['vMerge' => 'continue']));
+                    $row->addCell(1400, array_merge($borderStyle, ['vMerge' => 'continue']));
+                }
             }
         }
-        $section->addTextBreak(1);
 
         // ── STUDENT FEEDBACK COMMENTS ─────────────────────────────────
         $studentGoodPoints = [];
@@ -818,32 +852,6 @@ class TeacherAnalysisReportController extends BaseReportController
         $studentGoodPoints = array_unique($studentGoodPoints);
         $studentImprovements = array_unique($studentImprovements);
 
-        $section->addText('យោបល់ទ្រទ្រង់របស់សិស្ស ទៅកាន់សាស្ត្រាចារ្យ និងមុខវិជ្ជា', $sectionStyle);
-        $stTable = $section->addTable(['cellMargin' => 50, 'borderSize' => 6, 'borderColor' => '333333']);
-
-        $row = $stTable->addRow(null, ['cantSplit' => true]);
-        $row->addCell(4000, $borderStyle)->addText('១. តើអ្វីដែលអ្នកយល់ថាជាចំណុចល្អរបស់លោកគ្រូអ្នកគ្រូរបស់អ្នក?', $boldStyle);
-        $cell = $row->addCell(5200, $borderStyle);
-        if (empty($studentGoodPoints)) {
-            $cell->addText('—', $normalStyle);
-        } else {
-            foreach ($studentGoodPoints as $gp) {
-                $cell->addText('• '.$gp, $normalStyle);
-            }
-        }
-
-        $row = $stTable->addRow(null, ['cantSplit' => true]);
-        $row->addCell(4000, $borderStyle)->addText('២. តើអ្វីទៅដែលអ្នកយល់ថាជាចំណុចដែលលោកគ្រូអ្នកគ្រូរបស់អ្នកគួរកែលម្អបន្ថែម?', $boldStyle);
-        $cell = $row->addCell(5200, $borderStyle);
-        if (empty($studentImprovements)) {
-            $cell->addText('—', $normalStyle);
-        } else {
-            foreach ($studentImprovements as $imp) {
-                $cell->addText('• '.$imp, $normalStyle);
-            }
-        }
-        $section->addTextBreak(1);
-
         // ── MANAGEMENT FEEDBACK COMMENTS ──────────────────────────────
         $mgmtGoodPoints = [];
         $mgmtImprovements = [];
@@ -855,57 +863,89 @@ class TeacherAnalysisReportController extends BaseReportController
                 $mgmtImprovements[] = trim($c['improvements']);
             }
         }
+
         $mgmtGoodPoints = array_unique($mgmtGoodPoints);
         $mgmtImprovements = array_unique($mgmtImprovements);
 
-        $section->addText('យោបល់ទ្រទ្រង់របស់អង្គភាព ទៅកាន់សាស្ត្រាចារ្យ និងមុខវិជ្ជា', $sectionStyle);
+        $section->addText('យោបល់ទ្រទ្រង់របស់អង្គភាព ទៅកាន់សាស្ត្រាចារ្យ និងមុខវិជ្ជា');
         $mgTable = $section->addTable(['cellMargin' => 50, 'borderSize' => 6, 'borderColor' => '333333']);
 
         $row = $mgTable->addRow(null, ['cantSplit' => true]);
-        $row->addCell(4000, $borderStyle)->addText('១. ចំណុចល្អរបស់គ្រូបង្រៀន', $boldStyle);
+        $row->addCell(4000, $borderStyle)->addText('១. ចំណុចល្អរបស់គ្រូបង្រៀន');
         $cell = $row->addCell(5200, $borderStyle);
-        if (empty($mgmtGoodPoints)) {
+
+        $cell->addText('ចំណុចខ្លាំង', $boldStyle);
+        $hasStrengths = false;
+        if (! empty($data['evaluationData']['strengths'])) {
+            foreach ($data['evaluationData']['strengths'] as $s) {
+                $cell->addText($this->toKhmerNumerals($s['feedback']), $normalStyle);
+                $hasStrengths = true;
+            }
+        }
+        if (! $hasStrengths) {
             $cell->addText('—', $normalStyle);
-        } else {
+        }
+
+        if (! empty($mgmtGoodPoints)) {
+            $cell->addTextBreak(1);
+            $cell->addText('មតិយោបល់បន្ថែម៖', $boldStyle);
             foreach ($mgmtGoodPoints as $gp) {
                 $cell->addText('• '.$gp, $normalStyle);
             }
         }
 
         $row = $mgTable->addRow(null, ['cantSplit' => true]);
-        $row->addCell(4000, $borderStyle)->addText('២. ចំណុចខ្វះខាត ឬចំណុចកែលម្អ', $boldStyle);
+        $row->addCell(4000, $borderStyle)->addText('២. ចំណុចខ្វះខាត ឬចំណុចកែលម្អ');
         $cell = $row->addCell(5200, $borderStyle);
-        if (empty($mgmtImprovements)) {
+
+        $cell->addText('ចំណុចត្រូវកែលម្អ', $boldStyle);
+        $hasImprovements = false;
+        if (! empty($data['evaluationData']['improvements'])) {
+            foreach ($data['evaluationData']['improvements'] as $imp) {
+                $cell->addText($this->toKhmerNumerals($imp['feedback']), $normalStyle);
+                $hasImprovements = true;
+            }
+        }
+        if (! $hasImprovements) {
             $cell->addText('—', $normalStyle);
-        } else {
+        }
+
+        if (! empty($mgmtImprovements)) {
+            $cell->addTextBreak(1);
+            $cell->addText('មតិយោបល់បន្ថែម៖', $boldStyle);
             foreach ($mgmtImprovements as $imp) {
                 $cell->addText('• '.$imp, $normalStyle);
             }
         }
-        $section->addTextBreak(2);
 
         // ── SIGNATURE ─────────────────────────────────────────────────
-        $sigTable = $section->addTable(['cellMargin' => 0, 'borderSize' => 0, 'borderColor' => 'FFFFFF']);
-        $sigRow = $sigTable->addRow(500, ['cantSplit' => true]);
-        $sigRow->addCell(4600)->addText('បានឃើញ និងឯកភាព', $boldStyle, $centerPara);
+        $sigTable =
+        $section->addTable(
+            ['cellMargin' => 0,
+                'borderSize' => 0,
+                'borderColor' => 'FFFFFF',
+            ]);
 
+        // រួមបញ្ចូល "បានឃើញ និងឯកភាព" និង "សាកលវិទ្យាធិការ" ក្នុង Cell តែមួយ
+        $sigRow = $sigTable->addRow(null, ['cantSplit' => true]);
+        $sigRow->addCell(4600)->addText('', $boldStyle, $centerPara);
+
+        // ជួរឈរខាងស្តាំសម្រាប់ ថ្ងៃខែឆ្នាំ និង អនុប្រធាន
         $dayText = $this->toKhmerNumerals(now()->format('d'));
         $monthText = $this->toKhmerNumerals(now()->format('m'));
         $yearText = $this->toKhmerNumerals(now()->format('Y'));
-        $dateText = 'បាត់ដំបង, ថ្ងៃទី '.$dayText.' ខែ '.$monthText.' ឆ្នាំ '.$yearText;
+        $dateText = 'បន្ទាយមានជ័យ, ថ្ងៃទី '.$dayText.' ខែ '.$monthText.' ឆ្នាំ '.$yearText.
+                    "\n".'អនុប្រធានទទួលបន្ទុកការិយាល័យ';
+
         $sigRow->addCell(4600)->addText($dateText, $normalStyle, $centerPara);
 
-        $sigRow2 = $sigTable->addRow(500, ['cantSplit' => true]);
-        $sigRow2->addCell(4600)->addText('សាកលវិទ្យាធិការ', $boldStyle, $centerPara);
-        $sigRow2->addCell(4600)->addText('អនុប្រធានទទួលបន្ទុកការិយាល័យ', $boldStyle, $centerPara);
-
+        // ជួរដេកសម្រាប់ទុកចន្លោះហត្ថលេខា (Spacer)
+        $seeAndAgreed = 'បានឃើញ និងឯកភាព ';
+        $universityRector = 'សាកលវិទ្យាធិការ';
         $sigRow3 = $sigTable->addRow(1200, ['cantSplit' => true]);
-        $sigRow3->addCell(4600)->addText('', $normalStyle);
-        $sigRow3->addCell(4600)->addText('', $normalStyle);
+        $sigRow3->addCell(4600)->addText($seeAndAgreed."\n".$universityRector, $normalStyle, $centerPara);
 
-        $sigRow4 = $sigTable->addRow(500, ['cantSplit' => true]);
-        $sigRow4->addCell(4600)->addText('.............................................', $normalStyle, $centerPara);
-        $sigRow4->addCell(4600)->addText('.............................................', $normalStyle, $centerPara);
+        $sigRow3->addCell(4600)->addText('', $normalStyle);
 
         // ── Stream as .docx ───────────────────────────────────────────
         $filename = 'teacher_summary_'.$teacher->code.'_'.date('Y-m-d_His').'.docx';

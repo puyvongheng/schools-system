@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, watch } from 'vue'
+import { ref, reactive, watch, computed } from 'vue'
 import { message } from 'ant-design-vue'
 import axios from 'axios'
 import { useI18n } from 'vue-i18n'
@@ -19,6 +19,15 @@ const form = reactive({
     academic_year_id: null,
     semester_id: null,
     year_level: null,
+})
+
+const filteredSemesters = computed(() => {
+    if (!form.academic_year_id || !props.dropdowns.semesters) return []
+    return props.dropdowns.semesters.filter(s => s.academic_year_id === form.academic_year_id)
+})
+
+watch(() => form.academic_year_id, () => {
+    form.semester_id = null
 })
 
 watch(() => props.open, (val) => {
@@ -86,7 +95,7 @@ const handleSubmit = async () => {
 
             <a-form-item :label="$t('semester') || 'Target Semester'" required>
                 <a-select v-model:value="form.semester_id" :placeholder="t('ph_select')" :disabled="!form.academic_year_id">
-                    <a-select-option v-for="sem in dropdowns.semesters" :key="sem.id" :value="sem.id">
+                    <a-select-option v-for="sem in filteredSemesters" :key="sem.id" :value="sem.id">
                         {{ sem.name }}
                     </a-select-option>
                 </a-select>

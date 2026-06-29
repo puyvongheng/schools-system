@@ -118,10 +118,7 @@ class Student extends Model
         return $this->hasMany(StudentEnrollment::class, 'student_id');
     }
 
-    public function registrations()
-    {
-        return $this->hasMany(StudentRegistration::class, 'student_id');
-    }
+
 
     public function latestEnrollment()
     {
@@ -242,14 +239,7 @@ class Student extends Model
                 $q->where('verification_status', $filters['verification_status']);
             }
 
-            // Registration Existence (Financial)
-            if (isset($filters['has_register']) && $filters['has_register'] == 1) {
-                $q->has('registrations');
-            }
 
-            if (isset($filters['no_has_register']) && $filters['no_has_register'] == 1) {
-                $q->doesntHave('registrations');
-            }
 
             // Enrollment Existence (Class)
             if (isset($filters['has_enrollment']) && $filters['has_enrollment'] == 1) {
@@ -278,7 +268,6 @@ class Student extends Model
                 $ayId = $filters['academic_year_id'];
                 $q->where(function ($aq) use ($ayId) {
                     $aq->where('academic_year_id', $ayId) // Student entry year
-                        ->orWhereHas('registrations', fn ($rq) => $rq->where('academic_year_id', $ayId)) // Financial year
                         ->orWhereHas('enrollments.curriculum', fn ($cq) => $cq->where('academic_year_id', $ayId)); // Study year
                 });
             }

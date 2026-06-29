@@ -37,19 +37,45 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
                         </template>
 
                                      <template #extra>
+                                <a-space wrap>
+                                    <a-segmented
+                                        v-model:value="viewMode"
+                                        :options="[
+                                            { label: 'Table', value: 'table' },
+                                            { label: 'Card', value: 'card' }
+                                        ]"
+                                    />
 
-                                <a-popconfirm
-                                    v-if="selectedRowKeys.length > 0 && hasPermission('academic.curriculums.delete')"
-                                    :title="t('delete_multiple_confirm')"
-                                    @confirm="deleteMultiple"
-                                >
-                                    <a-button type="primary" danger>
-                                        <template #icon><DeleteOutlined /></template>
-                                        {{ t('delete_selected') }} ({{ selectedRowKeys.length }})
+                              
+                                    <a-button
+                                        v-if="hasPermission('academic.curriculums.view')"
+                                        :href="exportUrl('export-data')"
+
+                                        target="_blank"
+                                    >
+                                        <template #icon><DownloadOutlined /></template>
+                                        Export Excel
                                     </a-button>
-                                </a-popconfirm>
 
-                                <BtnCreate v-if="hasPermission('academic.curriculums.create')" @click="showCurriculumModal()" ></BtnCreate>
+                                    <a-button type="primary"  @click="showImportModal = true" v-if="hasPermission('academic.curriculums.create')" >
+                                        <template #icon><UploadOutlined /></template>
+                                        Import Excel
+                                    </a-button>
+
+
+                                    <a-popconfirm
+                                        v-if="selectedRowKeys.length > 0 && hasPermission('academic.curriculums.delete')"
+                                        :title="t('delete_multiple_confirm')"
+                                        @confirm="deleteMultiple"
+                                    >
+                                        <a-button type="primary" danger>
+                                            <template #icon><DeleteOutlined /></template>
+                                            {{ t('delete_selected') }} ({{ selectedRowKeys.length }})
+                                        </a-button>
+                                    </a-popconfirm>
+
+                                    <BtnCreate v-if="hasPermission('academic.curriculums.create')" @click="showCurriculumModal()" ></BtnCreate>
+                                </a-space>
 
                                 <!-- <a-button v-if="hasPermission('academic.curriculums.create')" @click="batchEnrollmentVisible = true">
                                     <template #icon><TeamOutlined /></template>
@@ -70,7 +96,8 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
                         <a-row :gutter="[12, 0]">
 
 
-                                    <a-col :xs="12" :sm="12" :md="6" :lg="4">
+                            
+                            <a-col :xs="12" :sm="12" :md="6" :lg="4">
                                 <a-form-item :label="t('academic_year')">
                                     <a-select v-model:value="filterForm.academic_year_id" :placeholder="t('select')" allow-clear @change="applyFilters" style="width:100%">
                                         <a-select-option v-for="ay in academicYears" :key="ay.id" :value="ay.id">{{ ay.name }} -{{ ay.generations }}</a-select-option>
@@ -87,14 +114,30 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
                             </a-col>
 
 
+                            <a-col :xs="12" :sm="12" :md="6" :lg="4">
+                                <a-form-item :label="t('faculty') || 'Faculty'">
+                                    <a-select v-model:value="filterForm.faculty_id" :placeholder="t('select')" allow-clear @change="handleFacultyChange" style="width:100%">
+                                        <a-select-option v-for="f in faculties" :key="f.id" :value="f.id">{{ f.name }}</a-select-option>
+                                    </a-select>
+                                </a-form-item>
+                            </a-col>
+
+                            <a-col :xs="12" :sm="12" :md="6" :lg="4">
+                                <a-form-item :label="t('department') || 'Department'">
+                                    <a-select v-model:value="filterForm.department_id" :placeholder="t('select')" allow-clear @change="handleDepartmentChange" style="width:100%">
+                                        <a-select-option v-for="d in filteredDepartments" :key="d.id" :value="d.id">{{ d.name }}</a-select-option>
+                                    </a-select>
+                                </a-form-item>
+                            </a-col>
 
                             <a-col :xs="12" :sm="12" :md="6" :lg="4">
                                 <a-form-item :label="t('major')">
                                     <a-select :value="selectedMajorId" :placeholder="t('select')" allow-clear @change="val => selectMajor(val || null)" style="width:100%">
-                                        <a-select-option v-for="m in majors" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
+                                        <a-select-option v-for="m in filteredMajorsList" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
                                     </a-select>
                                 </a-form-item>
                             </a-col>
+
                             <a-col :xs="12" :sm="12" :md="6" :lg="4">
                                 <a-form-item :label="t('major_degree_level')">
                                     <a-select v-model:value="filterForm.major_degree_level_id" :placeholder="t('select')" allow-clear @change="applyFilters" style="width:100%">
@@ -104,11 +147,13 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
                                                 : majorDegreeLevels)"
                                             :key="mdl.id" :value="mdl.id"
                                         >
-                                            {{ mdl.major?.name }} - {{ mdl.degree_level?.name }}
+                                             {{ mdl.degree_level?.name }}  
+                                             <!-- {{ mdl.major?.name }} - -->
                                         </a-select-option>
                                     </a-select>
                                 </a-form-item>
                             </a-col>
+
                     
 
                             <a-col :xs="12" :sm="12" :md="6" :lg="2">
@@ -222,6 +267,8 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
 
                     </Collapse>
                     <!-- Curriculum Table -->
+                    <div v-if="viewMode === 'table'">
+                    <!-- Curriculum Table -->
                     <a-table
                         :data-source="sortedCurriculums"
                         :pagination="{ pageSize: 20 }"
@@ -243,7 +290,7 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
                         
                         <!-- 6. ឆមាស -->
                         <a-table-column key="semester" :title="t('semester')"
-                          >
+                           >
                             <template #default="{ record }">
                               {{ record.semester?.name || 'N/A' }}
                             </template>
@@ -311,9 +358,7 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
                         <a-table-column key="degree_level" :title="t('major_degree_level')"
                          >
                             <template #default="{ record }">
-                                <a-tag color="volcano">
                                     {{ record.major_degree_level?.degree_level?.name || 'N/A' }}
-                                </a-tag>
                             </template>
                         </a-table-column>
 
@@ -329,24 +374,15 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
                         <a-table-column key="study_shift" :title="t('shift')"
                            >
                             <template #default="{ record }">
-                                <a-tag color="geekblue">{{ record.study_shift?.name || 'N/A' }}</a-tag>
+                        {{ record.study_shift?.name || 'N/A' }}
                             </template>
                         </a-table-column>
 
-                        <!-- 8. ក្រុម -->
-                        <a-table-column key="group" :title="t('group')">
-                            <template #default="{ record }">
-                                <span>{{ record.group || 'N/A' }}</span>
-                            </template>
-                        </a-table-column>
 
                         <!-- 9. អតិបរមា -->
                         <a-table-column key="details" :title="t('max_students_label')">
                              <template #default="{ record }">
-                                <a-flex vertical :gap="4">
-                                    <a-typography-text class="!text-[10px] !text-slate-400">{{ t('max_students_label') }}</a-typography-text>
-                                    <a-tag class="!m-0 !w-fit">{{ record.max_students || 'N/A' }}</a-tag>
-                                </a-flex>
+                              {{ record.max_students || 'N/A' }}
                             </template>
                         </a-table-column>
 
@@ -368,28 +404,21 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
                         </a-table-column>
 
                         <!-- Subjects column -->
-                        <a-table-column v-if="filterForm.subjects_show_details === 1" key="subjects" :title="t('subject')" :width="'38%'">
+                        <a-table-column v-if="filterForm.subjects_show_details === 1" key="subjects" :title="t('subject')" >
                             <template #default="{ record }">
+
+
                                 <a-list size="small" :data-source="record.subjects || []" bordered>
                                     <template #renderItem="{ item }">
                                         <a-list-item style="padding: 4px 8px;">
                                             <div style="width: 100%;">
                                                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                                                      <a-typography-text>{{ item.name }}</a-typography-text>
-                                                    <a-tag :color="item.pivot?.is_required ? 'blue' : 'default'" size="small" class="!m-0">
-                                                        <a-typography-text class="!text-[10px]">{{ item.pivot?.is_required ? t('required') : t('optional') }}</a-typography-text>
-                                                    </a-tag>
+
                                                 </div>
                                                 
                                                   <a-flex align="center" justify="space-between">
-                                                    <a-space :size="8">
-                                                        <a-typography-text type="secondary" class="!text-[10px]">CR: {{ item.pivot?.credit || 0 }}</a-typography-text>
-                                                        <a-divider type="vertical" />
-                                                        <a-typography-text type="secondary" class="!text-[10px]">Hrs: {{ item.pivot?.hours || 0 }}</a-typography-text>
-                                                        <a-divider type="vertical" />
-                                                        <a-typography-text type="secondary" class="!text-[10px]">Sess: {{ item.pivot?.sessions || 0 }}</a-typography-text>
-                                                    </a-space>
-                                                    
+                                                  
                                                     <div v-if="item.pivot?.teacher" style="display: flex; align-items: center; gap: 4px;">
                                                         <UserOutlined class="!text-[10px] !text-slate-400" />
                                                         <a-typography-text type="secondary" class="!text-[10px]">{{ item.pivot.teacher.user_information?.first_name }}</a-typography-text>
@@ -407,6 +436,13 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
                                         </a-list-item>
                                     </template>
                                 </a-list>
+
+                                
+                                    <a-button v-if="hasPermission('academic.curriculums.edit')" type="text" size="small" block style="text-align: left;" @click="handleOpenAddSubject(null, record)">
+                                                <template #icon><PlusOutlined /></template> {{ t('add_subject') }}
+                                            </a-button>
+                                            
+                              
                             </template>
                         </a-table-column>
 
@@ -460,6 +496,7 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
                                                 <template #icon><PlusOutlined /></template> {{ t('add_subject') }}
                                             </a-button>
 
+
                                             <template v-if="record.deleted_at">
                                                 <a-button type="text" size="small" block style="text-align: left; color: #1890ff;" @click="restore(record.id)" :loading="restoreLoadingId === record.id">
                                                     <template #icon><UndoOutlined /></template> {{ t('restore') }}
@@ -493,6 +530,141 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
                             </template>
                         </a-table-column>
                     </a-table>
+                    </div>
+
+
+                    <div v-else class="mt-4">
+                        <a-row :gutter="[16, 16]">
+                            <a-col v-for="record in sortedCurriculums" :key="record.id" :xs="24" :sm="12" :md="8" :lg="6">
+                                <a-card hoverable class="h-full border border-slate-100 rounded-xl shadow-sm transition-all hover:shadow-md">
+                                    <template #title>
+                                        <div class="flex justify-between items-center">
+                                            <a-typography-text strong class="text-indigo-600">
+                                                {{ record.academic_year?.name || 'N/A' }}
+                                            </a-typography-text>
+                                            <a-tag color="volcano" class="m-0 border-0 rounded">
+                                                {{ record.major_degree_level?.degree_level?.name || 'N/A' }}
+                                            </a-tag>
+                                        </div>
+                                    </template>
+                                    
+                                    <div class="flex flex-col gap-3 min-h-[160px]">
+                                        <div>
+                                            <div class="font-bold line-clamp-1 mb-1">
+                                                {{ record.major_degree_level?.major?.name || record.name }}
+                                            </div>
+                                            <div class="flex flex-wrap gap-1 mb-2">
+                                                <a-tag v-if="record.year_level === 1" color="processing" class="!text-[10px] !px-1.5 !py-0 !m-0 rounded border-0">
+                                                    ថ្នាក់មូលដ្ឋាន
+                                                </a-tag>
+                                                <a-tag v-if="record.study_shift?.name" color="geekblue" class="!text-[10px] !px-1.5 !py-0 !m-0 rounded border-0">
+                                                    {{ record.study_shift?.name }}
+                                                </a-tag>
+                                                <a-tag v-if="record.semester?.name" color="cyan" class="!text-[10px] !px-1.5 !py-0 !m-0 rounded border-0">
+                                                    {{ record.semester?.name }}
+                                                </a-tag>
+                                                <a-tag v-if="record.generation?.generations" color="purple" class="!text-[10px] !px-1.5 !py-0 !m-0 rounded border-0">
+                                                    G{{ record.generation?.generations }}
+                                                </a-tag>
+                                            </div>
+                                        </div>
+
+                                        <div class="grid grid-cols-2 gap-2 text-xs border-t border-b border-slate-100 py-2">
+                                            <div>
+                                                <span class="text-slate-400 block">{{ t('year') || 'Year' }}:</span>
+                                                <span class="font-semibold text-slate-700">{{ record.year_level }}</span>
+                                            </div>
+                                            <div>
+                                                <span class="text-slate-400 block">{{ t('group') || 'Group' }}:</span>
+                                                <span class="font-semibold text-slate-700">{{ record.group || 'N/A' }}</span>
+                                            </div>
+                                            <div>
+                                                <span class="text-slate-400 block">{{ t('max_students_label') || 'Max Students' }}:</span>
+                                                <span class="font-semibold text-slate-700">{{ record.max_students || 'N/A' }}</span>
+                                            </div>
+                                            <div v-if="filterForm.enrollment_show_details === 1">
+                                                <span class="text-slate-400 block">{{ t('total_student') || 'Students' }}:</span>
+                                                <span class="font-semibold text-slate-700">{{ record.enrollments_count ?? 0 }}</span>
+                                            </div>
+                                        </div>
+
+
+                                        <!-- Subjects count/list -->
+                                        <div v-if="filterForm.subjects_show_details === 1" class="text-xs">
+                                            <div class=" mb-1 flex justify-between">
+                                                <span>{{ t('subject') || 'Subjects' }} ({{ record.subjects?.length || 0 }})</span>
+                                                <a-button v-if="hasPermission('academic.curriculums.edit')" type="text" size="small" class="!h-auto !p-0" @click="handleOpenAddSubject(null, record)">
+                                                    + {{ t('add') }}
+                                                </a-button>
+                                            </div>
+                                            <div class="max-h-[100px] overflow-y-auto space-y-1 pr-1">
+                                                <div v-for="subj in record.subjects" :key="subj.id" class="flex justify-between items-center p-1.5 rounded text-[11px]">
+                                                    <span class="truncate max-w-[130px]">{{ subj.name }}</span>
+                                                    <div class="flex gap-1.5">
+                                                        <a @click="editSubjectPivot(record, subj)" class="text-blue-500 hover:text-blue-700">Edit</a>
+                                                        <a @click="handleRemoveSubject(record, subj)" class="text-red-500 hover:text-red-700">✕</a>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+
+                                        </div>
+                                    </div>
+
+
+
+                                    <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center">
+                                        <a-switch :disabled="!hasPermission('academic.curriculums.edit')" :checked="record.is_active" @change="toggleCurriculumStatus(record)" size="small" />
+                                        
+                                        <a-space :size="8">
+                                            <Link :href="route('educational.curriculums.show', record.id)">
+                                                <a-button size="small" type="primary" ghost>
+                                                    <template #icon><EyeOutlined /></template>
+                                                </a-button>
+                                            </Link>
+                                            <a-popover trigger="click" placement="topRight">
+                                                <template #content>
+                                                    <div style="display:flex; flex-direction:column; gap:4px; min-width: 140px;">
+                                                        <Link :href="`/timetables?academic_years_id=${record.academic_year_id}&generation_id=${record.generation_id}&semester_id=${record.semester_id}&major_degree_level_id=${record.major_degree_level_id}&shift_id=${record.shift_id}&year_level=${record.year_level}&show_all_time_slots=false&show_details=false&show_shared=false`">
+                                                            <a-button type="text" size="small" block style="text-align: left;">{{ t('analysis') }}</a-button>
+                                                        </Link>
+                                                        <Link :href="`/students?academic_year_id=${record.academic_year_id}&generation_id=${record.generation_id}&semesters_id=${record.semester_id}&major_degree_level_id=${record.major_degree_level_id}&shifts_id=${record.shift_id}&year_level=${record.year_level}`">
+                                                            <a-button type="text" size="small" block style="text-align: left;">{{ t('student') }}</a-button>
+                                                        </Link>
+                                                        <Link :href="`/educational/attendance?academic_year_id=${record.academic_year_id}&generation_id=${record.generation_id}&semester_id=${record.semester_id}&shift_id=${record.shift_id}&major_degree_level_id=${record.major_degree_level_id}&year_level=${record.year_level}`">
+                                                            <a-button type="text" size="small" block style="text-align: left;">{{ t('attendance') }}</a-button>
+                                                        </Link>
+                                                        <Link :href="`/educational/scores?academic_year_id=${record.academic_year_id}&generation_id=${record.generation_id}&semester_id=${record.semester_id}&shift_id=${record.shift_id}&major_degree_level_id=${record.major_degree_level_id}&year_level=${record.year_level}`">
+                                                            <a-button type="text" size="small" block style="text-align: left;">{{ t('score') }}</a-button>
+                                                        </Link>
+                                                        <a-divider style="margin: 4px 0;" />
+                                                        <a-button v-if="hasPermission('academic.curriculums.create')" type="text" size="small" block style="text-align: left;" @click="openCloneModal(record)">
+                                                            <template #icon><CopyOutlined /></template> {{ t('clone') }}
+                                                        </a-button>
+                                                        <a-button v-if="hasPermission('academic.curriculums.edit')" type="text" size="small" block style="text-align: left; color:#1890ff;" @click="showCurriculumModal(record)">
+                                                            {{ t('edit') }}
+                                                        </a-button>
+                                                        <a-popconfirm
+                                                            v-if="hasPermission('academic.curriculums.delete')"
+                                                            :title="t('delete_confirm') || 'Are you sure to delete?'"
+                                                            @confirm="handleDeleteCurriculum(record)"
+                                                        >
+                                                            <a-button type="text" danger size="small" block style="text-align: left;">
+                                                                {{ t('delete') }}
+                                                            </a-button>
+                                                        </a-popconfirm>
+                                                    </div>
+                                                </template>
+                                                <a-button size="small">
+                                                    <template #icon><UnorderedListOutlined /></template>
+                                                </a-button>
+                                            </a-popover>
+                                        </a-space>
+                                    </div>
+                                </a-card>
+                            </a-col>
+                        </a-row>
+                    </div>
             </a-col>
         </a-row>
 
@@ -589,15 +761,27 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
                 </a-form-item>
             </a-form>
         </a-modal>
+
+        <CurriculumImportModal
+            v-model:open="showImportModal"
+            :academic-years="academicYears"
+            :major-degree-levels="majorDegreeLevels"
+            :semesters="semesters"
+            :study-shifts="studyShifts"
+            :subjects="subjects"
+            :teachers="teachers"
+            :faculties="faculties"
+            @success="router.reload({ preserveScroll: true })"
+        />
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
-import { Link } from '@inertiajs/vue3'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { Link, router } from '@inertiajs/vue3'
 import { message } from 'ant-design-vue'
 import { useI18n } from 'vue-i18n'
 import { usePermission } from '@/Pages/Permissions/usePermission'
-    import A_log from '@/Pages/components/drawerActivity_log.vue'
+import A_log from '@/Pages/components/drawerActivity_log.vue'
 
 const { hasPermission } = usePermission()
 
@@ -611,6 +795,7 @@ import CurriculumFormModal from './partials/CurriculumFormModal.vue'
 import AddSubjectsModal    from './partials/AddSubjectsModal.vue'
 import CloneModal          from './partials/CloneModal.vue'
 import BatchEnrollment     from './partials/BatchEnrollment.vue'
+import CurriculumImportModal from './partials/CurriculumImportModal.vue'
 
 import {
     PlusOutlined, SearchOutlined, ApartmentOutlined, BookOutlined,
@@ -618,7 +803,7 @@ import {
     CopyOutlined, EyeOutlined,
     EditOutlined, DeleteOutlined, RollbackOutlined, SwapOutlined,
     TeamOutlined, UserOutlined, ControlOutlined,
-    CalendarOutlined, UndoOutlined,
+    CalendarOutlined, UndoOutlined, DownloadOutlined, UploadOutlined
 } from '@ant-design/icons-vue'
 
 const { t } = useI18n()
@@ -639,6 +824,7 @@ const props = defineProps({
     teachers:          { type: Array,  default: () => [] },
     timetableEntries:  { type: Array,  default: () => [] },
     faculties:         { type: Array,  default: () => [] },
+    departments:       { type: Array,  default: () => [] },
     commonFilters:     { type: String, default: '' },
 })
 
@@ -646,7 +832,13 @@ const activeSettingsKey = ref([]);
 const restoreLoadingId = ref(null)
 const trashedFilter = ref(props.filters?.trashed === 'true')
 const batchEnrollmentVisible = ref(false)
+const viewMode = ref(localStorage.getItem('curriculum_view_mode') || 'table')
+const showImportModal = ref(false)
 
+// Save view mode preference to localStorage when changed
+watch(viewMode, (newVal) => {
+    localStorage.setItem('curriculum_view_mode', newVal)
+})
 
 import {
     setProps,
@@ -676,6 +868,33 @@ const rowSelection = computed(() => ({
 
 // Share props with composable (needed for route calls inside composable)
 setProps(props)
+
+const filteredDepartments = computed(() => {
+    if (!filterForm.faculty_id) return props.departments
+    return props.departments.filter(d => d.faculty_id === filterForm.faculty_id)
+})
+
+const filteredMajorsList = computed(() => {
+    let list = props.majors
+    if (filterForm.faculty_id) {
+        list = list.filter(m => m.department?.faculty_id === filterForm.faculty_id)
+    }
+    if (filterForm.department_id) {
+        list = list.filter(m => m.department_id === filterForm.department_id)
+    }
+    return list
+})
+
+const handleFacultyChange = (val) => {
+    filterForm.faculty_id = val || null
+    filterForm.department_id = null
+    selectMajor(null)
+}
+
+const handleDepartmentChange = (val) => {
+    filterForm.department_id = val || null
+    selectMajor(null)
+}
 
 // Initialise filter form from URL query params
 onMounted(() => initFilters(props.filters, props.selectedMajorId, props.academicYears))

@@ -624,4 +624,57 @@ class StudentImportTest extends TestCase
         $this->assertEquals(4, $enrollment->curriculum->year_level);
         $this->assertEquals($targetAy->id, $enrollment->curriculum->academic_year_id);
     }
+
+    public function test_student_import_does_not_create_curriculum_if_disabled()
+    {
+        // 1. Setup Academic Years
+        $startAy = AcademicYear::create([
+            'name' => '2022-2023',
+            'generations' => 16,
+        ]);
+
+        $faculty = Faculty::create(['name' => 'Engineering Faculty']);
+        $department = Department::create([
+            'name' => 'IT Department',
+            'faculty_id' => $faculty->id,
+        ]);
+        $major = Major::create([
+            'name' => 'Software Dev',
+            'department_id' => $department->id,
+        ]);
+        $degreeLevel = DegreeLevel::create(['name' => 'Bachelor']);
+        $majorDegreeLevel = MajorDegreeLevel::create([
+            'major_id' => $major->id,
+            'degree_level_id' => $degreeLevel->id,
+        ]);
+
+        // 2. Prepare import row with no existing curriculum
+        $rows = new Collection([
+            [
+                'code_optional' => 'STU-NO-CURR',
+                'first_name_khmer' => 'សាន',
+                'last_name_khmer' => 'សុក',
+                'first_name_latin' => 'San',
+                'last_name_latin' => 'Sok',
+                'gender_malefemale' => 'male',
+                'date_of_birth_yyyy_mm_dd' => '2002-05-20',
+                'phone' => '012345678',
+                'email' => 'nocurr@example.com',
+                'major_name' => 'Software Dev',
+                'degree_level' => 'Bachelor',
+                'academic_year_name' => '2022-2023',
+                'semester' => '1',
+                'generation' => '16',
+                'shift' => 'Morning',
+                'year_level_1_5' => '1',
+            ],
+        ]);
+
+        // Pass false to disable auto-creation
+        $import = new StudentsImport(false);
+        $import->collection($rows);
+
+        $this->assertEquals(0, $import->getImportedCount());
+        $this->assertEquals(1, $import->getSkippedCount());
+    }
 }

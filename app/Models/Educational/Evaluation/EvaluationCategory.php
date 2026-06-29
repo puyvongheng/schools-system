@@ -47,4 +47,9 @@ class EvaluationCategory extends Model
     {
         return $this->hasMany(EvaluationCriteria::class, 'category_id');
     }
+
+    public function forms()
+    {
+        return $this->hasMany(EvaluationForm::class, 'category_id');
+    }
 }

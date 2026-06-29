@@ -53,7 +53,7 @@ class EvaluationCriteria extends Model
 
     public static function getCachedList()
     {
-        return Cache::rememberForever('evaluation_criteria_list', 864000, function () {
+        return Cache::rememberForever('evaluation_criteria_list', function () {
             return self::orderBy('code')->get();
         });
     }

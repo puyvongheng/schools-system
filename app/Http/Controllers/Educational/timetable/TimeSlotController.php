@@ -17,10 +17,10 @@ class TimeSlotController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.timetables.view', only: ['index', 'pdf']),
-            new Middleware('permission:academic.timetables.create', only: ['store']),
-            new Middleware('permission:academic.timetables.edit', only: ['update']),
-            new Middleware('permission:academic.timetables.delete', only: ['destroy']),
+            new Middleware('permission:timetables.timetables.view', only: ['index', 'pdf']),
+            new Middleware('permission:timetables.timetables.create', only: ['store']),
+            new Middleware('permission:timetables.timetables.edit', only: ['update']),
+            new Middleware('permission:timetables.timetables.delete', only: ['destroy']),
         ];
     }
 

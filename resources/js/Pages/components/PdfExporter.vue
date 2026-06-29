@@ -110,23 +110,23 @@
         if (isWord.value) {
             return {
               //  background: 'linear-gradient(135deg, #1890ff, #096dd9)', // Blue for Word
-                border: 'none',
+              //    border: 'none',
              //   color: 'white',
-                boxShadow: '0 4px 12px rgba(24, 144, 255, 0.3)'
+             //     boxShadow: '0 4px 12px rgba(24, 144, 255, 0.3)'
             }
         } else if (isPdf.value) {
             return {
             //    background: 'linear-gradient(135deg, #ff4d4f, #eb2f96)', // Red/Pink for PDF
-                border: 'none',
+              //    border: 'none',
              //   color: 'white',
-                boxShadow: '0 4px 12px rgba(235, 47, 150, 0.3)'
+                //  boxShadow: '0 4px 12px rgba(235, 47, 150, 0.3)'
             }
         } else {
             return {
              //   background: 'linear-gradient(135deg, #10B981, #059669)', // Emerald Green for Excel
-                border: 'none',
+             //     border: 'none',
                // color: 'white',
-                boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)'
+             //     boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)'
             }
         }
     })

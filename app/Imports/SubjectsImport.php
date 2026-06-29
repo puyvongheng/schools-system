@@ -67,7 +67,6 @@ class SubjectsImport implements SkipsOnError, ToCollection, WithHeadingRow
 
             try {
                 DB::beginTransaction();
-
                 Subject::create([
                     'name' => $name,
                     'code' => $code ?: 'SUB-'.strtoupper(substr(uniqid(), -6)),

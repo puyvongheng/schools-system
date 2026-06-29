@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Educational\Student\Registration\Enrollment;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Curriculum\Curriculum;
 use App\Models\Educational\Student\StudentEnrollment;
-use App\Models\Educational\Student\StudentRegistration;
+use App\Models\Educational\Student\Student;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -45,38 +45,39 @@ class BatchEnrollmentController extends Controller implements HasMiddleware
     {
         $curriculum = Curriculum::findOrFail($curriculum_id);
 
-        $eligibleRegistrations = StudentRegistration::with('student.userInformation')
-            ->where('major_degree_level_id', $curriculum->major_degree_level_id)
-            ->where('academic_year_id', $curriculum->academic_year_id)
-            ->where('year_level', $curriculum->year_level)
-            ->whereIn('status', ['active', 'completed', 'paid', 'partially_paid'])
-            ->whereDoesntHave('student.enrollments', function ($query) use ($curriculum) {
-                $query->where('academic_year_id', $curriculum->academic_year_id)
-                    ->where('semester_id', $curriculum->semester_id);
+        $students = Student::with(['userInformation', 'enrollments.curriculum'])
+            ->where('status', 'active')
+            ->whereHas('enrollments.curriculum', function ($query) use ($curriculum) {
+                $query->where('major_degree_level_id', $curriculum->major_degree_level_id)
+                    ->where('academic_year_id', $curriculum->academic_year_id)
+                    ->where('year_level', $curriculum->year_level);
+            })
+            ->whereDoesntHave('enrollments', function ($query) use ($curriculum) {
+                $query->where('curriculum_id', $curriculum->id);
             })
             ->get();
 
-        $students = $eligibleRegistrations->map(function ($reg) {
-            $info = $reg->student->userInformation;
+        $studentsData = $students->map(function ($student) {
+            $info = $student->userInformation;
 
             return [
-                'student_id' => $reg->student->id,
-                'code' => $reg->student->code,
+                'student_id' => $student->id,
+                'code' => $student->code,
                 'name' => $info->full_name ?? ($info->first_name.' '.$info->last_name),
                 'first_name' => $info->first_name,
                 'last_name' => $info->last_name,
                 'gender' => $info->gender,
                 'dob' => $info->dob ? \Carbon\Carbon::parse($info->dob)->format('d/m/Y') : null,
                 'avatar' => $info->avatar ?? null,
-                'registration_id' => $reg->id,
-                'status' => $reg->status,
-                'balance' => $reg->balance,
+                'registration_id' => $student->enrollments->first()?->id ?? null,
+                'status' => 'active',
+                'balance' => 0.0,
             ];
         });
 
         return response()->json([
             'success' => true,
-            'data' => $students,
+            'data' => $studentsData,
         ]);
     }
 
@@ -105,20 +106,14 @@ class BatchEnrollmentController extends Controller implements HasMiddleware
                     ], 422);
                 }
 
-                $activeReg = StudentRegistration::where('student_id', $studentId)
-                    ->where('academic_year_id', $curriculum->academic_year_id)
-                    ->where('year_level', $curriculum->year_level)
-                    ->first();
-
                 $exists = StudentEnrollment::where('curriculum_id', $curriculum->id)
                     ->where('student_id', $studentId)
                     ->exists();
 
-                if (! $exists && $activeReg) {
+                if (! $exists) {
                     StudentEnrollment::create([
                         'student_id' => $studentId,
                         'curriculum_id' => $curriculum->id,
-                        'student_registration_id' => $activeReg->id,
                         'academic_year_id' => $curriculum->academic_year_id,
                         'semester_id' => $curriculum->semester_id,
                         'status' => 'active',

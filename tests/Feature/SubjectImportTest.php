@@ -165,4 +165,71 @@ class SubjectImportTest extends TestCase
         // Scoped to admin's faculty instead of the sheet's value
         $this->assertEquals($facultyEngineering->id, $subj->faculty_id);
     }
+
+    public function test_import_preview_requires_auth_and_permission()
+    {
+        $response = $this->post(route('subjects.import-preview'), []);
+        $response->assertRedirect('/login');
+
+        $userWithoutPermission = User::factory()->create();
+        $response = $this->actingAs($userWithoutPermission)->post(route('subjects.import-preview'), []);
+        $response->assertStatus(403);
+    }
+
+    public function test_import_check_endpoint()
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo('academic.subjects.create');
+
+        $faculty = Faculty::create(['name' => 'Faculty of Science']);
+
+        $subjects = [
+            [
+                'code' => 'MTH-201',
+                'name' => 'Linear Algebra',
+                'faculty_name' => 'Faculty of Science',
+                'credit' => 3,
+            ]
+        ];
+
+        $response = $this->actingAs($user)->post(route('subjects.import-check'), [
+            'subjects' => $subjects
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('data.0.status_code', 'new');
+        $response->assertJsonPath('data.0.faculty_id', $faculty->id);
+    }
+
+    public function test_import_final_inserts_and_updates_data()
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo('academic.subjects.create');
+
+        $faculty = Faculty::create(['name' => 'Faculty of Science']);
+
+        $subjects = [
+            [
+                'code' => 'MTH-202',
+                'name' => 'Abstract Algebra',
+                'faculty_id' => $faculty->id,
+                'faculty_name' => 'Faculty of Science',
+                'credit' => 4,
+            ]
+        ];
+
+        $response = $this->actingAs($user)->post(route('subjects.import-final'), [
+            'subjects' => $subjects
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('imported_count', 1);
+
+        $this->assertDatabaseHas('subjects', [
+            'code' => 'MTH-202',
+            'name' => 'Abstract Algebra',
+            'faculty_id' => $faculty->id,
+            'credit' => 4
+        ]);
+    }
 }

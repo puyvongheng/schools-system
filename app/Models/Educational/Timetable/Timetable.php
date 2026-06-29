@@ -4,7 +4,6 @@ namespace App\Models\Educational\Timetable;
 
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
-use App\Models\Educational\Room\Room;
 use App\Models\Educational\Structure\MajorDegreeLevel;
 use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Teacher\Teacher;

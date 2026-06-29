@@ -210,7 +210,7 @@
             </a-form>
         </a-modal>
 
-        <SubjectImportModal v-model:open="showImportModal" @success="router.reload({ preserveScroll: true })" />
+        <SubjectImportModal v-model:open="showImportModal" :faculties="faculties" @success="router.reload({ preserveScroll: true })" />
 
 
 

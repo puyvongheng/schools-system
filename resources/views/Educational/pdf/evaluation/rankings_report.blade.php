@@ -13,13 +13,7 @@
             font-weight: bold;
         }
 
-        .text-blue {
-            color: #000080;
-        }
 
-        .text-red {
-            color: #cc0000;
-        }
 
         .header-info {
             margin-bottom: 20px;

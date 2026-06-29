@@ -43,6 +43,9 @@ Route::get('/students/search-by-code', [StudentController::class, 'searchByCode'
 // Import / Export Template
 Route::get('/students/export-template', [StudentController::class, 'exportTemplate'])->name('students.export.template')->middleware('permission:academic.students.create');
 Route::post('/students/import', [StudentController::class, 'importExcel'])->name('students.import')->middleware('permission:academic.students.create');
+Route::post('/students/import-preview', [StudentController::class, 'importPreview'])->name('students.import.preview')->middleware('permission:academic.students.create');
+Route::post('/students/import-check', [StudentController::class, 'importCheck'])->name('students.import.check')->middleware('permission:academic.students.create');
+Route::post('/students/import-final', [StudentController::class, 'importFinal'])->name('students.import.final')->middleware('permission:academic.students.create');
 
 Route::get('/students/create', [StudentController::class, 'create'])->name('students.create')->middleware('permission:academic.students.create');
 Route::get('/students/{student}/edit', [StudentController::class, 'edit'])->name('students.edit')->middleware('permission:academic.students.edit');

@@ -25,7 +25,7 @@ class TeacherController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:academic.teachers.view', only: ['index', 'show', 'subjectIndex', 'teachingTimeIndex', 'pdf', 'excle', 'csv']),
-            new Middleware('permission:academic.teachers.create', only: ['store', 'exportTemplate', 'importExcel']),
+            new Middleware('permission:academic.teachers.create', only: ['store', 'exportTemplate', 'importExcel', 'importPreview', 'importCheck', 'importFinal']),
             new Middleware('permission:academic.teachers.edit', only: ['update', 'assignSchedule']),
             new Middleware('permission:academic.teachers.delete', only: ['destroy', 'bulkDestroy']),
         ];
@@ -99,6 +99,7 @@ class TeacherController extends Controller implements HasMiddleware
             'filters' => $request->only(['search', 'position', 'subject_id', 'gender', 'departments_id', 'faculty_id', 'sort_field', 'sort_order']),
             'departments' => \App\Models\Educational\Structure\Department::getCachedList(),
             'faculties' => \App\Models\Educational\Structure\Faculty::getCachedList(),
+            'roles' => \Spatie\Permission\Models\Role::select('id', 'name')->get(),
             'activities' => $activities,
         ]);
     }
@@ -578,6 +579,324 @@ class TeacherController extends Controller implements HasMiddleware
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to import teachers. '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function importPreview(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|mimes:xlsx,xls',
+        ]);
+
+        try {
+            $array = \Maatwebsite\Excel\Facades\Excel::toArray(
+                new class implements \Maatwebsite\Excel\Concerns\WithHeadingRow
+                {
+                    // Empty inline import
+                },
+                $request->file('file')
+            );
+
+            $rows = $array[0] ?? [];
+
+            $formattedRows = array_map(function ($row) {
+                return [
+                    'code' => trim($row['code_optional'] ?? $row['code'] ?? ''),
+                    'first_name_khmer' => trim($row['first_name_khmer'] ?? $row['first_name'] ?? ''),
+                    'last_name_khmer' => trim($row['last_name_khmer'] ?? $row['last_name'] ?? ''),
+                    'first_name_latin' => trim($row['first_name_latin'] ?? ''),
+                    'last_name_latin' => trim($row['last_name_latin'] ?? ''),
+                    'gender' => trim($row['gender_malefemale'] ?? $row['gender'] ?? 'male'),
+                    'dob' => trim($row['date_of_birth_yyyy_mm_dd'] ?? $row['dob'] ?? ''),
+                    'phone' => trim($row['phone'] ?? ''),
+                    'email' => trim($row['email'] ?? ''),
+                    'position' => trim($row['position_teacherprincipalhead_of_departmentvice_principal'] ?? $row['position'] ?? 'teacher'),
+                    'department_name' => trim($row['department_name'] ?? $row['department'] ?? ''),
+                    'role' => trim($row['role_optional'] ?? $row['role'] ?? $row['user_role'] ?? 'Teacher'),
+                ];
+            }, $rows);
+
+            // Filter out completely empty rows
+            $formattedRows = array_values(array_filter($formattedRows, function ($row) {
+                return !empty($row['first_name_khmer']) || !empty($row['last_name_khmer']) || !empty($row['first_name_latin']) || !empty($row['last_name_latin']);
+            }));
+
+            $checkedData = $this->checkImportData($formattedRows);
+
+            return response()->json([
+                'success' => true,
+                'data' => $checkedData,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Teacher import preview failed: '.$e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to parse Excel file: '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function importCheck(Request $request)
+    {
+        $request->validate([
+            'teachers' => 'required|array',
+        ]);
+
+        try {
+            $checkedData = $this->checkImportData($request->teachers);
+
+            return response()->json([
+                'success' => true,
+                'data' => $checkedData,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Teacher import check failed: '.$e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to validate teachers: '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    private function checkImportData(array $rows): array
+    {
+        $checkedTeachers = [];
+        $departments = \App\Models\Educational\Structure\Department::getCachedList();
+
+        foreach ($rows as $row) {
+            $email = trim($row['email'] ?? '');
+            $code = trim($row['code'] ?? '');
+
+            // Clean string helper
+            $clean = function (?string $str) {
+                if ($str === null) return '';
+                $normalized = preg_replace('/[\s\x{200B}\x{200C}\x{200D}\x{FEFF}]+/u', '', $str);
+                return mb_strtolower($normalized, 'UTF-8');
+            };
+
+            // ── Resolve Department ──────────────────────────────────────────
+            $departmentId = $row['departments_id'] ?? null;
+            $department = null;
+            if ($departmentId) {
+                $department = $departments->firstWhere('id', $departmentId);
+            }
+            if (!$department && !empty($row['department_name'])) {
+                $deptName = $clean($row['department_name']);
+                $department = $departments->first(fn($d) => $clean($d->name) === $deptName);
+            }
+            $row['departments_id'] = $department ? $department->id : null;
+            $row['department_name'] = $department ? $department->name : ($row['department_name'] ?? '');
+
+            // Normalize Position
+            $pos = strtolower(trim($row['position'] ?? 'teacher'));
+            if (!in_array($pos, ['teacher', 'principal', 'head_of_department', 'vice_principal'])) {
+                $pos = 'teacher';
+            }
+            $row['position'] = $pos;
+
+            // Check existence of teacher by code or user by email
+            $teacher = null;
+            if ($code) {
+                $teacher = Teacher::where('code', $code)->first();
+            }
+            if (!$teacher && $email) {
+                $user = \App\Models\User::where('email', $email)->first();
+                if ($user) {
+                    if ($user->userInformation) {
+                        $teacher = Teacher::where('user_information_id', $user->userInformation->id)->first();
+                    }
+                    if (!$teacher) {
+                        $teacher = Teacher::whereHas('userInformation', fn($u) => $u->where('user_id', $user->id))->first();
+                    }
+                }
+            }
+
+            if (!$teacher) {
+                $row['status'] = 'គ្រូបង្រៀនថ្មី (នឹងត្រូវបង្កើត)';
+                $row['status_color'] = 'success';
+                $row['status_code'] = 'new';
+            } else {
+                $row['status'] = 'គ្រូបង្រៀនមានស្រាប់ (នឹងធ្វើបច្ចុប្បន្នភាព)';
+                $row['status_color'] = 'orange';
+                $row['status_code'] = 'update';
+            }
+
+            $checkedTeachers[] = $row;
+        }
+
+        return $checkedTeachers;
+    }
+
+    public function importFinal(Request $request)
+    {
+        $request->validate([
+            'teachers' => 'required|array',
+        ]);
+
+        try {
+            $results = [];
+            $importedCount = 0;
+            $failedCount = 0;
+            $skippedCount = 0;
+
+            foreach ($request->teachers as $row) {
+                if (empty($row['first_name_khmer']) && empty($row['last_name_khmer']) && empty($row['first_name_latin']) && empty($row['last_name_latin'])) {
+                    $row['import_status'] = 'Skipped (រំលង): No name provided';
+                    $row['import_status_code'] = 'skipped';
+                    $results[] = $row;
+                    $skippedCount++;
+                    continue;
+                }
+
+                try {
+                    DB::beginTransaction();
+
+                    $email = trim($row['email'] ?? '');
+                    $code = trim($row['code'] ?? '');
+
+                    // Find existing Teacher by code or email
+                    $teacher = null;
+                    if ($code) {
+                        $teacher = Teacher::where('code', $code)->first();
+                    }
+                    if (!$teacher && $email) {
+                        $user = \App\Models\User::where('email', $email)->first();
+                        if ($user) {
+                            if ($user->userInformation) {
+                                $teacher = Teacher::where('user_information_id', $user->userInformation->id)->first();
+                            }
+                            if (!$teacher) {
+                                $teacher = Teacher::whereHas('userInformation', fn($u) => $u->where('user_id', $user->id))->first();
+                            }
+                        }
+                    }
+
+                    $user = null;
+                    if ($teacher && $teacher->userInformation && $teacher->userInformation->user) {
+                        $user = $teacher->userInformation->user;
+                    }
+
+                    if ($email) {
+                        if (!$user) {
+                            $user = \App\Models\User::where('email', $email)->first();
+                        }
+                        if (!$user) {
+                            $user = \App\Models\User::create([
+                                'name' => trim(($row['first_name_latin'] ?? '') . ' ' . ($row['last_name_latin'] ?? '')) ?: 'Teacher',
+                                'email' => $email,
+                                'password' => \Illuminate\Support\Facades\Hash::make('password123'),
+                            ]);
+                        } else {
+                            // Update name if present
+                            $newName = trim(($row['first_name_latin'] ?? '') . ' ' . ($row['last_name_latin'] ?? ''));
+                            if ($newName) {
+                                $user->update(['name' => $newName]);
+                            }
+                        }
+
+                        // Resolve Role
+                        $roleName = trim($row['role'] ?? 'Teacher');
+                        $assignedRole = 'Teacher';
+                        if ($roleName) {
+                            $roleModel = \Spatie\Permission\Models\Role::whereRaw('LOWER(name) = ?', [strtolower($roleName)])->first();
+                            if ($roleModel) {
+                                $assignedRole = $roleModel->name;
+                            }
+                        }
+                        if (!$user->hasRole($assignedRole)) {
+                            $user->assignRole($assignedRole);
+                        }
+                    }
+
+                    // Resolve faculty_id
+                    $facultyId = null;
+                    $departments_id = $row['departments_id'] ?? null;
+                    if ($departments_id) {
+                        $dept = \App\Models\Educational\Structure\Department::find($departments_id);
+                        if ($dept) {
+                            $facultyId = $dept->faculty_id;
+                        }
+                    }
+                    if (!$facultyId && auth()->check() && auth()->user()->faculty_id) {
+                        $facultyId = auth()->user()->faculty_id;
+                    }
+
+                    if ($user && $facultyId) {
+                        $user->update(['faculty_id' => $facultyId]);
+                    }
+
+                    $userInfo = null;
+                    if ($teacher) {
+                        $userInfo = $teacher->userInformation;
+                    }
+                    $userInfoData = [
+                        'first_name' => trim($row['first_name_khmer'] ?? ''),
+                        'last_name' => trim($row['last_name_khmer'] ?? ''),
+                        'latin_first_name' => trim($row['first_name_latin'] ?? ''),
+                        'latin_last_name' => trim($row['last_name_latin'] ?? ''),
+                        'gender' => strtolower(trim($row['gender'] ?? 'male')),
+                        'dob' => !empty($row['dob']) ? \Carbon\Carbon::parse($row['dob'])->format('Y-m-d') : null,
+                        'phone' => trim($row['phone'] ?? ''),
+                    ];
+                    if ($user) {
+                        $userInfoData['user_id'] = $user->id;
+                    }
+
+                    if ($userInfo) {
+                        $userInfo->update(array_filter($userInfoData, fn($val) => $val !== '' && $val !== null));
+                    } else {
+                        $userInfo = \App\Models\UserInformation\UserInformation::create($userInfoData);
+                    }
+
+                    if ($teacher) {
+                        $teacher->update([
+                            'user_information_id' => $userInfo->id,
+                            'departments_id' => $departments_id,
+                            'position' => $row['position'] ?? 'teacher',
+                        ]);
+                        if ($code && $teacher->code !== $code) {
+                            $codeExists = Teacher::where('code', $code)->where('id', '!=', $teacher->id)->exists();
+                            if (!$codeExists) {
+                                $teacher->update(['code' => $code]);
+                            }
+                        }
+                    } else {
+                        $teacher = Teacher::create([
+                            'code' => $code ?: 'TCH-' . strtoupper(substr(uniqid(), -6)),
+                            'user_information_id' => $userInfo->id,
+                            'departments_id' => $departments_id,
+                            'position' => $row['position'] ?? 'teacher',
+                        ]);
+                    }
+
+                    DB::commit();
+                    $row['import_status'] = 'Success (ជោគជ័យ)';
+                    $row['import_status_code'] = 'success';
+                    $importedCount++;
+                } catch (\Exception $e) {
+                    DB::rollBack();
+                    Log::error('Teacher single row import failed: '.$e->getMessage());
+                    $row['import_status'] = 'Failed (បរាជ័យ): '.$e->getMessage();
+                    $row['import_status_code'] = 'failed';
+                    $failedCount++;
+                }
+                $results[] = $row;
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => "Import complete. Success: $importedCount, Failed: $failedCount, Skipped: $skippedCount",
+                'results' => $results,
+                'imported_count' => $importedCount,
+                'failed_count' => $failedCount,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Teacher Import final failed: '.$e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to save imported teachers: '.$e->getMessage(),
             ], 500);
         }
     }

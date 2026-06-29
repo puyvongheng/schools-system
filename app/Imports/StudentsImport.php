@@ -29,21 +29,26 @@ class StudentsImport implements SkipsOnError, ToCollection, WithHeadingRow
 
     private int $skippedCount = 0;
 
+    private bool $autoCreateCurriculum;
+
+    public function __construct(bool $autoCreateCurriculum = true)
+    {
+        $this->autoCreateCurriculum = $autoCreateCurriculum;
+    }
+
     public function collection(Collection $rows)
     {
         foreach ($rows as $row) {
             $email = trim($row['email'] ?? '');
             $code = trim($row['code_optional'] ?? '');
-
             // We must have at least a name to process
             if (empty($row['first_name_khmer']) && empty($row['last_name_khmer']) && empty($row['first_name_latin']) && empty($row['last_name_latin'])) {
                 $this->skippedCount++;
 
                 continue;
             }
-
             // ── Resolve Academic Year ─────────────────────────────────────────
-            $academicYearName = trim($row['academic_year_name'] ?? '');
+            $academicYearName = trim($row['academic_year_name'] ?? $row['academic_year'] ?? $row['academic_year_join'] ?? '');
             $normalizedAcademicYearName = $this->normalizeString($academicYearName);
             $academicYear = $this->getAcademicYears()->first(fn ($ay) => $this->normalizeString($ay->name) === $normalizedAcademicYearName)
                          ?? $this->getAcademicYears()->sortByDesc('id')->first();
@@ -53,18 +58,14 @@ class StudentsImport implements SkipsOnError, ToCollection, WithHeadingRow
 
                 continue;
             }
-
             try {
                 DB::beginTransaction();
-
                 // ── Find existing student ──────────────────────────────────────
                 $student = null;
-
                 // 1. Search by code
                 if ($code) {
                     $student = Student::where('code', $code)->first();
                 }
-
                 // 2. Search by email if code not found
                 if (! $student && $email) {
                     $user = User::where('email', $email)->first();
@@ -90,14 +91,11 @@ class StudentsImport implements SkipsOnError, ToCollection, WithHeadingRow
                     }
 
                     if ($user) {
-                        // Update existing User details
-                        $user->update([
-                            'name' => trim(($row['first_name_latin'] ?? '').' '.($row['last_name_latin'] ?? '')),
-                        ]);
+
                     } else {
                         // Create new User
                         $user = User::create([
-                            'name' => trim(($row['first_name_latin'] ?? '').' '.($row['last_name_latin'] ?? '')),
+                            'name' => trim(($row['first_name_latin'] ?? '') . ' ' . ($row['last_name_latin'] ?? '')) ?: 'Student',
                             'email' => $email,
                             'password' => Hash::make('password123'), // default password
                         ]);
@@ -110,7 +108,6 @@ class StudentsImport implements SkipsOnError, ToCollection, WithHeadingRow
                 if ($student) {
                     $userInfo = $student->userInformation;
                 }
-
                 $userInfoData = [
                     'first_name' => trim($row['first_name_khmer'] ?? ''),
                     'last_name' => trim($row['last_name_khmer'] ?? ''),
@@ -120,7 +117,6 @@ class StudentsImport implements SkipsOnError, ToCollection, WithHeadingRow
                     'dob' => $row['date_of_birth_yyyy_mm_dd'] ?? null,
                     'phone' => trim($row['phone'] ?? ''),
                 ];
-
                 if ($user) {
                     $userInfoData['user_id'] = $user->id;
                 }
@@ -160,6 +156,7 @@ class StudentsImport implements SkipsOnError, ToCollection, WithHeadingRow
                 $generationName = trim($row['generation'] ?? '');
                 $shiftName = trim($row['shift'] ?? '');
                 $yearLevel = trim($row['year_level_1_5'] ?? '');
+                //     update when get  majorName  it get id in ui when prinew data it used id to sed for impit this
 
                 if ($majorName && $student) {
                     $normalizedMajorName = $this->normalizeString($majorName);
@@ -177,28 +174,33 @@ class StudentsImport implements SkipsOnError, ToCollection, WithHeadingRow
                         }
 
                         if ($majorDegreeLevel) {
-                            // Determine Class/Enrollment Academic Year
-                            // A student's registered year (e.g. 2022-2023) is stored as $academicYear.
-                            // However, if they are in Year 4, their active enrollment is for Academic Year 2025-2026.
-                            $classAcademicYear = $academicYear;
-                            $numericYearLevel = (int) ($yearLevel ?: 1);
-                            if ($numericYearLevel > 1 && $academicYear) {
-                                if (preg_match('/^(\d{4})/', $academicYear->name, $matches)) {
-                                    $startYear = (int) $matches[1];
-                                    $classStartYear = $startYear + ($numericYearLevel - 1);
-                                    $classEndYear = $classStartYear + 1;
-                                    $classAcademicYearName = "{$classStartYear}-{$classEndYear}";
+                            $classAcademicYear = null;
+                            $studyAcademicYearName = trim($row['study_academic_year'] ?? '');
+                            if ($studyAcademicYearName) {
+                                $normalizedStudyAcademicYearName = $this->normalizeString($studyAcademicYearName);
+                                $classAcademicYear = $this->getAcademicYears()->first(fn ($ay) => $this->normalizeString($ay->name) === $normalizedStudyAcademicYearName);
+                            }
 
-                                    $matchedClassAy = $this->getAcademicYears()->first(function ($ay) use ($classAcademicYearName) {
-                                        return $this->normalizeString($ay->name) === $this->normalizeString($classAcademicYearName);
-                                    });
-                                    if ($matchedClassAy) {
-                                        $classAcademicYear = $matchedClassAy;
+                            if (!$classAcademicYear) {
+                                $classAcademicYear = $academicYear;
+                                $numericYearLevel = (int) ($yearLevel ?: 1);
+                                if ($numericYearLevel > 1 && $academicYear) {
+                                    if (preg_match('/^(\d{4})/', $academicYear->name, $matches)) {
+                                        $startYear = (int) $matches[1];
+                                        $classStartYear = $startYear + ($numericYearLevel - 1);
+                                        $classEndYear = $classStartYear + 1;
+                                        $classAcademicYearName = "{$classStartYear}-{$classEndYear}";
+
+                                        $matchedClassAy = $this->getAcademicYears()->first(function ($ay) use ($classAcademicYearName) {
+                                            return $this->normalizeString($ay->name) === $this->normalizeString($classAcademicYearName);
+                                        });
+                                        if ($matchedClassAy) {
+                                            $classAcademicYear = $matchedClassAy;
+                                        }
                                     }
                                 }
                             }
 
-                            // Find or resolve Semester under the Class's Academic Year
                             $semester = null;
                             if ($semesterName) {
                                 $normalizedSemesterName = $this->normalizeString($semesterName);
@@ -212,12 +214,15 @@ class StudentsImport implements SkipsOnError, ToCollection, WithHeadingRow
 
                             // Find or resolve Generation
                             $generation = null;
+
                             if ($generationName) {
                                 $normalizedGenerationName = $this->normalizeString($generationName);
+
                                 $generation = $this->getAcademicYears()
                                     ->whereNotNull('generations')
                                     ->first(fn ($ay) => $this->normalizeString($ay->generations) === $normalizedGenerationName);
                             }
+
                             if (! $generation) {
                                 $generation = $this->getAcademicYears()->whereNotNull('generations')->sortByDesc('id')->first();
                             }
@@ -242,6 +247,10 @@ class StudentsImport implements SkipsOnError, ToCollection, WithHeadingRow
                                 ->first();
 
                             if (! $curriculum) {
+                                if (! $this->autoCreateCurriculum) {
+                                    throw new \Exception('ថ្នាក់សិក្សាមិនទាន់បង្កើត (Class curriculum not created)');
+                                }
+
                                 $curriculumName = 'Year '.($yearLevel ?: 1).' - '.($semester?->name ?? '1');
                                 if ($major) {
                                     $curriculumName .= ' - '.$major->name;
@@ -263,6 +272,16 @@ class StudentsImport implements SkipsOnError, ToCollection, WithHeadingRow
                             }
 
                             // Ensure student is enrolled in this specific class (curriculum), keeping historical enrollments intact
+                            if (! $curriculum || ! $curriculum->id) {
+                                throw new \Exception('Curriculum ID is required for enrollment.');
+                            }
+                            if (! $classAcademicYear || ! $classAcademicYear->id) {
+                                throw new \Exception('Academic Year ID is required for enrollment.');
+                            }
+                            if (! $curriculum->semester_id) {
+                                throw new \Exception('Semester ID is required for enrollment.');
+                            }
+
                             $enrollment = StudentEnrollment::where('student_id', $student->id)
                                 ->where('curriculum_id', $curriculum->id)
                                 ->first();
@@ -283,7 +302,6 @@ class StudentsImport implements SkipsOnError, ToCollection, WithHeadingRow
                         }
                     }
                 }
-
                 DB::commit();
                 $this->importedCount++;
             } catch (\Exception $e) {

@@ -273,12 +273,12 @@
                         <template v-else-if="column.key === 'value'">
                             <template v-if="record.isStatus">
                                 <a-select v-model:value="selectedEnroll.status" size="small" style="width: 100%" @change="updateEnrollmentStatus(selectedEnroll)">
-                                    <a-select-option value="pending">⏳ Pending</a-select-option>
-                                    <a-select-option value="registered">📋 Registered</a-select-option>
-                                    <a-select-option value="active">✅ Active</a-select-option>
-                                    <a-select-option value="graduated">🎓 Graduated</a-select-option>
-                                    <a-select-option value="dropped">❌ Dropped</a-select-option>
-                                    <a-select-option value="suspended">⛔ Suspended</a-select-option>
+                                    <a-select-option value="pending">⏳ កំពុងរង់ចាំ</a-select-option>
+                                    <a-select-option value="registered">📋 បានចុះឈ្មោះ</a-select-option>
+                                    <a-select-option value="active">✅ សកម្ម</a-select-option>
+                                    <a-select-option value="graduated">🎓 បញ្ចប់ការសិក្សា</a-select-option>
+                                    <a-select-option value="dropped">❌ ឈប់រៀន</a-select-option>
+                                    <a-select-option value="suspended">⛔ ព្យួរការសិក្សា</a-select-option>
                                 </a-select>
                             </template>
                             <template v-else-if="record.isTag">

@@ -1,0 +1,61 @@
+name: Deploy to Hosting
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    name: Deploy Application
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, xml, ctype, iconv, mysql, zip
+
+      - name: Install Composer Dependencies
+        run: |
+          composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install NPM Dependencies and Build Assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy files to Server via SCP
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_KEY }}
+          passphrase: ${{ secrets.SSH_PASSPHRASE || '^dSZ+tA~tlBsY#P!' }} # Uses repository secret, falls back to the passphrase provided
+          port: ${{ secrets.SSH_PORT || 22 }}
+          source: ".,!node_modules,!.git,!.github,!tests,!phpunit.xml"
+          target: ${{ secrets.PROJECT_PATH || '/home/puyvongheng/myapp' }}
+
+      - name: Run Production Optimization and Migration via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_KEY }}
+          passphrase: ${{ secrets.SSH_PASSPHRASE || '^dSZ+tA~tlBsY#P!' }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          script: |
+            cd ${{ secrets.PROJECT_PATH || '/home/puyvongheng/myapp' }}
+            php artisan migrate --force
+            php artisan optimize
+            php artisan view:clear
+            php artisan config:clear

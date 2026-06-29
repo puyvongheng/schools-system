@@ -43,26 +43,16 @@
             padding: 4px;
         }
 
-        /* Header Colors */
-        .bg-header {
-            background-color: #e2f0d9;
-        }
 
-        .bg-total-responses {
-            background-color: #ffff00;
-        }
 
-        .bg-total-score {
+
+        /* .bg-total-score {
             background-color: #ffa500;
         }
+ */
 
-        .bg-average-col {
-            background-color: #c5e0b4;
-        }
 
-        .bg-average-final {
-            background-color: #70ad47;
-        }
+
 
         .bg-comments {
             background-color: #f2f2f2;
@@ -72,7 +62,7 @@
 
 <body>
     @include('Educational.pdf.components.header', [
-        'title' => 'របាយការណ៍ការវិភាគគ្រូបង្រៀន',
+        'title' => 'របាយការណ៍ការវិភាគគ្រូបង្រៀន​     ',
         'exportedBy' => $exportedBy ?? 'N/A',
         'date' => $date ?? now()->format('d/m/Y'),
     ])

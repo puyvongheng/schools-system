@@ -1,7 +1,6 @@
 
 
 <template>
-    <AuthenticatedLayout>
 
         <Programs/>
 
@@ -240,7 +239,6 @@
         </a-modal>
 
     
-    </AuthenticatedLayout>
 </template>
 
 <script setup>

@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/timetables/public', [TimetableController::class, 'publicIndex'])->name('timetables.public');
 
-Route::middleware('permission:academic.timetables.view')->group(function () {
+Route::middleware('permission:timetables.timetables.view')->group(function () {
     Route::get('/timetables/export/pdf', [TimetableController::class, 'pdf'])->name('timetables.pdf');
     Route::get('/timetables/export/excle', [TimetableController::class, 'excle'])->name('timetables.xls');
     Route::get('/timetables/export/csv', [TimetableController::class, 'csv'])->name('timetables.csv');

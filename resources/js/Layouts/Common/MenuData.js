@@ -230,20 +230,7 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
   },
 
 
-  /*
-  {
-    key: 'scholarships',
-    label: t('menu.scholarships'),
-    icon: 'AppstoreOutlined',
-    gradient: 'bg-gradient-to-br from-purple-500 to-indigo-700',
-    can: ['academic.structures.view'],
-    children: [
-      { key: '/educational/scholarships/settings', href: '/educational/scholarships/settings', label: 'ប្រភេទអាហារូបករណ៍', icon: 'award', gradient: 'bg-gradient-to-br from-purple-400 to-purple-600' },
-      { key: '/educational/scholarships/candidates', href: '/educational/scholarships/candidates', label: 'បេក្ខជនអាហារូបករណ៍ (Pre-Student)', icon: 'user-plus', gradient: 'bg-gradient-to-br from-fuchsia-400 to-fuchsia-600' },
-      { key: '/educational/scholarships/claims', href: '/educational/scholarships/claims', label: 'ការស្នើសុំ និងបញ្ជាក់ (Claims)', icon: 'user-check', gradient: 'bg-gradient-to-br from-violet-400 to-violet-600' },
-    ],
-  },
-  */
+
   {
     key: 'programs',
     label: t('menu.programs'),
@@ -259,14 +246,7 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
     ],
 
     children: [
-      /*
-      {
-        key: '/educational/structure/tuition-fees',
-        href: '/educational/structure/tuition-fees',
-        label: t('menu.tuition_fees') || t('tuition_fees') || 'តម្លៃសិក្សាគោល (Tuition Fees)',
-        icon: 'DollarOutlined', gradient: 'bg-gradient-to-br from-emerald-400 to-teal-600', can: ['academic.tuitionfees.view']
-      },
-      */
+
       {
         key: '/educational/curriculums', href: '/educational/curriculums', label: t('menu.curriculum'),
         icon: 'ProfileOutlined', gradient: 'bg-gradient-to-br from-indigo-400 to-indigo-600', can: ['academic.curriculums.view']
@@ -276,7 +256,7 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
         icon: 'BookOutlined', gradient: 'bg-gradient-to-br from-blue-400 to-blue-600', can: ['academic.faculties.view']
       },
       {
-        key: '/departments', href: '/departments', label: t('menu.departments'),
+        key: '/departments', href: '/departments', label: t('departments'),
         icon: 'BookOutlined', gradient: 'bg-gradient-to-br from-cyan-400 to-cyan-600', can: ['academic.faculties.view']
       },
       {
@@ -293,6 +273,25 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
       },
     ],
   },
+
+  {
+    key: 'timetable',
+    label: 'កាលវិភាគកម្មវិធីសិក្សា',
+    icon: 'CalendarOutlined',
+    gradient: 'bg-gradient-to-br from-sky-500 to-blue-700',
+
+    can: ['timetables.timetables.view'],
+    children: [
+      { key: '/academic/room-usage', label: 'បន្ទប់ប្រើប្រាស់ (Room Usage)', icon: 'DashboardOutlined', gradient: 'bg-gradient-to-br from-cyan-400 to-cyan-600', can: ['timetables.timetables.view'] },
+      { key: '/timetables', href: '/timetables', label: t('menu.timetables') || 'កាលវិភាគទាំងអស់', icon: 'CalendarOutlined', gradient: 'bg-gradient-to-br from-blue-400 to-blue-600', can: ['timetables.timetables.view'] },
+      { key: '/timeslots', href: '/timeslots', label: t('menu.timeslots') || 'ពេលវេលាសិក្សា', icon: 'HourglassOutlined', gradient: 'bg-gradient-to-br from-purple-400 to-purple-600', can: ['timetables.timetables.view'] },
+      { key: '/rooms', href: '/rooms', label: t('menu.rooms') || 'បន្ទប់', icon: 'HomeOutlined', gradient: 'bg-gradient-to-br from-teal-400 to-teal-600' },
+
+
+    ],
+  },
+
+
 
   {
     key: 'cms',

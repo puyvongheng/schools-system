@@ -13,8 +13,8 @@
 
 
 
-
     
+
         <a-row :gutter="16">
             <!-- LEFT: Subject picker -->
             <a-col :span="15">
@@ -90,6 +90,9 @@
                 </div>
             </a-col>
 
+
+
+
             <!-- RIGHT: Selected summary -->
             <a-col :span="9">
                 <a-card size="small" style="height:100%; min-height:200px;">
@@ -108,10 +111,11 @@
                     </template>
 
                     <div style="max-height:450px; overflow-y:auto; padding-right: 8px;">
-                        <div
+                        <a-card size="small"
                             v-for="sel in addSubjectModal.selected" :key="sel.id"
-                            style="padding: 12px 0; border-bottom: 1px solid #f0f0f0;"
+                            class="mb-2"
                         >
+
                             <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px;">
                                 <div style="flex: 1;">
                                     <div style="font-size: 13px; font-weight: 600; color: #1890ff;">{{ sel.name }}</div>
@@ -120,6 +124,10 @@
                                 <a-button type="text" danger size="small" @click="toggleSubject(sel)" style="margin-top: -4px;">✕</a-button>
                             </div>
 
+                                     
+
+
+                            
                             <a-row :gutter="[8, 8]">
                                 <a-col :span="8">
                                     <div style="font-size: 10px; color: #8c8c8c; margin-bottom: 2px;">{{ t('credits') }}</div>
@@ -134,49 +142,162 @@
                                     <a-input-number v-model:value="sel.sessions" size="small" style="width: 100%;" :min="0" />
                                 </a-col>
                                 <a-col :span="24">
-                                    <div style="font-size: 10px; color: #8c8c8c; margin-bottom: 2px;">{{ t('teacher') }}</div>
+                                    <div style="font-size: 10px; color: #8c8c8c; margin-bottom: 2px; display:flex; align-items:center; gap:4px;">
+                                        {{ t('teacher') }}
+                                        <a-tag v-if="assignedTeachersFor(sel.id).length === 0" color="orange" style="font-size:9px; padding:0 4px; line-height:16px;">No Assigned Teacher</a-tag>
+                                    </div>
+
+
                                     <a-select
                                         v-model:value="sel.teacher_id"
-                                        size="small"
                                         show-search
                                         option-filter-prop="label"
                                         allow-clear
-                                        :placeholder="t('select_teacher')"
+                                        class="custom-teacher-select"
+                                        :placeholder="assignedTeachersFor(sel.id).length === 0 ? 'Select any teacher…' : t('select_teacher')"
                                         style="width: 100%;"
                                     >
-                                        <a-select-option 
-                                            v-for="t in filteredTeachers(sel.id)" 
-                                            :key="t.id" 
-                                            :value="t.id" 
-                                            :label="t.user_information?.first_name + ' ' + t.user_information?.last_name"
-                                        >
-                                           <div style="display: flex; justify-content: space-between; align-items: center;">
-                                                <span>{{ t.user_information?.first_name }} {{ t.user_information?.last_name }}</span>
-                                                <a-tag v-if="isTeacherInTimetableForSub(sel.id, t.id)" color="blue" size="small" style="font-size: 10px;">Scheduled</a-tag>
-                                           </div>
-                                        </a-select-option>
 
+                            
+                                    
+                                        <!-- Teachers who have this subject assigned (shown first) -->
+                                        <a-select-opt-group v-if="assignedTeachersFor(sel.id).length > 0" label="Assigned Teachers">
+                                            <a-select-option
+                                                v-for="tchr in assignedTeachersFor(sel.id)"
+                                                :key="tchr.id"
+                                                :value="tchr.id"
+                                                :label="(tchr.user_information?.first_name ?? '') + ' ' + (tchr.user_information?.last_name ?? '')"
+                                            >
+
+                                          
+
+                                                <div class="flex items-center gap-4 " >
+
+                                                        <AvatarTable 
+                                                        :avatar="tchr.user_information?.avatar" 
+                                                        :name="tchr.user_information?.first_name + ' ' + tchr.user_information?.last_name"
+                                                        :size="30"
+                                                    
+                                                    />
+                                                        
+                                                        
+
+                                                    <span>{{ tchr.user_information?.first_name }} {{ tchr.user_information?.last_name }} <span style="color:#8c8c8c; font-size:10px;">({{ tchr.code }})</span></span>
+                                                    <a-tag v-if="isTeacherInTimetableForSub(sel.id, tchr.id)" color="blue" style="font-size:9px; padding:0 4px;">Scheduled</a-tag>
+                                                </div>
+                                            </a-select-option>
+                                        </a-select-opt-group>
+
+
+
+
+                                        <!-- All other teachers — fallback when subject has none assigned, or custom override -->
+                                        <a-select-opt-group :label="assignedTeachersFor(sel.id).length > 0 ? 'Other Teachers' : 'All Teachers'">
+                                            <a-select-option
+                                                v-for="tchr in otherTeachersFor(sel.id)"
+                                                :key="tchr.id"
+                                                :value="tchr.id"
+                                                :label="(tchr.user_information?.first_name ?? '') + ' ' + (tchr.user_information?.last_name ?? '')"
+                                            >
+
+                                       
+
+
+
+                                                <div  class="flex items-center gap-4">
+                    
+                                                                     <AvatarTable 
+                                                        :avatar="tchr.user_information?.avatar" 
+                                                        :name="tchr.user_information?.first_name + ' ' + tchr.user_information?.last_name"
+                                                        :size="30"
+                                                    
+                                                    />
+                                                        
+                                                        
+
+                                                    <!-- why code in bot in buttom of name  -->
+
+                                                    <span class="flex flex-col items-start gap-2  ">
+
+                                                      
+
+
+                                                        {{ tchr.user_information?.first_name }} {{ tchr.user_information?.last_name }}
+                                                    
+                                                        <span class="text-muted text-small">
+                                                            ({{ tchr.code }})
+                                                        </span></span>
+
+                                                
+
+
+                                                    <a-tag v-if="isTeacherInTimetableForSub(sel.id, tchr.id)" color="blue" style="font-size:9px; padding:0 4px;">Scheduled</a-tag>
+                                              
+
+
+
+                                                 
+
+                                              
+                                                </div>
+                                            </a-select-option>
+                                        </a-select-opt-group>
+
+                                        
                                     </a-select>
                                 </a-col>
-                                <a-col :span="24">
-                                    <a-checkbox v-model:checked="sel.is_required" style="font-size: 11px;">
-                                        {{ t('required') }}
-                                    </a-checkbox>
-                                </a-col>
+
                             </a-row>
-                        </div>
+
+                        </a-card>
                         <a-empty v-if="addSubjectModal.selected.length === 0" :description="t('msg_not_selected_yet')" style="padding:16px 0" />
                     </div>
                 </a-card>
             </a-col>
         </a-row>
     </a-modal>
+
+
 </template>
+
+<style scoped>
+
+/* ១. បង្ខំឱ្យប្រអប់ Selector ធំ លាតតាម Content និងរៀបឱ្យចំកណ្ដាល */
+.custom-teacher-select:deep(.ant-select-selector) {
+    height: auto !important;
+    min-height: 40px !important; /* បងអាចដំឡើង ឬបន្ថយតាមចិត្ត */
+    display: flex !important;
+    align-items: center !important; 
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+}
+
+/* ២. កែប្រអប់បង្ហាញ Content (ពណ៌បៃតងរបស់បង) ឱ្យរត់មកកណ្ដាលដែរ */
+.custom-teacher-select:deep(.ant-select-selection-item) {
+    display: flex !important;
+    align-items: center !important;
+    line-height: normal !important; /* ដក line-height ចាស់ចេញ */
+    position: static !important;    /* ដក absolute ចេញដើម្បីឱ្យវា Fit តាម Flexbox */
+}
+
+/* ៣. ការពារកុំឱ្យប្រអប់ Search រុញ Layout ឱ្យខូច */
+.custom-teacher-select:deep(.ant-select-selection-search) {
+    position: absolute !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+
+}
+
+
+</style>
+
+
 
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { SearchOutlined, CheckCircleOutlined } from '@ant-design/icons-vue'
+import AvatarTable from '@/Pages/Components/AvatarTable.vue'
 
 const { t } = useI18n()
 import {
@@ -255,11 +376,19 @@ const toggleAllFiltered = () => {
         }
     });
 };
-const filteredTeachers = (subjectId) => {
-    if (!subjectId) return props.teachers
-    return props.teachers.filter(t => 
+/** Teachers who have this subject in their 'taught subjects' list */
+const assignedTeachersFor = (subjectId) => {
+    if (!subjectId) return []
+    return props.teachers.filter(t =>
         t.subjects?.some(s => s.id === subjectId)
     )
+}
+
+/** All other teachers (not in assignedTeachersFor) — used for custom override */
+const otherTeachersFor = (subjectId) => {
+    if (!subjectId) return props.teachers
+    const assignedIds = new Set(assignedTeachersFor(subjectId).map(t => t.id))
+    return props.teachers.filter(t => !assignedIds.has(t.id))
 }
 
 const isSubInTimetable = (subjectId) => {

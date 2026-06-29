@@ -22,8 +22,7 @@
 
     .data-table th {
         text-align: center;
-        color: #fff;
-        background-color: #2d9bd9;
+        color: #000000ff;
         /* បន្ថែមពណ៌ផ្ទៃស្រាលបន្តិចឲ្យដូចស្ទីល Excel */
     }
 </style>

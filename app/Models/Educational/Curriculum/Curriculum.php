@@ -33,7 +33,6 @@ class Curriculum extends Model
         'year_level',
         'max_students',
         'is_active',
-
         'telegram_chat_id',
     ];
 
@@ -133,10 +132,5 @@ class Curriculum extends Model
     public function enrollments()
     {
         return $this->hasMany(StudentEnrollment::class, 'curriculum_id');
-    }
-
-    public function telegramChat()
-    {
-        return $this->belongsTo(\App\Models\UserInformation\TelegramChat::class, 'telegram_chat_id');
     }
 }

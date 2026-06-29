@@ -1,6 +1,7 @@
 <template>
-    <a-modal v-model:open="isOpen" :title="t('assign_taught_subjects')" width="600px"
+    <a-modal v-model:open="isOpen" :title="t('assign_teacher_subjects')" width="600px"
         @ok="handleSubmit" :confirmLoading="submitting" @cancel="handleCancel" destroy-on-close>
+        
         
         <div class="mb-4">
             <a-input-search
@@ -13,6 +14,8 @@
 
         <a-list :data-source="subjects" :loading="loading" bordered size="small">
             <template #renderItem="{ item }">
+
+           
                 <a-list-item>
                     <template #actions>
                         <a-switch 
@@ -20,6 +23,10 @@
                             @change="(checked) => toggleSubject(item.id, checked)"
                         />
                     </template>
+
+
+
+
                     <a-list-item-meta :title="item.name" :description="item.code" />
                 </a-list-item>
             </template>

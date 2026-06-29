@@ -46,8 +46,12 @@ class PasswordResetLinkController extends Controller
         }
 
         // 4. ❌ FAILURE: Throw validation error (Inertia puts this in form.errors.email)
+        $message = $status === Password::RESET_THROTTLED
+            ? 'សូមរង់ចាំមួយរយៈសិន មុនពេលព្យាយាមម្តងទៀត។'
+            : 'មិនអាចរកឃើញអ៊ីមែលនេះនៅក្នុងប្រព័ន្ធទេ។ សូមពិនិត្យម្តងទៀត។';
+
         throw ValidationException::withMessages([
-            'email' => ['មិនអាចរកឃើញអ៊ីមែលនេះនៅក្នុងប្រព័ន្ធទេ។ សូមពិនិត្យម្តងទៀត។'],
+            'email' => [$message],
         ]);
     }
 }

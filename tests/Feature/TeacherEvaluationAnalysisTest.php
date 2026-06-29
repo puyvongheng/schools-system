@@ -295,4 +295,27 @@ class TeacherEvaluationAnalysisTest extends TestCase
         $this->assertTrue($strengths->contains(fn ($s) => $s['group_id'] === $groupPunctuality->id));
         $this->assertTrue($improvements->contains(fn ($i) => $i['group_id'] === $groupAttire->id));
     }
+
+    public function test_teacher_evaluation_report_word_export_works()
+    {
+        $admin = User::factory()->create();
+        $admin->givePermissionTo(\Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'evaluations.evaluations.view']));
+
+        $teacherUser = User::factory()->create();
+        $userInfo = \App\Models\UserInformation\UserInformation::create([
+            'user_id' => $teacherUser->id,
+            'first_name' => 'Sok',
+            'last_name' => 'San',
+            'gender' => 'male',
+        ]);
+        $teacher = Teacher::create([
+            'code' => 'TCH-TEST-99',
+            'user_information_id' => $userInfo->id,
+            'position' => 'teacher',
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('evaluation.reports.teacher.summaryWord', $teacher->id));
+        $response->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        $response->assertOk();
+    }
 }

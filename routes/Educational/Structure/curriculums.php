@@ -14,7 +14,12 @@ Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(
     Route::get('/curriculums/json', [CurriculumController::class, 'getJson'])->name('curriculums.json');
     Route::get('/curriculums/pdf', [CurriculumController::class, 'pdf'])->name('curriculums.pdf');
     Route::get('/curriculums/excel', [CurriculumController::class, 'excel'])->name('curriculums.excel');
+    Route::get('/curriculums/export-data', [CurriculumController::class, 'exportData'])->name('curriculums.export-data');
     Route::post('/curriculums/import', [CurriculumController::class, 'import'])->name('curriculums.import');
+    Route::post('/curriculums/import-preview', [CurriculumController::class, 'importPreview'])->name('curriculums.import-preview');
+    Route::post('/curriculums/import-check', [CurriculumController::class, 'importCheck'])->name('curriculums.import-check');
+    Route::post('/curriculums/import-final', [CurriculumController::class, 'importFinal'])->name('curriculums.import-final');
+    Route::get('/curriculums/export-template', [CurriculumController::class, 'exportTemplate'])->name('curriculums.export-template');
     Route::get('/curriculums/zip', [CurriculumController::class, 'zip'])->name('curriculums.zip');
     Route::post('/curriculums/batch-destroy', [CurriculumController::class, 'batchDestroy'])->name('curriculums.batch-destroy');
     Route::resource('curriculums', CurriculumController::class);

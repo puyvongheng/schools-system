@@ -271,7 +271,7 @@
 
             <PageHeader :title="t('personal_info')">
             <template #extra>
-                    <a-button v-if="hasPermission('academic.students.edit')" type="primary"  @click="showRegistrationDrawer = true" class="bg-green-600 border-none hover:bg-green-500">
+                    <a-button v-if="hasPermission('academic.students.edit') || hasPermission('academic.registrations.create')" type="primary"  @click="showRegistrationDrawer = true" class="bg-green-600 border-none hover:bg-green-500">
                         <BankOutlined /> ការចុះឈ្មោះ
                     </a-button>
                     <Link :href="route('educational.transcript.show', student.id)" v-if="hasPermission('academic.students.view')">
@@ -308,7 +308,7 @@
         </a-modal>
 
         <!-- Registration Drawer -->
-        <a-drawer v-model:open="showRegistrationDrawer" title="ចុះឈ្មោះសិក្សា និងបង់ប្រាក់ (Registration & Payment)" width="min(100vw, 850px)" destroy-on-close>
+        <a-drawer v-model:open="showRegistrationDrawer" title="ចុះឈ្មោះសិក្សា (Registration)" width="min(100vw, 850px)" destroy-on-close>
             <StudentRegistrationForm :student-id="student.id" />
         </a-drawer>
 
@@ -353,7 +353,7 @@
                             <a-progress :percent="100" size="small" status="success" />
                         </div>
                         <div class="mt-6 mb-6">
-                            <a-button type="primary" block size="large" @click="showRegistrationDrawer = true" v-if="hasPermission('academic.students.edit')">
+                            <a-button type="primary" block size="large" @click="showRegistrationDrawer = true" v-if="hasPermission('academic.students.edit') || hasPermission('academic.registrations.create')">
                                 <template #icon><BankOutlined /></template>
                                 ការចុះឈ្មោះ
                             </a-button>

@@ -29,9 +29,7 @@
         text-align: right;
     }
 
-    .text-blue {
-        color: #000080;
-    }
+
 
     body {
         font-family: 'battambang', sans-serif;

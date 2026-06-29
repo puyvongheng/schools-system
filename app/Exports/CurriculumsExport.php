@@ -30,6 +30,10 @@ class CurriculumsExport implements WithMultipleSheets
 
     protected function loadCurriculums(): Collection
     {
+        if (! empty($this->filters['template'])) {
+            return collect();
+        }
+
         $query = Curriculum::with([
             'majorDegreeLevel.major',
             'majorDegreeLevel.degreeLevel',

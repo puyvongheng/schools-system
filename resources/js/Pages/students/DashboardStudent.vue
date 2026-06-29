@@ -132,9 +132,9 @@ const getGradeTag = (color) => {
         <div class="flex items-center gap-3 mb-6">
           <div class="h-1 w-6 rounded-full" style="background: linear-gradient(90deg, #6366f1, #8b5cf6)"></div>
           <a-typography-title :level="5" class="!m-0 !text-slate-600 dark:!text-slate-400 font-semibold text-xs uppercase tracking-wider">
-            {{ enr.enrollment.curriculum?.majorDegreeLevel?.major?.name || 'Unknown Major' }}
+            {{ enr.enrollment.curriculum?.major_degree_level?.major?.name || 'Unknown Major' }}
             — ឆ្នាំ {{ enr.enrollment.curriculum?.year_level }}
-            ({{ enr.enrollment.curriculum?.studyShift?.name }})
+            ({{ enr.enrollment.curriculum?.study_shift?.name }})
           </a-typography-title>
         </div>
 
@@ -147,7 +147,13 @@ const getGradeTag = (color) => {
               :ranking="enr.ranking"
               :options="options"
             />
+
+               <!-- <pre>
+            {{ enr }}
+          </pre> -->
           </div>
+
+       
 
           <!-- Right Column: Subjects & Actions -->
           <div class="lg:col-span-5 space-y-6">
@@ -209,7 +215,15 @@ const getGradeTag = (color) => {
                       {{ sub.name }}
                     </div>
                     <div v-if="sub.teacher_name" class="text-[10px] text-slate-400 dark:text-slate-500 font-normal mt-0.5 flex items-center gap-1">
-                      <UserOutlined class="text-[9px]" /> {{ $t('teacher') || 'គ្រូបង្រៀន' }}: {{ sub.teacher_name }}
+                      <UserOutlined class="text-[9px]" />
+
+                      
+
+
+
+
+
+                      {{ sub.teacher_name }}
                     </div>
                     <div v-if="sub.last_input_date" class="text-[9px] text-slate-400 dark:text-slate-500 font-normal mt-0.5 flex items-center gap-1">
                       <CalendarOutlined class="text-[9px]" /> {{ $t('last_score_input') || 'បញ្ចូលពិន្ទុចុងក្រោយ' }}: {{ sub.last_input_date }}
@@ -291,3 +305,8 @@ const getGradeTag = (color) => {
     </div>
   </Deferred>
 </template>
+
+
+
+
+<!-- ​incontrooler add option enbile or no   option សូមរងចាំពិន្ទុគ្រូគ្រប់មុខទើបអាចវាយតម្លៃបាន -->

@@ -25,8 +25,8 @@ class StudentController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:academic.students.view', only: ['index', 'show', 'showJson', 'searchByCode', 'pdf', 'xls', 'cards_pdf']),
-            new Middleware('permission:academic.students.create', only: ['create', 'store']),
-            new Middleware('permission:academic.students.edit', only: ['edit', 'update', 'updateVerificationStatus']),
+            new Middleware('permission:academic.students.create', only: ['create', 'store', 'importExcel', 'exportTemplate', 'importPreview', 'importCheck', 'importFinal']),
+            new Middleware('permission:academic.students.edit', only: ['edit', 'update', 'updateVerificationStatus', 'bulkUpgrade']),
             new Middleware('permission:academic.students.delete', only: ['destroy']),
         ];
     }
@@ -943,6 +943,535 @@ class StudentController extends Controller implements HasMiddleware
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to import students. '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function importPreview(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|mimes:xlsx,xls',
+        ]);
+
+        try {
+            $array = \Maatwebsite\Excel\Facades\Excel::toArray(
+                new class implements \Maatwebsite\Excel\Concerns\WithHeadingRow
+                {
+                    // Empty inline import
+                },
+                $request->file('file')
+            );
+
+            $rows = $array[0] ?? [];
+
+            $formattedRows = array_map(function ($row) {
+                return [
+                    'code' => trim($row['code_optional'] ?? $row['code'] ?? ''),
+                    'email' => trim($row['email'] ?? ''),
+                    'first_name_khmer' => trim($row['first_name_khmer'] ?? ''),
+                    'last_name_khmer' => trim($row['last_name_khmer'] ?? ''),
+                    'first_name_latin' => trim($row['first_name_latin'] ?? ''),
+                    'last_name_latin' => trim($row['last_name_latin'] ?? ''),
+                    'gender' => trim($row['gender_malefemale'] ?? $row['gender'] ?? 'male'),
+                    'dob' => trim($row['date_of_birth_yyyy_mm_dd'] ?? $row['dob'] ?? ''),
+                    'phone' => trim($row['phone'] ?? ''),
+                    'major' => trim($row['major_name'] ?? $row['major'] ?? ''),
+                    'degree_level' => trim($row['degree_level'] ?? ''),
+                    'academic_year' => trim($row['academic_year_name'] ?? $row['academic_year'] ?? $row['academic_year_join'] ?? ''),
+                    'study_academic_year' => trim($row['study_academic_year'] ?? ''),
+                    'semester' => trim($row['semester'] ?? ''),
+                    'generation' => trim($row['generation'] ?? ''),
+                    'shift' => trim($row['shift'] ?? ''),
+                    'year_level' => trim($row['year_level_1_5'] ?? $row['year_level'] ?? '1'),
+                ];
+            }, $rows);
+
+            // Filter out completely empty rows
+            $formattedRows = array_values(array_filter($formattedRows, function ($row) {
+                return !empty($row['first_name_khmer']) || !empty($row['last_name_khmer']) || !empty($row['first_name_latin']) || !empty($row['last_name_latin']);
+            }));
+
+            // Perform check data logic before returning
+            $checkedData = $this->checkImportData($formattedRows);
+
+            return response()->json([
+                'success' => true,
+                'data' => $checkedData,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Import preview failed: '.$e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to parse Excel file: '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function importCheck(Request $request)
+    {
+        $request->validate([
+            'students' => 'required|array',
+        ]);
+
+        try {
+            $checkedData = $this->checkImportData($request->students);
+
+            return response()->json([
+                'success' => true,
+                'data' => $checkedData,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Import check failed: '.$e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to validate students: '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    private function checkImportData(array $rows): array
+    {
+        $checkedStudents = [];
+
+        $academicYears = AcademicYear::all();
+        $majors = Major::all();
+        $studyShifts = StudyShift::all();
+        $semesters = Semester::all();
+
+        foreach ($rows as $row) {
+            $email = trim($row['email'] ?? '');
+            $code = trim($row['code'] ?? '');
+
+            // ── Check existence ──────────────────────────────────────────────
+            $student = null;
+            if ($code) {
+                $student = Student::where('code', $code)->first();
+            }
+            if (!$student && $email) {
+                $user = \App\Models\User::where('email', $email)->first();
+                if ($user) {
+                    if ($user->userInformation) {
+                        $student = Student::where('user_information_id', $user->userInformation->id)->first();
+                    }
+                    if (!$student) {
+                        $student = Student::whereHas('userInformation', fn($u) => $u->where('user_id', $user->id))->first();
+                    }
+                }
+            }
+
+            // Clean string helper
+            $clean = function (?string $str) {
+                if ($str === null) return '';
+                $normalized = preg_replace('/[\s\x{200B}\x{200C}\x{200D}\x{FEFF}]+/u', '', $str);
+                return mb_strtolower($normalized, 'UTF-8');
+            };
+
+            // Resolve entry academic year id
+            $academicYearId = $row['academic_year_id'] ?? null;
+            $academicYear = null;
+            if ($academicYearId) {
+                $academicYear = $academicYears->firstWhere('id', $academicYearId);
+            }
+            if (!$academicYear && !empty($row['academic_year'])) {
+                $ayName = $clean($row['academic_year']);
+                $academicYear = $academicYears->first(fn($ay) => $clean($ay->name) === $ayName);
+            }
+            if (!$academicYear) {
+                $academicYear = $academicYears->sortByDesc('id')->first();
+            }
+            $row['academic_year_id'] = $academicYear ? $academicYear->id : null;
+            $row['academic_year'] = $academicYear ? $academicYear->name : '';
+
+            // Resolve class/study academic year id
+            $classAcademicYearId = $row['class_academic_year_id'] ?? null;
+            $classAcademicYear = null;
+            if ($classAcademicYearId) {
+                $classAcademicYear = $academicYears->firstWhere('id', $classAcademicYearId);
+            }
+            if (!$classAcademicYear && !empty($row['study_academic_year'])) {
+                $sayName = $clean($row['study_academic_year']);
+                $classAcademicYear = $academicYears->first(fn($ay) => $clean($ay->name) === $sayName);
+            }
+            // Fallback calculation if class academic year is not resolved yet
+            if (!$classAcademicYear && $academicYear) {
+                $numericYearLevel = (int) ($row['year_level'] ?? 1);
+                if ($numericYearLevel > 1) {
+                    if (preg_match('/^(\d{4})/', $academicYear->name, $matches)) {
+                        $startYear = (int) $matches[1];
+                        $classStartYear = $startYear + ($numericYearLevel - 1);
+                        $classEndYear = $classStartYear + 1;
+                        $classAcademicYearName = "{$classStartYear}-{$classEndYear}";
+
+                        $classAcademicYear = $academicYears->first(fn($ay) => $clean($ay->name) === $clean($classAcademicYearName));
+                    }
+                }
+            }
+            if (!$classAcademicYear) {
+                $classAcademicYear = $academicYear; // default to entry year
+            }
+            $row['class_academic_year_id'] = $classAcademicYear ? $classAcademicYear->id : null;
+            $row['study_academic_year'] = $classAcademicYear ? $classAcademicYear->name : '';
+
+            // Resolve semester
+            $semesterId = $row['semester_id'] ?? null;
+            $semester = null;
+            if ($semesterId) {
+                $semester = $semesters->firstWhere('id', $semesterId);
+            }
+            if (!$semester && !empty($row['semester']) && $classAcademicYear) {
+                $semName = $clean($row['semester']);
+                $semester = $semesters->where('academic_year_id', $classAcademicYear->id)
+                    ->first(fn($s) => $clean($s->name) === $semName);
+            }
+            if (!$semester && $classAcademicYear) {
+                $semester = $semesters->where('academic_year_id', $classAcademicYear->id)->first();
+            }
+            $row['semester_id'] = $semester ? $semester->id : null;
+
+            // Resolve Shift
+            $shiftId = $row['shift_id'] ?? null;
+            $shift = null;
+            if ($shiftId) {
+                $shift = $studyShifts->firstWhere('id', $shiftId);
+            }
+            if (!$shift && !empty($row['shift'])) {
+                $shName = $clean($row['shift']);
+                $shift = $studyShifts->first(fn($s) => $clean($s->name) === $shName);
+            }
+            if (!$shift) {
+                $shift = $studyShifts->first();
+            }
+            $row['shift_id'] = $shift ? $shift->id : null;
+
+            // Resolve Major
+            $majorId = $row['major_id'] ?? null;
+            $major = null;
+            if ($majorId) {
+                $major = $majors->firstWhere('id', $majorId);
+            }
+            if (!$major && !empty($row['major'])) {
+                $mName = $clean($row['major']);
+                $major = $majors->first(fn($m) => $clean($m->name) === $mName);
+            }
+            $row['major_id'] = $major ? $major->id : null;
+
+            // Resolve Degree Level
+            $degreeLevelId = $row['degree_level_id'] ?? null;
+            $row['degree_level_id'] = $degreeLevelId ? (int)$degreeLevelId : null;
+            if (!$row['degree_level_id'] && $major) {
+                $majorDegreeLevel = \App\Models\Educational\Structure\MajorDegreeLevel::where('major_id', $major->id)->first();
+                if ($majorDegreeLevel) {
+                    $row['degree_level_id'] = $majorDegreeLevel->degree_level_id;
+                }
+            }
+
+            // Determine status
+            $majorDegreeLevel = null;
+            if ($row['major_id'] && $row['degree_level_id']) {
+                $majorDegreeLevel = \App\Models\Educational\Structure\MajorDegreeLevel::where('major_id', $row['major_id'])
+                    ->where('degree_level_id', $row['degree_level_id'])
+                    ->first();
+            }
+
+            $curriculum = null;
+            if ($majorDegreeLevel && $classAcademicYear) {
+                $generation = null;
+                if (!empty($row['generation'])) {
+                    $genName = $clean($row['generation']);
+                    $generation = $academicYears->whereNotNull('generations')
+                        ->first(fn($ay) => $clean($ay->generations) === $genName);
+                }
+                if (!$generation) {
+                    $generation = $academicYears->whereNotNull('generations')->sortByDesc('id')->first();
+                }
+
+                $curriculum = \App\Models\Educational\Curriculum\Curriculum::where('major_degree_level_id', $majorDegreeLevel->id)
+                    ->where('academic_year_id', $classAcademicYear->id)
+                    ->where('semester_id', $row['semester_id'])
+                    ->where('generation_id', $generation ? $generation->id : null)
+                    ->where('year_level', $row['year_level'] ?: 1)
+                    ->where('shift_id', $row['shift_id'])
+                    ->first();
+            }
+
+            if (!$student) {
+                if ($curriculum) {
+                    $row['status'] = 'សិស្សថ្មី (នឹងត្រូវបង្កើត)';
+                    $row['status_color'] = 'success';
+                    $row['status_code'] = 'new';
+                } else {
+                    $row['status'] = 'សិស្សថ្មី តែថ្នាក់សិក្សាមិនទាន់បង្កើត';
+                    $row['status_color'] = 'warning';
+                    $row['status_code'] = 'class_not_found';
+                }
+            } else {
+                if ($curriculum) {
+                    $enrollment = \App\Models\Educational\Student\StudentEnrollment::where('student_id', $student->id)
+                        ->where('curriculum_id', $curriculum->id)
+                        ->first();
+
+                    if ($enrollment) {
+                        $row['status'] = 'និស្សិតមានហើយ និងមានថ្នាក់នេះ';
+                        $row['status_color'] = 'blue';
+                        $row['status_code'] = 'enrolled';
+                    } else {
+                        $row['status'] = 'និស្សិតមានហើយ តែគ្មានថ្នាក់នេះទេ';
+                        $row['status_color'] = 'orange';
+                        $row['status_code'] = 'not_enrolled';
+                    }
+                } else {
+                    $row['status'] = 'និស្សិតមានហើយ តែថ្នាក់សិក្សាមិនទាន់បង្កើត';
+                    $row['status_color'] = 'warning';
+                    $row['status_code'] = 'class_not_found';
+                }
+            }
+            $checkedStudents[] = $row;
+        }
+
+        return $checkedStudents;
+    }
+
+    public function importFinal(Request $request)
+    {
+        $request->validate([
+            'students' => 'required|array',
+        ]);
+
+        $autoCreateClasses = filter_var($request->input('auto_create_classes', false), FILTER_VALIDATE_BOOLEAN);
+
+        try {
+            $results = [];
+            $importedCount = 0;
+            $failedCount = 0;
+            $skippedCount = 0;
+
+            $academicYears = AcademicYear::all();
+            $majors = Major::all();
+            $studyShifts = StudyShift::all();
+            $semesters = Semester::all();
+
+            foreach ($request->students as $row) {
+                $email = trim($row['email'] ?? '');
+                $code = trim($row['code'] ?? '');
+                if (empty($row['first_name_khmer']) && empty($row['last_name_khmer']) && empty($row['first_name_latin']) && empty($row['last_name_latin'])) {
+                    $row['import_status'] = 'Skipped (រំលង): No name provided';
+                    $row['import_status_code'] = 'skipped';
+                    $results[] = $row;
+                    $skippedCount++;
+                    continue;
+                }
+
+                try {
+                    DB::beginTransaction();
+
+                    // Resolve Entry Academic Year
+                    $academicYearId = $row['academic_year_id'] ?? null;
+                    $academicYear = null;
+                    if ($academicYearId) {
+                        $academicYear = $academicYears->firstWhere('id', $academicYearId);
+                    }
+                    if (!$academicYear) {
+                        throw new \Exception('មិនអាចកំណត់ឆ្នាំចូលរៀនបានទេ (Could not resolve entry academic year)');
+                    }
+
+                    // Resolve Class Academic Year
+                    $classAcademicYearId = $row['class_academic_year_id'] ?? null;
+                    $classAcademicYear = null;
+                    if ($classAcademicYearId) {
+                        $classAcademicYear = $academicYears->firstWhere('id', $classAcademicYearId);
+                    }
+                    if (!$classAcademicYear) {
+                        $classAcademicYear = $academicYear; // default fallback
+                    }
+
+                    // Find or Create User/UserInfo/Student
+                    $student = null;
+                    if ($code) {
+                        $student = Student::where('code', $code)->first();
+                    }
+                    if (!$student && $email) {
+                        $user = \App\Models\User::where('email', $email)->first();
+                        if ($user) {
+                            if ($user->userInformation) {
+                                $student = Student::where('user_information_id', $user->userInformation->id)->first();
+                            }
+                            if (!$student) {
+                                $student = Student::whereHas('userInformation', fn($u) => $u->where('user_id', $user->id))->first();
+                            }
+                        }
+                    }
+
+                    $user = null;
+                    if ($student && $student->userInformation && $student->userInformation->user) {
+                        $user = $student->userInformation->user;
+                    }
+
+                    if ($email) {
+                        if (!$user) {
+                            $user = \App\Models\User::where('email', $email)->first();
+                        }
+                        if (!$user) {
+                            $user = \App\Models\User::create([
+                                'name' => trim(($row['first_name_latin'] ?? '') . ' ' . ($row['last_name_latin'] ?? '')) ?: 'Student',
+                                'email' => $email,
+                                'password' => \Illuminate\Support\Facades\Hash::make('password123'),
+                            ]);
+                            $user->assignRole('Student');
+                        }
+                    }
+
+                    $userInfo = null;
+                    if ($student) {
+                        $userInfo = $student->userInformation;
+                    }
+                    $userInfoData = [
+                        'first_name' => trim($row['first_name_khmer'] ?? ''),
+                        'last_name' => trim($row['last_name_khmer'] ?? ''),
+                        'latin_first_name' => trim($row['first_name_latin'] ?? ''),
+                        'latin_last_name' => trim($row['last_name_latin'] ?? ''),
+                        'gender' => strtolower(trim($row['gender'] ?? 'male')),
+                        'dob' => !empty($row['dob']) ? \Carbon\Carbon::parse($row['dob'])->format('Y-m-d') : null,
+                        'phone' => trim($row['phone'] ?? ''),
+                    ];
+                    if ($user) {
+                        $userInfoData['user_id'] = $user->id;
+                    }
+
+                    if ($userInfo) {
+                        $userInfo->update(array_filter($userInfoData, fn($val) => $val !== '' && $val !== null));
+                    } else {
+                        $userInfo = UserInformation::create($userInfoData);
+                    }
+
+                    if ($student) {
+                        $student->update([
+                            'user_information_id' => $userInfo->id,
+                            'academic_year_id' => $academicYear->id,
+                        ]);
+                        if ($code && $student->code !== $code) {
+                            $codeExists = Student::where('code', $code)->where('id', '!=', $student->id)->exists();
+                            if (!$codeExists) {
+                                $student->update(['code' => $code]);
+                            }
+                        }
+                    } else {
+                        $student = Student::create([
+                            'code' => $code ?: 'STU-' . strtoupper(substr(uniqid(), -6)),
+                            'user_information_id' => $userInfo->id,
+                            'academic_year_id' => $academicYear->id,
+                            'verification_status' => 'pending',
+                            'status' => 'active',
+                        ]);
+                    }
+
+                    // Resolve Major Degree Level Curriculum
+                    if ($row['major_id'] && $row['degree_level_id']) {
+                        $majorDegreeLevel = \App\Models\Educational\Structure\MajorDegreeLevel::where('major_id', $row['major_id'])
+                            ->where('degree_level_id', $row['degree_level_id'])
+                            ->first();
+
+                        if ($majorDegreeLevel) {
+                            $semester = null;
+                            if ($row['semester_id']) {
+                                $semester = $semesters->firstWhere('id', $row['semester_id']);
+                            }
+
+                            $shift = null;
+                            if ($row['shift_id']) {
+                                $shift = $studyShifts->firstWhere('id', $row['shift_id']);
+                            }
+
+                            $generation = null;
+                            if (!empty($row['generation'])) {
+                                $cleanGen = preg_replace('/[\s\x{200B}\x{200C}\x{200D}\x{FEFF}]+/u', '', $row['generation']);
+                                $generation = $academicYears->whereNotNull('generations')
+                                    ->first(fn($ay) => mb_strtolower(preg_replace('/[\s\x{200B}\x{200C}\x{200D}\x{FEFF}]+/u', '', $ay->generations), 'UTF-8') === mb_strtolower($cleanGen, 'UTF-8'));
+                            }
+                            if (!$generation) {
+                                $generation = $academicYears->whereNotNull('generations')->sortByDesc('id')->first();
+                            }
+
+                            $curriculum = \App\Models\Educational\Curriculum\Curriculum::where('major_degree_level_id', $majorDegreeLevel->id)
+                                ->where('academic_year_id', $classAcademicYear->id)
+                                ->where('semester_id', $semester ? $semester->id : null)
+                                ->where('generation_id', $generation ? $generation->id : null)
+                                ->where('year_level', $row['year_level'] ?: 1)
+                                ->where('shift_id', $shift ? $shift->id : null)
+                                ->first();
+
+                            if (!$curriculum) {
+                                if (!$autoCreateClasses) {
+                                    throw new \Exception('ថ្នាក់សិក្សាមិនទាន់បង្កើត (Class curriculum not created)');
+                                }
+
+                                $curriculumName = 'Year ' . ($row['year_level'] ?: 1) . ' - ' . ($semester ? $semester->name : '1');
+                                $major = $majors->firstWhere('id', $row['major_id']);
+                                if ($major) {
+                                    $curriculumName .= ' - ' . $major->name;
+                                }
+                                if ($shift) {
+                                    $curriculumName .= ' (' . $shift->name . ')';
+                                }
+
+                                $curriculum = \App\Models\Educational\Curriculum\Curriculum::create([
+                                    'name' => $curriculumName,
+                                    'major_degree_level_id' => $majorDegreeLevel->id,
+                                    'academic_year_id' => $classAcademicYear->id,
+                                    'semester_id' => $semester ? $semester->id : null,
+                                    'generation_id' => $generation ? $generation->id : null,
+                                    'shift_id' => $shift ? $shift->id : null,
+                                    'year_level' => $row['year_level'] ?: 1,
+                                    'is_active' => true,
+                                ]);
+                            }
+
+                            if ($curriculum) {
+                                $enrollment = \App\Models\Educational\Student\StudentEnrollment::where('student_id', $student->id)
+                                    ->where('curriculum_id', $curriculum->id)->first();
+                                if ($enrollment) {
+                                    $enrollment->update([
+                                        'curriculum_id' => $curriculum->id,
+                                        'semester_id' => $curriculum->semester_id,
+                                        'status' => 'active',
+                                    ]);
+                                } else {
+                                    \App\Models\Educational\Student\StudentEnrollment::create([
+                                        'student_id' => $student->id,
+                                        'curriculum_id' => $curriculum->id,
+                                        'academic_year_id' => $classAcademicYear->id,
+                                        'semester_id' => $curriculum->semester_id,
+                                        'status' => 'active',
+                                    ]);
+                                }
+                            }
+                        }
+                    }
+                    DB::commit();
+                    $row['import_status'] = 'Success (ជោគជ័យ)';
+                    $row['import_status_code'] = 'success';
+                    $importedCount++;
+                } catch (\Exception $e) {
+                    DB::rollBack();
+                    $row['import_status'] = 'Failed (បរាជ័យ): '.$e->getMessage();
+                    $row['import_status_code'] = 'failed';
+                    $failedCount++;
+                }
+                $results[] = $row;
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => "Import complete. Success: $importedCount, Failed: $failedCount, Skipped: $skippedCount",
+                'results' => $results,
+                'imported_count' => $importedCount,
+                'failed_count' => $failedCount,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Import final failed: '.$e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to save imported students: '.$e->getMessage(),
             ], 500);
         }
     }

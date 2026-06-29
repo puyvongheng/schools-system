@@ -6,7 +6,7 @@ use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Curriculum\Curriculum;
 use App\Models\Educational\Student\Student;
 use App\Models\Educational\Student\StudentEnrollment;
-use App\Models\Educational\Student\StudentRegistration;
+
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -72,35 +72,15 @@ class PromoteStudentsJob implements ShouldQueue
 
                     $type = ($currentEn->semester_id == 1) ? 'next_semester' : 'next_year';
 
-                    if ($type === 'next_semester') {
-                        StudentEnrollment::firstOrCreate([
-                            'student_id' => $student->id,
-                            'curriculum_id' => $targetCurriculum->id,
-                            'academic_year_id' => $targetCurriculum->academic_year_id,
-                            'semester_id' => $targetCurriculum->semester_id,
-                        ], [
-                            'student_registration_id' => $currentEn->student_registration_id,
-                            'status' => 'registered',
-                            'remarks' => 'Super-Auto Promoted via Job',
-                        ]);
-                    } else {
-                        $newReg = StudentRegistration::firstOrCreate([
-                            'student_id' => $student->id,
-                            'academic_year_id' => $targetCurriculum->academic_year_id,
-                        ], [
-                            'major_degree_level_id' => $targetCurriculum->major_degree_level_id,
-                            'year_level' => $targetCurriculum->year_level,
-                        ]);
-                        StudentEnrollment::firstOrCreate([
-                            'student_id' => $student->id,
-                            'curriculum_id' => $targetCurriculum->id,
-                        ], [
-                            'student_registration_id' => $newReg->id,
-                            'semester_id' => $targetCurriculum->semester_id,
-                            'academic_year_id' => $targetCurriculum->academic_year_id,
-                            'status' => 'registered',
-                        ]);
-                    }
+                    StudentEnrollment::firstOrCreate([
+                        'student_id' => $student->id,
+                        'curriculum_id' => $targetCurriculum->id,
+                        'academic_year_id' => $targetCurriculum->academic_year_id,
+                        'semester_id' => $targetCurriculum->semester_id,
+                    ], [
+                        'status' => 'registered',
+                        'remarks' => 'Super-Auto Promoted via Job',
+                    ]);
                 });
             } catch (\Exception $e) {
                 Log::error("Error promoting student {$student->id}: ".$e->getMessage());

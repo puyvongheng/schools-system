@@ -10,7 +10,6 @@ use App\Models\Educational\Structure\Major;
 use App\Models\Educational\Structure\MajorDegreeLevel;
 use App\Models\Educational\Student\Student;
 use App\Models\Educational\Student\StudentEnrollment;
-use App\Models\Educational\Student\StudentRegistration;
 use App\Models\Educational\Timetable\StudyShift;
 use App\Models\User;
 use App\Models\UserInformation\UserInformation;
@@ -283,20 +282,20 @@ class StudentRegistrationController extends Controller implements HasMiddleware
 
     public function show(string $id)
     {
-        $reg = StudentRegistration::with([
+        $enrollment = StudentEnrollment::with([
             'student.userInformation',
-            'majorDegreeLevel.major',
-            'academicYear',
+            'curriculum.majorDegreeLevel.major',
+            'curriculum.academicYear',
         ])->findOrFail($id);
 
         $data = [
-            'id' => $reg->id,
+            'id' => $enrollment->id,
             'total_due' => 0.0,
             'total_paid' => 0.0,
             'remaining_balance' => 0.0,
-            'student_name' => $reg->student->userInformation->full_name ?? '-',
-            'major_name' => $reg->majorDegreeLevel->major->name ?? '-',
-            'academic_year' => $reg->academicYear->name ?? '-',
+            'student_name' => $enrollment->student->userInformation->full_name ?? '-',
+            'major_name' => $enrollment->curriculum->majorDegreeLevel->major->name ?? '-',
+            'academic_year' => $enrollment->curriculum->academicYear->name ?? '-',
         ];
 
         return response()->json(['success' => true, 'data' => $data]);
@@ -388,32 +387,35 @@ class StudentRegistrationController extends Controller implements HasMiddleware
         ]);
 
         try {
-            // Check if student already registered for this year/major
-            $exists = StudentRegistration::where('student_id', $validated['student_id'])
+            // Find all active curriculums matching the criteria
+            $curriculums = Curriculum::where('major_degree_level_id', $validated['major_degree_level_id'])
                 ->where('academic_year_id', $validated['academic_year_id'])
-                ->where('major_degree_level_id', $validated['major_degree_level_id'])
-                ->where('year_level', $validated['year_level'])
-                ->first();
+                ->where('year_level', $validated['year_level'] ?? 1)
+                ->where('is_active', true)
+                ->get();
 
-            if ($exists) {
+            if ($curriculums->isEmpty()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'សិស្សនេះបានចុះឈ្មោះសម្រាប់ឆ្នាំសិក្សា និងថ្នាក់នេះរួចហើយ ❌',
+                    'message' => 'មិនមានថ្នាក់សិក្សាណាមួយត្រូវបានរកឃើញសម្រាប់ព័ត៌មានខាងលើទេ ❌',
                 ], 400);
             }
 
-            $reg = StudentRegistration::create([
-                'student_id' => $validated['student_id'],
-                'academic_year_id' => $validated['academic_year_id'],
-                'major_degree_level_id' => $validated['major_degree_level_id'],
-                'year_level' => $validated['year_level'] ?? 1,
-                'created_by' => auth()->id(),
-            ]);
+            foreach ($curriculums as $curr) {
+                StudentEnrollment::firstOrCreate([
+                    'student_id' => $validated['student_id'],
+                    'curriculum_id' => $curr->id,
+                    'academic_year_id' => $curr->academic_year_id,
+                    'semester_id' => $curr->semester_id,
+                ], [
+                    'status' => 'registered',
+                ]);
+            }
 
             return response()->json([
                 'success' => true,
                 'data' => [
-                    'id' => $reg->id,
+                    'id' => $curriculums->first()->id, // Return first curriculum id as virtual registration id
                 ],
             ]);
         } catch (\Exception $e) {
@@ -443,14 +445,14 @@ class StudentRegistrationController extends Controller implements HasMiddleware
 
     public function getRegistrationsJson(Request $request)
     {
-        $query = StudentRegistration::with([
+        $query = StudentEnrollment::with([
             'student.userInformation',
-            'majorDegreeLevel.major',
-            'majorDegreeLevel.degreeLevel',
+            'curriculum.majorDegreeLevel.major',
+            'curriculum.majorDegreeLevel.degreeLevel',
+            'curriculum.academicYear',
+            'curriculum.studyShift',
+            'semester',
             'academicYear',
-            'enrollments.curriculum.studyShift',
-            'enrollments.academicYear',
-            'enrollments.semester',
         ]);
 
         if ($request->filled('search')) {
@@ -468,26 +470,49 @@ class StudentRegistrationController extends Controller implements HasMiddleware
             $query->where('academic_year_id', $request->academic_year_id);
         }
 
-        if ($request->filled('major_degree_level_id')) {
-            $query->where('major_degree_level_id', $request->major_degree_level_id);
-        }
-
         if ($request->filled('student_id')) {
             $query->where('student_id', $request->student_id);
         }
 
-        $paginated = $query->latest()->paginate($request->input('per_page', 10));
+        $enrollments = $query->latest()->get();
 
-        $paginated->getCollection()->transform(function ($reg) {
-            $reg->balance = 0.0;
-            $reg->major_name = $reg->majorDegreeLevel?->major?->name;
-
-            return $reg;
+        // Group enrollments to mimic registrations: grouped by student_id, academic_year_id, major_degree_level_id, year_level
+        $grouped = $enrollments->groupBy(function ($en) {
+            return $en->student_id . '-' . ($en->curriculum?->academic_year_id ?? $en->academic_year_id) . '-' . ($en->curriculum?->major_degree_level_id) . '-' . ($en->curriculum?->year_level ?? 1);
         });
 
+        $registrationRecords = $grouped->map(function ($group, $key) {
+            $first = $group->first();
+            
+            // Build a virtual registration record
+            return (object) [
+                'id' => $first->id,
+                'student_id' => $first->student_id,
+                'student' => $first->student,
+                'academic_year_id' => $first->curriculum?->academic_year_id ?? $first->academic_year_id,
+                'academic_year' => $first->curriculum?->academicYear ?? $first->academicYear,
+                'major_degree_level_id' => $first->curriculum?->major_degree_level_id,
+                'major_degree_level' => $first->curriculum?->majorDegreeLevel,
+                'major_name' => $first->curriculum?->majorDegreeLevel?->major?->name,
+                'year_level' => $first->curriculum?->year_level ?? 1,
+                'status' => $first->status,
+                'balance' => 0.0,
+                'remarks' => $first->remarks,
+                'created_at' => $first->created_at,
+                'updated_at' => $first->updated_at,
+                'enrollments' => $group->values()->all(),
+            ];
+        })->values();
+
+        // Paginate manually
+        $perPage = $request->input('per_page', 10);
+        $page = $request->input('page', 1);
+        $total = $registrationRecords->count();
+        $items = $registrationRecords->slice(($page - 1) * $perPage, $perPage)->values()->all();
+
         return response()->json([
-            'data' => $paginated->items(),
-            'total' => $paginated->total(),
+            'data' => $items,
+            'total' => $total,
             'filters' => [
                 'academic_years' => AcademicYear::orderBy('name', 'desc')->get(['id', 'name']),
                 'major_degree_levels' => MajorDegreeLevel::with(['major', 'degreeLevel'])->get()->sortBy('major.name')->values(),
@@ -503,8 +528,8 @@ class StudentRegistrationController extends Controller implements HasMiddleware
         ]);
 
         try {
-            $reg = StudentRegistration::findOrFail($id);
-            $reg->update($validated);
+            $enrollment = StudentEnrollment::findOrFail($id);
+            $enrollment->update($validated);
 
             return response()->json(['success' => true, 'message' => 'បានធ្វើបច្ចុប្បន្នភាពជោគជ័យ']);
         } catch (\Exception $e) {
@@ -515,12 +540,8 @@ class StudentRegistrationController extends Controller implements HasMiddleware
     public function deleteRegistration($id)
     {
         try {
-            $reg = StudentRegistration::findOrFail($id);
-
-            // Delete associated enrollments (if any)
-            $reg->enrollments()->delete();
-
-            $reg->delete();
+            $enrollment = StudentEnrollment::findOrFail($id);
+            StudentEnrollment::deleteEnrollment($enrollment->id);
 
             return response()->json(['success' => true, 'message' => 'បានលុបទិន្នន័យជោគជ័យ ✅']);
         } catch (\Exception $e) {
@@ -549,15 +570,10 @@ class StudentRegistrationController extends Controller implements HasMiddleware
 
         if ($request->filled('student_id')) {
             $studentId = $request->student_id;
-            $regId = $request->registration_id;
 
-            // If we have a specific registration, don't show curriculums the student is ALREADY enrolled in FOR THIS REGISTRATION
             // If No registration_id, we can show curriculums they aren't in yet.
-            $query->whereDoesntHave('enrollments', function ($q) use ($studentId, $regId) {
+            $query->whereDoesntHave('enrollments', function ($q) use ($studentId) {
                 $q->where('student_id', $studentId);
-                if ($regId) {
-                    $q->where('student_registration_id', $regId);
-                }
             });
         }
 
@@ -632,17 +648,6 @@ class StudentRegistrationController extends Controller implements HasMiddleware
             $errors = [];
 
             foreach ($validated['student_ids'] as $studentId) {
-                // Find most recent registration for this student
-                $reg = StudentRegistration::where('student_id', $studentId)
-                    ->latest()
-                    ->first();
-
-                if (! $reg) {
-                    $errors[] = "Student ID $studentId has no registration.";
-
-                    continue;
-                }
-
                 // Skip if already enrolled in this curriculum
                 $exists = StudentEnrollment::where('student_id', $studentId)
                     ->where('curriculum_id', $cur->id)
@@ -654,8 +659,7 @@ class StudentRegistrationController extends Controller implements HasMiddleware
 
                 StudentEnrollment::create([
                     'student_id' => $studentId,
-                    'student_registration_id' => $reg->id,
-                    'academic_year_id' => $cur->academic_year_id ?? $reg->academic_year_id,
+                    'academic_year_id' => $cur->academic_year_id,
                     'curriculum_id' => $cur->id,
                     'semester_id' => $cur->semester_id,
                     'enrollment_date' => now(),
@@ -699,36 +703,41 @@ class StudentRegistrationController extends Controller implements HasMiddleware
         try {
             DB::beginTransaction();
 
+            $curriculums = Curriculum::where('major_degree_level_id', $validated['major_degree_level_id'])
+                ->where('academic_year_id', $validated['academic_year_id'])
+                ->where('year_level', $validated['year_level'] ?? 1)
+                ->where('is_active', true)
+                ->get();
+
+            if ($curriculums->isEmpty()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'មិនមានថ្នាក់សិក្សាណាមួយត្រូវបានរកឃើញសម្រាប់ព័ត៌មានខាងលើទេ ❌',
+                ], 400);
+            }
+
             $count = 0;
             foreach ($validated['student_ids'] as $studentId) {
-                // Check for year level progression (Sequential: 1 > 2 > 3 > 4)
-                $latestReg = StudentRegistration::where('student_id', $studentId)
-                    ->where('major_degree_level_id', $validated['major_degree_level_id'])
-                    ->orderBy('year_level', 'desc')
-                    ->first();
-
-                $expectedYear = $latestReg ? $latestReg->year_level + 1 : 1;
-                $requestedYear = $validated['year_level'] ?? 1;
-
-                if ($requestedYear != $expectedYear) {
-                    continue;
+                foreach ($curriculums as $curr) {
+                    $enrollment = StudentEnrollment::firstOrCreate([
+                        'student_id' => $studentId,
+                        'curriculum_id' => $curr->id,
+                        'academic_year_id' => $curr->academic_year_id,
+                        'semester_id' => $curr->semester_id,
+                    ], [
+                        'status' => 'active',
+                    ]);
+                    if ($enrollment->wasRecentlyCreated) {
+                        $count++;
+                    }
                 }
-
-                StudentRegistration::create([
-                    'student_id' => $studentId,
-                    'academic_year_id' => $validated['academic_year_id'],
-                    'major_degree_level_id' => $validated['major_degree_level_id'],
-                    'year_level' => $requestedYear,
-                    'created_by' => auth()->id(),
-                ]);
-                $count++;
             }
 
             DB::commit();
 
             return response()->json([
                 'success' => true,
-                'message' => "បានចុះឈ្មោះ (Financial) សិស្ស $count នាក់ជោគជ័យ ✅",
+                'message' => "បានចុះឈ្មោះសិស្ស $count នាក់ជោគជ័យ ✅",
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
@@ -743,6 +752,9 @@ class StudentRegistrationController extends Controller implements HasMiddleware
             return response()->json([
                 'academic_years' => AcademicYear::orderBy('name', 'desc')->get(['id', 'name']),
                 'major_degree_levels' => MajorDegreeLevel::with(['major', 'degreeLevel'])->get()->sortBy(fn ($m) => $m->major?->name)->values(),
+                'semesters' => Semester::getCachedList(),
+                'generations' => AcademicYear::getCachedList()->whereNotNull('generations')->values(),
+                'shifts' => StudyShift::getCachedList(),
             ]);
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
@@ -751,15 +763,24 @@ class StudentRegistrationController extends Controller implements HasMiddleware
 
     public function registrationPdf($id)
     {
-        $registration = StudentRegistration::with([
+        $enrollment = StudentEnrollment::with([
             'student.userInformation.birthAddress',
             'student.userInformation.currentAddress',
             'student.userInformation.mom',
             'student.userInformation.dad',
-            'academicYear',
-            'majorDegreeLevel.major',
-            'majorDegreeLevel.degreeLevel',
+            'curriculum.academicYear',
+            'curriculum.majorDegreeLevel.major',
+            'curriculum.majorDegreeLevel.degreeLevel',
         ])->findOrFail($id);
+
+        $registration = (object) [
+            'id' => $enrollment->id,
+            'student' => $enrollment->student,
+            'academic_year' => $enrollment->curriculum?->academicYear ?? $enrollment->academicYear,
+            'majorDegreeLevel' => $enrollment->curriculum?->majorDegreeLevel,
+            'year_level' => $enrollment->curriculum?->year_level ?? 1,
+            'created_at' => $enrollment->created_at,
+        ];
 
         $html = view('Educational.pdf.registration_contract', compact('registration'))->render();
 

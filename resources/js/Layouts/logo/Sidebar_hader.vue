@@ -44,13 +44,9 @@
           class="relative flex flex-col justify-center
                  whitespace-nowrap overflow-hidden"
         >
-          <!-- APP NAME -->
-          <a-typography-text
-            class="
-               "
-          >
-             National Meanchey University 
-          </a-typography-text>
+     
+
+សាកលវិទ្យាល័យជាតិមានជ័យ
 
           <!-- ACTIVE ROLE BADGE -->
           <div 
@@ -58,6 +54,7 @@
             class="inline-flex items-center  py-0.5 !mt-1.5 self-start"
             :style="{ borderColor: activeRole.color + '40' }"
           >
+          
 
             <div 
               class="w-2 h-2 rounded-full mr-1.5 animate-pulse" 

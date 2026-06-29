@@ -1,5 +1,5 @@
 <template>
-    <a-modal :open="open" :title="`ចុះឈ្មោះចូលរៀនជាក្រុម (Bulk Class Assignment) - ${studentIds.length} នាក់`" @ok="handleOk" @cancel="$emit('update:open', false)" :confirm-loading="submitting" width="600px">
+    <a-modal :open="open" :title="`ចុះឈ្មោះចូលរៀនជាក្រុម  - ${studentIds.length} នាក់`" @ok="handleOk" @cancel="$emit('update:open', false)" :confirm-loading="submitting" width="600px">
         <div class="mb-6 p-4 bg-purple-50 rounded-xl border border-purple-100 flex items-center gap-3">
             <div class="w-10 h-10 rounded-lg bg-purple-600 flex items-center justify-center text-white">
                 <i class="fa-solid fa-users-rectangle"></i>
@@ -33,7 +33,7 @@
                 <a-col :span="12">
                     <a-form-item label="ឆមាស (Semester)">
                         <a-select v-model:value="form.semester_id" placeholder="ជ្រើសរើសឆមាស" allow-clear @change="onFilterChange">
-                            <a-select-option v-for="sem in dropdowns.semesters" :key="sem.id" :value="sem.id">ឆមាសទី {{ sem.name }}</a-select-option>
+                            <a-select-option v-for="sem in filteredSemesters" :key="sem.id" :value="sem.id">ឆមាសទី {{ sem.name }}</a-select-option>
                         </a-select>
                     </a-form-item>
                 </a-col>
@@ -70,15 +70,15 @@
             <a-divider style="margin: 8px 0" />
 
             <!-- Available Classes dropdown -->
-            <a-form-item label="ជ្រើសរើស ឆមាស/វេន/ក្រុមសិក្សា (Available Classes)" :required="!autoCreateClass">
+            <a-form-item label="ជ្រើសរើស ឆមាស/វេន/ក្រុមសិក្សា" :required="!autoCreateClass">
                 <a-select
                     v-if="!autoCreateClass"
                     v-model:value="form.curriculum_id"
-                    placeholder="Choose a class..."
+                    :placeholder="isAllFiltersSelected ? 'Choose a class...' : 'សូមជ្រើសរើសព័ត៌មានខាងលើទាំងអស់ជាមុនសិន'"
                     :loading="loadingCurriculums"
                     show-search
                     option-filter-prop="label"
-                    :disabled="autoCreateClass"
+                    :disabled="autoCreateClass || !isAllFiltersSelected"
                 >
                     <a-select-option v-for="c in curriculums" :key="c.id" :value="c.id" :label="getCurriculumLabel(c)">
                         <div class="py-1">
@@ -94,12 +94,28 @@
                     </a-select-option>
                 </a-select>
 
+                <!-- Selected Class Detail Preview -->
+                <div v-if="selectedCurriculumDetail" class="mt-3 p-4 bg-purple-50 rounded-xl border border-purple-100 space-y-2">
+                    <h5 class="m-0 text-xs font-black text-purple-700 uppercase tracking-wider">ព័ត៌មានលម្អិតថ្នាក់សិក្សា </h5>
+                    <div class="grid grid-cols-2 gap-2 text-xs text-gray-700 mt-2">
+                        <div><strong>🏫 ថ្នាក់/ក្រុមសិក្សា:</strong> {{ selectedCurriculumDetail.group?.name || selectedCurriculumDetail.name }}</div>
+                        <div><strong>⏰ វេនសិក្សា:</strong> {{ selectedCurriculumDetail.shift?.name || selectedCurriculumDetail.study_shift?.name || selectedCurriculumDetail.studyShift?.name }}</div>
+                        <div><strong>🗓️ ឆមាស:</strong> ឆមាសទី {{ selectedCurriculumDetail.semester?.name }}</div>
+                        <div><strong>🎓 ឆ្នាំទី:</strong> ឆ្នាំទី {{ selectedCurriculumDetail.year_level }}</div>
+                        <div><strong>🏷️ ជំនាន់:</strong> ជំនាន់ទី {{ selectedCurriculumDetail.generation?.generations || selectedCurriculumDetail.generation?.name }}</div>
+                        <div><strong>📅 ឆ្នាំសិក្សា:</strong> {{ selectedCurriculumDetail.academic_year?.name || selectedCurriculumDetail.academicYear?.name }}</div>
+                    </div>
+                    <div class="text-[11px] text-gray-500 pt-1 border-t border-purple-200/50">
+                        <strong>📚 ជំនាញ:</strong> {{ selectedCurriculumDetail.major_degree_level?.major?.name }} - {{ selectedCurriculumDetail.major_degree_level?.degree_level?.name }}
+                    </div>
+                </div>
+
                 <!-- Auto-create toggle: shown when no classes found and filters are applied -->
                 <div v-if="showAutoCreateToggle" class="mt-3 p-4 rounded-xl border-2 border-dashed transition-all duration-300"
-                    :class="autoCreateClass ? 'border-orange-400 bg-orange-50' : 'border-gray-300 bg-gray-50'">
+                    :class="autoCreateClass ? 'border-orange-400' : 'border-gray-300 '">
                     <div class="flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3">
-                            <div class="w-9 h-9 rounded-lg flex items-center justify-center text-white text-sm"
+                            <div class="w-9 h-9 rounded-lg flex items-center justify-center  text-sm"
                                 :class="autoCreateClass ? 'bg-orange-500' : 'bg-gray-400'">
                                 <i class="fa-solid fa-wand-magic-sparkles"></i>
                             </div>
@@ -157,9 +173,13 @@
                     </div>
                 </div>
 
+                <!-- Helper message if not all filters are selected -->
+                <div v-if="!isAllFiltersSelected" class="mt-2 text-center p-4 bg-gray-50 rounded-xl border border-gray-100 text-gray-400 text-xs">
+                    ⚠️ សូមជ្រើសរើសព័ត៌មានខាងលើទាំងអស់ ដើម្បីបង្ហាញថ្នាក់សិក្សាដែលមាន ឬបង្កើតថ្មី។
+                </div>
                 <!-- Empty state message when loading is done but no classes and toggle not shown -->
-                <div v-if="!loadingCurriculums && curriculums.length === 0 && !showAutoCreateToggle && hasAnyFilter" class="mt-2">
-                    <a-empty description="រក​មិន​ឃើញ​ថ្នាក់​សិក្សា​ — សូម​បំពេញ​ព័ត៌​មាន​ចំបាច់​ (ឆ្នាំ, ជំនាញ, ឆមាស) ដើម្បី​ប្រើ​ការ​បង្កើត​ស្វ័យ​ប្រវត្តិ" :image-size="50" />
+                <div v-else-if="!loadingCurriculums && curriculums.length === 0 && !showAutoCreateToggle" class="mt-2">
+                    <a-empty description="រក​មិន​ឃើញ​ថ្នាក់​សិក្សា​សម្រាប់​លក្ខខណ្ឌ​ខាង​លើ​ទេ" :image-size="50" />
                 </div>
             </a-form-item>
         </a-form>
@@ -199,23 +219,41 @@ const hasRequiredFiltersForAutoCreate = computed(() =>
     form.academic_year_id && form.major_degree_level_id && form.semester_id
 );
 
-// Check if any filter is applied at all
-const hasAnyFilter = computed(() =>
-    form.academic_year_id || form.major_degree_level_id || form.semester_id ||
-    form.year_level || form.generation_id || form.shift_id
+const filteredSemesters = computed(() => {
+    if (!form.academic_year_id || !props.dropdowns.semesters) return [];
+    return props.dropdowns.semesters.filter(s => s.academic_year_id === form.academic_year_id);
+});
+
+watch(() => form.academic_year_id, () => {
+    form.semester_id = null;
+});
+
+// Check if all 6 filters are selected
+const isAllFiltersSelected = computed(() =>
+    form.academic_year_id &&
+    form.major_degree_level_id &&
+    form.semester_id &&
+    form.year_level &&
+    form.generation_id &&
+    form.shift_id
 );
 
-// Show the auto-create toggle only when:
-// - not loading
-// - no classes were found
-// - all required minimum filters are set
 const showAutoCreateToggle = computed(() =>
+    isAllFiltersSelected.value &&
     !loadingCurriculums.value &&
-    curriculums.value.length === 0 &&
-    hasRequiredFiltersForAutoCreate.value
+    curriculums.value.length === 0
 );
+
+const selectedCurriculumDetail = computed(() => {
+    if (!form.curriculum_id) return null;
+    return curriculums.value.find(c => c.id === form.curriculum_id) || null;
+});
 
 const fetchCurriculums = async () => {
+    if (!isAllFiltersSelected.value) {
+        curriculums.value = [];
+        return;
+    }
     loadingCurriculums.value = true;
     autoCreateClass.value = false; // reset toggle on new fetch
     form.curriculum_id = null;
@@ -231,6 +269,9 @@ const fetchCurriculums = async () => {
             }
         });
         curriculums.value = res.data.curriculums;
+        if (curriculums.value && curriculums.value.length === 1) {
+            form.curriculum_id = curriculums.value[0].id;
+        }
     } catch (err) {
         message.error('មិនអាចទាញយកទិន្នន័យថ្នាក់សិក្សាបានទេ ❌');
         console.error(err);

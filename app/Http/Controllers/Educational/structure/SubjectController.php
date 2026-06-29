@@ -19,7 +19,7 @@ class SubjectController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:academic.subjects.view', only: ['index', 'pdf']),
-            new Middleware('permission:academic.subjects.create', only: ['store', 'assignTeachers', 'exportTemplate', 'importExcel']),
+            new Middleware('permission:academic.subjects.create', only: ['store', 'assignTeachers', 'exportTemplate', 'importExcel', 'importPreview', 'importCheck', 'importFinal']),
             new Middleware('permission:academic.subjects.edit', only: ['update']),
             new Middleware('permission:academic.subjects.delete', only: ['destroy', 'batchDestroy']),
         ];
@@ -358,6 +358,227 @@ class SubjectController extends Controller implements HasMiddleware
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to import subjects. '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function importPreview(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|mimes:xlsx,xls',
+        ]);
+
+        try {
+            $array = \Maatwebsite\Excel\Facades\Excel::toArray(
+                new class implements \Maatwebsite\Excel\Concerns\WithHeadingRow
+                {
+                    // Empty inline import
+                },
+                $request->file('file')
+            );
+
+            $rows = $array[0] ?? [];
+
+            $formattedRows = array_map(function ($row) {
+                return [
+                    'code' => trim($row['code_optional'] ?? $row['code'] ?? ''),
+                    'name' => trim($row['subject_name'] ?? $row['name'] ?? ''),
+                    'faculty_name' => trim($row['faculty_name'] ?? $row['faculty'] ?? ''),
+                    'credit' => (isset($row['credit_optional']) && trim($row['credit_optional']) !== '') ? (int) $row['credit_optional'] : 3,
+                ];
+            }, $rows);
+
+            // Filter out completely empty rows
+            $formattedRows = array_values(array_filter($formattedRows, function ($row) {
+                return !empty($row['name']);
+            }));
+
+            $checkedData = $this->checkImportData($formattedRows);
+
+            return response()->json([
+                'success' => true,
+                'data' => $checkedData,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Subject import preview failed: '.$e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to parse Excel file: '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function importCheck(Request $request)
+    {
+        $request->validate([
+            'subjects' => 'required|array',
+        ]);
+
+        try {
+            $checkedData = $this->checkImportData($request->subjects);
+
+            return response()->json([
+                'success' => true,
+                'data' => $checkedData,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Subject import check failed: '.$e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to validate subjects: '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    private function checkImportData(array $rows): array
+    {
+        $checkedSubjects = [];
+        $faculties = Faculty::all();
+
+        foreach ($rows as $row) {
+            $name = trim($row['name'] ?? '');
+            $code = trim($row['code'] ?? '');
+
+            // Clean string helper
+            $clean = function (?string $str) {
+                if ($str === null) return '';
+                $normalized = preg_replace('/[\s\x{200B}\x{200C}\x{200D}\x{FEFF}]+/u', '', $str);
+                return mb_strtolower($normalized, 'UTF-8');
+            };
+
+            // Resolve Faculty
+            $facultyId = $row['faculty_id'] ?? null;
+            $faculty = null;
+            if ($facultyId) {
+                $faculty = $faculties->firstWhere('id', $facultyId);
+            }
+            
+            if (!$faculty && auth()->check() && auth()->user()->faculty_id) {
+                $faculty = $faculties->firstWhere('id', auth()->user()->faculty_id);
+            } elseif (!$faculty && !empty($row['faculty_name'])) {
+                $facName = $clean($row['faculty_name']);
+                $faculty = $faculties->first(fn($f) => $clean($f->name) === $facName);
+            }
+
+            $row['faculty_id'] = $faculty ? $faculty->id : null;
+            $row['faculty_name'] = $faculty ? $faculty->name : ($row['faculty_name'] ?? '');
+
+            // Check duplicate by name or code inside resolved faculty
+            $subject = null;
+            if ($faculty) {
+                if ($name) {
+                    $subject = Subject::where('name', $name)->where('faculty_id', $faculty->id)->first();
+                }
+                if (!$subject && $code) {
+                    $subject = Subject::where('code', $code)->where('faculty_id', $faculty->id)->first();
+                }
+            }
+
+            if (!$subject) {
+                $row['status'] = 'មុខវិជ្ជាថ្មី (នឹងត្រូវបង្កើត)';
+                $row['status_color'] = 'success';
+                $row['status_code'] = 'new';
+            } else {
+                $row['status'] = 'មុខវិជ្ជាមានរួចហើយ (នឹងធ្វើបច្ចុប្បន្នភាព)';
+                $row['status_color'] = 'orange';
+                $row['status_code'] = 'update';
+            }
+
+            $checkedSubjects[] = $row;
+        }
+
+        return $checkedSubjects;
+    }
+
+    public function importFinal(Request $request)
+    {
+        $request->validate([
+            'subjects' => 'required|array',
+        ]);
+
+        try {
+            $results = [];
+            $importedCount = 0;
+            $failedCount = 0;
+            $skippedCount = 0;
+
+            foreach ($request->subjects as $row) {
+                $name = trim($row['name'] ?? '');
+                $code = trim($row['code'] ?? '');
+                $credit = isset($row['credit']) ? (int) $row['credit'] : 3;
+
+                if (empty($name)) {
+                    $row['import_status'] = 'Skipped (រំលង): No name provided';
+                    $row['import_status_code'] = 'skipped';
+                    $results[] = $row;
+                    $skippedCount++;
+                    continue;
+                }
+
+                $facultyId = $row['faculty_id'] ?? null;
+                if (!$facultyId && auth()->check() && auth()->user()->faculty_id) {
+                    $facultyId = auth()->user()->faculty_id;
+                }
+
+                if (!$facultyId) {
+                    $row['import_status'] = 'Failed (បរាជ័យ): Faculty name could not be resolved';
+                    $row['import_status_code'] = 'failed';
+                    $results[] = $row;
+                    $failedCount++;
+                    continue;
+                }
+
+                try {
+                    \Illuminate\Support\Facades\DB::beginTransaction();
+
+                    // Find duplicate in that faculty
+                    $subject = Subject::where('name', $name)->where('faculty_id', $facultyId)->first();
+                    if (!$subject && $code) {
+                        $subject = Subject::where('code', $code)->where('faculty_id', $facultyId)->first();
+                    }
+
+                    if ($subject) {
+                        $subject->update([
+                            'name' => $name,
+                            'code' => $code ?: $subject->code,
+                            'credit' => $credit,
+                        ]);
+                    } else {
+                        Subject::create([
+                            'name' => $name,
+                            'code' => $code ?: 'SUB-' . strtoupper(substr(uniqid(), -6)),
+                            'faculty_id' => $facultyId,
+                            'credit' => $credit,
+                        ]);
+                    }
+
+                    \Illuminate\Support\Facades\DB::commit();
+                    $row['import_status'] = 'Success (ជោគជ័យ)';
+                    $row['import_status_code'] = 'success';
+                    $importedCount++;
+                } catch (\Exception $e) {
+                    \Illuminate\Support\Facades\DB::rollBack();
+                    Log::error('Subject single row import failed: '.$e->getMessage());
+                    $row['import_status'] = 'Failed (បរាជ័យ): '.$e->getMessage();
+                    $row['import_status_code'] = 'failed';
+                    $failedCount++;
+                }
+                $results[] = $row;
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => "Import complete. Success: $importedCount, Failed: $failedCount, Skipped: $skippedCount",
+                'results' => $results,
+                'imported_count' => $importedCount,
+                'failed_count' => $failedCount,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Subject Import final failed: '.$e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to save imported subjects: '.$e->getMessage(),
             ], 500);
         }
     }

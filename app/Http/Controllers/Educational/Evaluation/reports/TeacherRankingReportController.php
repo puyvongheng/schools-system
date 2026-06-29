@@ -365,19 +365,24 @@ class TeacherRankingReportController extends BaseReportController
             // Landscape layout for rankings table (A4-L)
             $section = $phpWord->addSection([
                 'paperSize' => 'A4',
-                'orientation' => 'landscape',
-                'marginTop' => 1100,
-                'marginBottom' => 1100,
-                'marginLeft' => 1100,
-                'marginRight' => 1100,
+                'orientation' => 'portrait',
+                'marginTop' => 800,
+                'marginBottom' => 800,
+                'marginLeft' => 800,
+                'marginRight' => 800,
             ]);
 
             // Styling definitions
             $titleStyle = ['bold' => true, 'size' => 12, 'name' => 'Khmer OS Muol Light', 'color' => '000000'];
             $subtitleStyle = ['size' => 10, 'name' => 'Khmer OS Battambang'];
-            $centerPara = ['alignment' => 'center'];
             $leftPara = ['alignment' => 'left'];
             $rightPara = ['alignment' => 'right'];
+
+            $centerPara = [
+                'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER,
+                'spaceAfter' => 0,
+                'spaceBefore' => 0,
+            ];
 
             $thStyle = ['bold' => true, 'size' => 9, 'name' => 'Khmer OS Muol Light', 'color' => '000000'];
             $tdStyle = ['size' => 9, 'name' => 'Khmer OS Battambang'];
@@ -389,10 +394,20 @@ class TeacherRankingReportController extends BaseReportController
             $thCellOpts = array_merge($borderStyle, $thBg);
 
             // ── UNIVERSITY & KINGDOM HEADER ───────────────────────────────
-            $headerTable = $section->addTable(['cellMargin' => 0, 'borderSize' => 0, 'borderColor' => 'FFFFFF']);
+            // ── UNIVERSITY & KINGDOM HEADER (3 Columns - A4 Portrait) ───
+            $headerTable = $section->addTable([
+                'cellMargin' => 0,
+                'borderSize' => 0,
+                'borderColor' => 'FFFFFF',
+                'width' => 5000,       // លេខ 5000 នេះស្មើនឹង 100%
+                'unit' => 'pct',       // កំណត់ខ្នាតគិតជាភាគរយ (Percentage)
+                'layout' => 'fixed',    // ជួយឱ្យ Table រក្សាទំហំជួរឈរ (Columns) បានល្អ
+            ]);
+
             $headerRow = $headerTable->addRow(null, ['cantSplit' => true]);
 
-            $leftCell = $headerRow->addCell(7319);
+            // ជួរឈរទី ១ (ខាងឆ្វេង) - ឡូហ្គោ និងឈ្មោះសាកលវិទ្យាល័យ
+            $leftCell = $headerRow->addCell(3235); // ចែកទទឹងសរុបជា ៣ ចំណែកស្មើគ្នា
             $logoPath = public_path('img/logo/logo.png');
             if (file_exists($logoPath)) {
                 $leftCell->addImage($logoPath, [
@@ -401,21 +416,24 @@ class TeacherRankingReportController extends BaseReportController
                     'alignment' => 'center',
                 ]);
             }
-            $leftCell->addText('សាកលវិទ្យាល័យជាតិបាត់ដំបង', ['bold' => true, 'size' => 10, 'name' => 'Khmer OS Muol Light', 'color' => '000000'], $centerPara);
+            $leftCell->addText('សាកលវិទ្យាល័យជាតិមានជ័យ', ['bold' => true, 'size' => 10, 'name' => 'Khmer OS Muol Light', 'color' => '000000'], $centerPara);
 
             $facultyName = $facultyId ? Faculty::find($facultyId)?->name : 'ការិយាល័យធានាគុណភាពផ្ទៃក្នុង';
             $leftCell->addText($facultyName, ['bold' => true, 'size' => 9, 'name' => 'Khmer OS Battambang', 'color' => '000000'], $centerPara);
-            $leftCell->addText('5', ['size' => 10, 'name' => 'Tacteing'], $centerPara);
+            $leftCell->addText('5', ['size' => 28, 'name' => 'Tacteing'], $centerPara); // រក្សាទុកទំហំ ២៨ តាមកូដថ្មីរបស់អ្នក
 
-            $rightCell = $headerRow->addCell(7319);
-            $rightCell->addText('ព្រះរាជាណាចក្រកម្ពុជា', ['bold' => true, 'size' => 11, 'name' => 'Khmer OS Muol Light', 'color' => '000000'], $centerPara);
-            $rightCell->addText('ជាតិ សាសនា ព្រះមហាក្សត្រ', ['bold' => true, 'size' => 10, 'name' => 'Khmer OS Muol Light', 'color' => '000000'], $centerPara);
-            $rightCell->addText('5', ['size' => 11, 'name' => 'Tacteing'], $centerPara);
+            // ជួរឈរទី ២ (កណ្តាល) - ព្រះរាជាណាចក្រកម្ពុជា (Center)
+            $middleCell = $headerRow->addCell(3235);
+            $middleCell->addText('ព្រះរាជាណាចក្រកម្ពុជា', ['bold' => true, 'size' => 11, 'name' => 'Khmer OS Muol Light', 'color' => '000000'], $centerPara);
+            $middleCell->addText('ជាតិ សាសនា ព្រះមហាក្សត្រ', ['bold' => true, 'size' => 10, 'name' => 'Khmer OS Muol Light', 'color' => '000000'], $centerPara);
+            $middleCell->addText('5', ['size' => 28, 'name' => 'Tacteing'], $centerPara);
 
-            $section->addTextBreak(1);
+            // ជួរឈរទី ៣ (ខាងស្តាំ) - ទុកទទេដើម្បីឱ្យអក្សរនៅជួរទី២ ធ្លាក់ចំកណ្តាលទំព័រល្មម
+            $rightCell = $headerRow->addCell(3235);
+            $rightCell->addText('', ['size' => 10, 'name' => 'Khmer OS Battambang'], $centerPara);
 
             // Report Title
-            $section->addText('របាយការណ៍ចំណាត់ថ្នាក់គ្រូបង្រៀន (Teacher Performance Rankings)', $titleStyle, $centerPara);
+            $section->addText('របាយការណ៍ចំណាត់ថ្នាក់គ្រូបង្រៀន', null, $centerPara);
 
             // Subtitle filters
             $filterParts = [];
@@ -432,35 +450,98 @@ class TeacherRankingReportController extends BaseReportController
 
             // Table Columns & Widths (Total: 14,600 twips)
             $colWidths = [
-                500,   // ល.រ
-                1800,  // ឈ្មោះគ្រូបង្រៀន
-                1800,  // មុខវិជ្ជា
-                700,   // ជំនាន់
-                600,   // ឆ្នាំទី
-                800,   // ពេលសិក្សា
-                1000,  // និស្សិតឆ្លើយតប
-                900,   // និស្សិតសរុប
-                1000,  // ថ្នាក់ដឹកនាំវាយតម្លៃ
-                900,   // ថ្នាក់ដឹកនាំសរុប
-                900,   // ពិន្ទុនិស្សិត
-                900,   // ពិន្ទុថ្នាក់ដឹកនាំ
-                1000,  // ពិន្ទុមធ្យមរួម
-                700,   // និទ្ទេស
-                700,   // ចំណាត់ថ្នាក់
+                1000,   // 0. ល.រ
+                3000,  // 1. ឈ្មោះគ្រូបង្រៀន
+                4000,  // 2. មុខវិជ្ជា
+                1000,   // 3. ជំនាន់
+                1000,   // 4. ឆ្នាំទី
+                1500,   // 5. ពេលសិក្សា
+                1300,  // 6. វាយតម្លៃ (និស្សិត)
+                1300,   // 7. សរុប (និស្សិត)
+                1300,  // 8. វាយតម្លៃ (ថ្នាក់ដឹកនាំ)
+                1300,   // 9. សរុប (ថ្នាក់ដឹកនាំ)
+                1300,   // 10. និស្សិត (ពិន្ទុ)
+                1300,   // 11. ថ្នាក់ដឹកនាំ (ពិន្ទុ)
+                1300,  // 12. មធ្យមរួម (ពិន្ទុ)
+                1300,   // 13. និទ្ទេស
+                1000,   // 14. ចំណាត់ថ្នាក់
             ];
 
-            $table = $section->addTable(['cellMargin' => 40, 'borderSize' => 6, 'borderColor' => '333333']);
+            $table = $section->addTable([
+                'alignment' => 'center',  // ១. បន្ថែមបន្ទាត់នេះ ដើម្បីឱ្យតារាងរត់មកចំកណ្តាលទំព័រ
+                'cellMargin' => 40,
+                'borderSize' => 6,
+                'borderColor' => '333333',
+                'layout' => 'autofit', // ធ្វើឱ្យ Cell រួញ/ពង្រីក តាមទំហំ Text
+                'width' => 5000,       // 5000 ស្មើនឹង 100% នៅក្នុង PhpWord
+                'unit' => 'pct',        // គិតជាភាគរយ
+            ]);
 
-            // Add Header Row
-            $row = $table->addRow(null, ['tblHeader' => true, 'cantSplit' => true]);
-            $headers = [
-                'ល.រ', 'ឈ្មោះគ្រូបង្រៀន', 'មុខវិជ្ជា', 'ជំនាន់', 'ឆ្នាំទី', 'ពេលសិក្សា',
-                'និស្សិតឆ្លើយតប', 'និស្សិតសរុប', 'ថ្នាក់ដឹកនាំវាយតម្លៃ', 'ថ្នាក់ដឹកនាំសរុប',
-                'ពិន្ទុនិស្សិត', 'ពិន្ទុថ្នាក់ដឹកនាំ', 'ពិន្ទុមធ្យមរួម', 'និទ្ទេស', 'ចំណាត់ថ្នាក់',
-            ];
-            foreach ($headers as $index => $headerText) {
-                $row->addCell($colWidths[$index], $thCellOpts)->addText($headerText, $thStyle, $centerPara);
-            }
+            // ─── កំណត់ Styles សម្រាប់ក្បាលតារាង (Header Styles) ───
+            $thStyle = ['bold' => true, 'size' => 9, 'name' => 'Khmer OS Muol Light', 'color' => '000000'];
+            $centerPara = ['alignment' => 'center'];
+
+            // ពណ៌ Background តាមរូបភាព
+            $bgBlue = null; // ខៀវខ្ចី
+            $bgRed = null;  // ក្រហមខ្ចី
+            $bgGray = null; // ប្រផេះខ្ចី
+
+            $baseCell = ['borderSize' => 6, 'borderColor' => '333333', 'valign' => 'center'];
+            // Style សម្រាប់អក្សរបញ្ឈរ (Bottom to Top)
+            $vertCell = array_merge($baseCell, ['textDirection' => \PhpOffice\PhpWord\Style\Cell::TEXT_DIR_BTLR]);
+            // ─── ជួរទី១ (ROW 1 - Top Header) ───
+            $row1 = $table->addRow(800, ['tblHeader' => true, 'cantSplit' => true]);
+            // ល.រ, ឈ្មោះ, មុខវិជ្ជា (Merge បញ្ឈរ 2 ជួរ)
+            $row1->addCell($colWidths[0], array_merge($baseCell, ['vMerge' => 'restart']))->addText('ល.រ', null, $centerPara);
+            $row1->addCell($colWidths[1], array_merge($baseCell, ['vMerge' => 'restart']))->addText('គ្រូបង្រៀន', null, $centerPara);
+            $row1->addCell($colWidths[2], array_merge($baseCell, ['vMerge' => 'restart']))->addText('មុខវិជ្ជា', null, $centerPara);
+
+            // ជំនាន់, ឆ្នាំទី, ពេលសិក្សា (Merge បញ្ឈរ 2 ជួរ + អក្សរបញ្ឈរ)
+            $row1->addCell($colWidths[3], array_merge($vertCell, ['vMerge' => 'restart']))->addText('ជំនាន់', null, $centerPara);
+            $row1->addCell($colWidths[4], array_merge($vertCell, ['vMerge' => 'restart']))->addText('ឆ្នាំទី', null, $centerPara);
+            $row1->addCell($colWidths[5], array_merge($vertCell, ['vMerge' => 'restart']))->addText('ពេលសិក្សា', null, $centerPara);
+
+            // និស្សិត (Merge ផ្តេក 2 ជួរ + ពណ៌ខៀវ)
+            $row1->addCell($colWidths[6] + $colWidths[7], array_merge($baseCell, ['gridSpan' => 2, 'bgColor' => $bgBlue]))->addText('និស្សិត', null, $centerPara);
+
+            // ថ្នាក់ដឹកនាំ (Merge ផ្តេក 2 ជួរ + ពណ៌ខៀវ)
+            $row1->addCell($colWidths[8] + $colWidths[9], array_merge($baseCell, ['gridSpan' => 2, 'bgColor' => $bgBlue]))->addText('ថ្នាក់ដឹកនាំ', null, $centerPara);
+
+            // ពិន្ទុទទួលបាន (Merge ផ្តេក 3 ជួរ)
+            $row1->addCell($colWidths[10] + $colWidths[11] + $colWidths[12], array_merge($baseCell, ['gridSpan' => 3]))->addText('ពិន្ទុទទួលបាន', null, $centerPara);
+
+            // និទ្ទេស, ចំណាត់ថ្នាក់ (Merge បញ្ឈរ 2 ជួរ + អក្សរបញ្ឈរ)
+            $row1->addCell($colWidths[13], array_merge($vertCell, ['vMerge' => 'restart']))->addText('និទ្ទេស', null, $centerPara);
+            $row1->addCell($colWidths[14], array_merge($vertCell, ['vMerge' => 'restart']))->addText('ចំណាត់ថ្នាក់', null, $centerPara);
+
+            // ─── ជួរទី២ (ROW 2 - Sub Header) ───
+            // ដាក់កម្ពស់ 1800 twips ដើម្បីឱ្យអក្សរបញ្ឈរមានចន្លោះគ្រប់គ្រាន់
+            $row2 = $table->addRow(1800, ['tblHeader' => true, 'cantSplit' => true]);
+
+            // បន្ត Merge បញ្ឈរ (vMerge continue) សម្រាប់ 6 ជួរឈរដំបូង
+            $row2->addCell(null, array_merge($baseCell, ['vMerge' => 'continue']));
+            $row2->addCell(null, array_merge($baseCell, ['vMerge' => 'continue']));
+            $row2->addCell(null, array_merge($baseCell, ['vMerge' => 'continue']));
+            $row2->addCell(null, array_merge($vertCell, ['vMerge' => 'continue']));
+            $row2->addCell(null, array_merge($vertCell, ['vMerge' => 'continue']));
+            $row2->addCell(null, array_merge($vertCell, ['vMerge' => 'continue']));
+
+            // Sub-header និស្សិត
+            $row2->addCell($colWidths[6], $vertCell)->addText('វាយតម្លៃ', null, $centerPara);
+            $row2->addCell($colWidths[7], $vertCell)->addText('សរុប', null, $centerPara);
+
+            // Sub-header ថ្នាក់ដឹកនាំ
+            $row2->addCell($colWidths[8], $vertCell)->addText('វាយតម្លៃ', null, $centerPara);
+            $row2->addCell($colWidths[9], $vertCell)->addText('សរុប', null, $centerPara);
+
+            // Sub-header ពិន្ទុទទួលបាន
+            $row2->addCell($colWidths[10], array_merge($vertCell, ['bgColor' => $bgGray]))->addText('និស្សិត', null, $centerPara);
+            $row2->addCell($colWidths[11], array_merge($vertCell, ['bgColor' => $bgBlue]))->addText('ថ្នាក់ដឹកនាំ', null, $centerPara);
+            $row2->addCell($colWidths[12], array_merge($vertCell, ['bgColor' => $bgRed]))->addText('មធ្យមរួម', null, $centerPara);
+
+            // បន្ត Merge បញ្ឈរ សម្រាប់ 2 ជួរឈរចុងក្រោយ
+            $row2->addCell(null, array_merge($vertCell, ['vMerge' => 'continue']));
+            $row2->addCell(null, array_merge($vertCell, ['vMerge' => 'continue']));
 
             // Populate Data
             if ($rankedTeachers->isEmpty()) {
@@ -508,9 +589,9 @@ class TeacherRankingReportController extends BaseReportController
                 }
             }
 
-            $section->addTextBreak(2);
-
             // Signature Section
+            $section->addTextBreak(1);
+
             $sigTable = $section->addTable(['cellMargin' => 0, 'borderSize' => 0, 'borderColor' => 'FFFFFF']);
             $sigRow = $sigTable->addRow(500, ['cantSplit' => true]);
             $sigRow->addCell(7300)->addText('បានឃើញ និងឯកភាព', $tdBoldStyle, $centerPara);
@@ -518,7 +599,7 @@ class TeacherRankingReportController extends BaseReportController
             $dayText = $this->toKhmerNumerals(now()->format('d'));
             $monthText = $this->toKhmerNumerals(now()->format('m'));
             $yearText = $this->toKhmerNumerals(now()->format('Y'));
-            $dateText = 'បាត់ដំបង, ថ្ងៃទី '.$dayText.' ខែ '.$monthText.' ឆ្នាំ '.$yearText;
+            $dateText = 'បន្ទាយមានជ័យ, ថ្ងៃទី '.$dayText.' ខែ '.$monthText.' ឆ្នាំ '.$yearText;
             $sigRow->addCell(7300)->addText($dateText, $tdStyle, $centerPara);
 
             $sigRow2 = $sigTable->addRow(500, ['cantSplit' => true]);

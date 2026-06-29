@@ -14,7 +14,7 @@ class StudentsTemplateExport implements FromArray, WithColumnWidths, WithHeading
     {
         // Sample data rows to guide the importer
         return [
-            ['STU-001', 'ដារ៉ា', 'គឹម', 'Dara', 'Kim', 'male', '2000-05-15', '012345678', 'dara@example.com', 'Computer Science', 'Bachelor', '2025-2026', 'Semester 1', 'Batch 25', 'Morning', '1'],
+            ['STU-001', 'ដារ៉ា', 'គឹម', 'Dara', 'Kim', 'male', '2000-05-15', '012345678', 'dara@example.com', 'Computer Science', 'Bachelor', '2022-2023', '2025-2026', 'Semester 1', 'Batch 25', 'Morning', '1'],
         ];
     }
 
@@ -33,6 +33,7 @@ class StudentsTemplateExport implements FromArray, WithColumnWidths, WithHeading
             'Major Name',
             'Degree Level',
             'Academic Year (name)',
+            'Study Academic Year',
             'Semester',
             'Generation',
             'Shift',
@@ -64,11 +65,12 @@ class StudentsTemplateExport implements FromArray, WithColumnWidths, WithHeading
             'I' => 25,
             'J' => 25,
             'K' => 18,
-            'L' => 18,
-            'M' => 15,
+            'L' => 22,
+            'M' => 22,
             'N' => 15,
             'O' => 15,
             'P' => 15,
+            'Q' => 15,
         ];
     }
 }

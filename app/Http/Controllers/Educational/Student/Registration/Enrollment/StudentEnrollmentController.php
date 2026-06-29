@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Educational\Student\Registration\Enrollment;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Curriculum\Curriculum;
 use App\Models\Educational\Student\StudentEnrollment;
-use App\Models\Educational\Student\StudentRegistration;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -18,6 +17,7 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
         return [
             new Middleware('permission:academic.registrations.view', only: ['showEnrollment', 'history']),
             new Middleware('permission:academic.registrations.create', only: ['enrollStudent']),
+            new Middleware('permission:academic.registrations.edit', only: ['updateStatus', 'updateRemarks']),
             new Middleware('permission:academic.registrations.delete', only: ['removeEnrollment']),
         ];
     }
@@ -86,22 +86,29 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
     public function enrollStudent(Request $request)
     {
         $validated = $request->validate([
-            'registration_id' => 'required|exists:student_registrations,id',
+            'registration_id' => 'required|integer',
             'curriculum_id' => 'required|exists:curriculums,id',
         ]);
 
         try {
-            $reg = StudentRegistration::findOrFail($validated['registration_id']);
+            // registration_id maps to an enrollment ID in our virtual registrations logic
+            $enrollment = StudentEnrollment::findOrFail($validated['registration_id']);
+            $studentId = $enrollment->student_id;
+            
+            $regMajorDegreeLevelId = $enrollment->curriculum?->major_degree_level_id;
+            $regAcademicYearId = $enrollment->curriculum?->academic_year_id ?? $enrollment->academic_year_id;
+            $regYearLevel = $enrollment->curriculum?->year_level ?? 1;
+
             $cur = Curriculum::findOrFail($validated['curriculum_id']);
 
             // 1. Check Matching (Major, Academic Year, Year Level)
-            if ($reg->major_degree_level_id != $cur->major_degree_level_id) {
+            if ($regMajorDegreeLevelId != $cur->major_degree_level_id) {
                 return response()->json(['success' => false, 'message' => 'ជំនាញរបស់សិស្ស និងថ្នាក់នេះមិនត្រូវគ្នាទេ ❌'], 400);
             }
-            if ($reg->academic_year_id != $cur->academic_year_id) {
+            if ($regAcademicYearId != $cur->academic_year_id) {
                 return response()->json(['success' => false, 'message' => 'ឆ្នាំសិក្សារបស់សិស្ស និងថ្នាក់នេះមិនត្រូវគ្នាទេ ❌'], 400);
             }
-            if ($reg->year_level && $cur->year_level && $reg->year_level != $cur->year_level) {
+            if ($regYearLevel && $cur->year_level && $regYearLevel != $cur->year_level) {
                 return response()->json(['success' => false, 'message' => 'កម្រិតឆ្នាំសិក្សាមិនត្រូវគ្នាទេ ❌'], 400);
             }
             // 2. Check Capacity
@@ -110,11 +117,11 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
             }
 
             // 3. Check Semester Progression (តាមរយៈ Semester Name)
-            $latestEnrollment = StudentEnrollment::where('student_id', $reg->student_id)
-                ->whereHas('curriculum', function ($q) use ($reg) {
-                    $q->where('major_degree_level_id', $reg->major_degree_level_id)
-                        ->where('academic_year_id', $reg->academic_year_id)
-                        ->where('year_level', $reg->year_level);
+            $latestEnrollment = StudentEnrollment::where('student_id', $studentId)
+                ->whereHas('curriculum', function ($q) use ($regMajorDegreeLevelId, $regAcademicYearId, $regYearLevel) {
+                    $q->where('major_degree_level_id', $regMajorDegreeLevelId)
+                        ->where('academic_year_id', $regAcademicYearId)
+                        ->where('year_level', $regYearLevel);
                 })
                 ->join('curriculums', 'student_enrollments.curriculum_id', '=', 'curriculums.id')
                 ->join('academic_semesters', 'curriculums.semester_id', '=', 'academic_semesters.id')
@@ -129,21 +136,20 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
                     if ($newSemester->name <= $latestEnrollment->sem_name) {
                         return response()->json([
                             'success' => false,
-                            'message' => "សិស្សធ្លាប់មានប្រវត្តិចុះឈ្មោះក្នុង \"{$latestEnrollment->sem_name}\" រួចហើយ។ សម្រាប់ការចុះឈ្មោះថ្មី ត្រូវតែជាឆមាសដែលខ្ពស់ជាងនេះ (ដូចជា ឆមាសបន្ទាប់ ឬ Summer)។ ❌",
+                            'message' => "សិស្សធ្លាប់មានប្រវត្តិចុះឈ្មោះក្នុង \"{$latestEnrollment->sem_name}\" រួចហើយ。 សម្រាប់ការចុះឈ្មោះថ្មី ត្រូវតែជាឆមាសដែលខ្ពស់ជាងនេះ (ដូចជា ឆមាសបន្ទាប់ ឬ Summer)។ ❌",
                         ], 400);
                     }
                 }
             }
 
             // Using updateOrCreate ensures we don't have duplicate enrollment records for same student/class
-            $enrollment = StudentEnrollment::updateOrCreate(
+            $newEnrollment = StudentEnrollment::updateOrCreate(
                 [
-                    'student_id' => $reg->student_id,
+                    'student_id' => $studentId,
                     'curriculum_id' => $cur->id,
                 ],
                 [
-                    'student_registration_id' => $reg->id,
-                    'academic_year_id' => $reg->academic_year_id,
+                    'academic_year_id' => $regAcademicYearId,
                     'semester_id' => $cur->semester_id,
                     'status' => 'active',
                 ]
@@ -155,35 +161,78 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
         }
     }
 
-    public function updateStatus($en)
+    public function updateStatus(Request $request, $id)
     {
+        $validated = $request->validate([
+            'status' => 'required|string',
+        ]);
+
         try {
+            $enrollment = StudentEnrollment::findOrFail($id);
+            $enrollment->update($validated);
 
+            if ($request->wantsJson()) {
+                return response()->json(['success' => true, 'message' => 'បានធ្វើបច្ចុប្បន្នភាពស្ថានភាពជោគជ័យ ✅']);
+            }
+            return back()->with('success', 'Status updated successfully');
         } catch (\Throwable $e) {
-
-            return back()->with(
-                'error',
-                $e->getMessage()
-            );
-
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            }
+            return back()->with('error', $e->getMessage());
         }
     }
 
-    public function removeEnrollment($id)
+    public function updateRemarks(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'remarks' => 'nullable|string',
+        ]);
+
+        try {
+            $enrollment = StudentEnrollment::findOrFail($id);
+            $enrollment->update($validated);
+
+            if ($request->wantsJson()) {
+                return response()->json(['success' => true, 'message' => 'បានធ្វើបច្ចុប្បន្នភាពមតិយោបល់ជោគជ័យ ✅']);
+            }
+            return back()->with('success', 'Remarks updated successfully');
+        } catch (\Throwable $e) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            }
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function removeEnrollment(Request $request, $id)
     {
         try {
             StudentEnrollment::deleteEnrollment($id);
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Enrollment deleted successfully ✅'
+                ]);
+            }
 
             return back()->with(
                 'success',
                 'Enrollment deleted successfully'
             );
         } catch (\Throwable $e) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage()
+                ], 500);
+            }
+
             return back()->with(
                 'error',
                 $e->getMessage()
             );
-
         }
     }
 

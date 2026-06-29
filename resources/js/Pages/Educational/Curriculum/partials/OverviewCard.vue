@@ -19,30 +19,6 @@ const props = defineProps({
     studentsCount: { type: Number, default: 0 }
 })
 
-const isTelegramEditVisible = ref(false)
-const updatingTelegram = ref(false)
-const telegramForm = ref({ telegram_group_id: '' })
-
-const openTelegramEdit = () => {
-    telegramForm.value.telegram_group_id = props.curriculum.telegram_chat?.chat_id || ''
-    isTelegramEditVisible.value = true
-}
-
-const updateTelegram = () => {
-    updatingTelegram.value = true
-    router.put(route('educational.curriculums.update', props.curriculum.id), telegramForm.value, {
-        preserveScroll: true,
-        onSuccess: () => {
-            isTelegramEditVisible.value = false
-            updatingTelegram.value = false
-            message.success(t('updated_successfully'))
-        },
-        onError: () => {
-            updatingTelegram.value = false
-            message.error(t('failed_to_update'))
-        }
-    })
-}
 </script>
 
 <template>
@@ -166,23 +142,6 @@ const updateTelegram = () => {
                 </a-typography-text>
             </a-descriptions-item>
 
-            <!-- Telegram Group -->
-            <a-descriptions-item>
-                <template #label>
-                    <div class="flex items-center gap-2">
-                        <MessageOutlined :style="{ color: token.colorPrimary }" />
-                        <span class="text-xs font-semibold">Telegram Chat ID</span>
-                    </div>
-                </template>
-                <div class="flex items-center justify-between w-full">
-                    <a-typography-text class="!text-sm">
-                        {{ curriculum.telegram_chat?.chat_id || 'N/A' }}
-                    </a-typography-text>
-                    <a-button type="text" size="small" class="!p-0 !h-auto text-primary" @click="openTelegramEdit">
-                        <EditOutlined />
-                    </a-button>
-                </div>
-            </a-descriptions-item>
 
             <!-- Capacity Progress -->
             <a-descriptions-item>
@@ -209,13 +168,6 @@ const updateTelegram = () => {
         </a-descriptions>
     </a-card>
 
-    <a-modal v-model:open="isTelegramEditVisible" title="Update Telegram Chat ID" @ok="updateTelegram" :confirmLoading="updatingTelegram">
-        <a-form layout="vertical">
-            <a-form-item label="Telegram Chat ID" help="Enter the group ID (e.g., -1001234567890)">
-                <a-input v-model:value="telegramForm.telegram_group_id" placeholder="Enter Telegram Group ID" />
-            </a-form-item>
-        </a-form>
-    </a-modal>
 </template>
 
 

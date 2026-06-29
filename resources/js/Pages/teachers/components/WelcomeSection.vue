@@ -22,12 +22,6 @@ const avatarSrc = computed(() => {
   return `/storage/${avatar}`
 })
 
-const positionLabel = computed(() => {
-  const pos = props.teacher?.position
-  if (!pos) return 'Teacher'
-  const val = typeof pos === 'object' ? (pos.value ?? pos.label ?? '') : pos
-  return val.charAt(0).toUpperCase() + val.slice(1).replace(/_/g, ' ')
-})
 
 const departmentName = computed(() =>
   props.teacher?.department?.name || null
@@ -38,12 +32,6 @@ const departmentName = computed(() =>
   <!-- Teacher Hero Banner — works in both light & dark mode -->
   <div class="relative overflow-hidden rounded-3xl shadow-2xl"
     style="background: linear-gradient(135deg, #042f2e 0%, #065f46 40%, #047857 70%, #059669 100%);">
-
-    <!-- Decorative blobs -->
-    <div class="absolute -top-16 -right-16 w-52 h-52 rounded-full pointer-events-none"
-      style="background: radial-gradient(circle, rgba(52,211,153,0.15), transparent)"></div>
-    <div class="absolute bottom-0 left-4 w-36 h-36 rounded-full pointer-events-none"
-      style="background: radial-gradient(circle, rgba(110,231,183,0.12), transparent)"></div>
 
     <!-- Main content row -->
     <div class="relative z-10 p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6">
@@ -57,11 +45,7 @@ const departmentName = computed(() =>
           class="!rounded-2xl"
           style="box-shadow: 0 0 0 3px rgba(52,211,153,0.5), 0 16px 32px rgba(0,0,0,0.35);"
         />
-        <!-- Active badge -->
-        <div class="absolute -bottom-2 -right-2 w-7 h-7 rounded-full flex items-center justify-center z-20"
-          style="background: #34d399; border: 2px solid #064e3b;">
-          <StarFilled style="color: white; font-size: 10px;" />
-        </div>
+       
       </div>
 
       <!-- Teacher Info -->
@@ -83,23 +67,29 @@ const departmentName = computed(() =>
           <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-semibold"
             style="background: rgba(255,255,255,0.12); color: rgba(209,250,229,0.9); border: 1px solid rgba(255,255,255,0.18);">
             <BookOutlined />
-            {{ positionLabel }}
+
+            {{ t(teacher?.position )}}
+
+                   <!-- <a-select-option value="teacher">{{ t('teacher') || 'Teacher' }}</a-select-option>
+                        <a-select-option value="principal">{{ t('principal') || 'Principal' }}</a-select-option>
+                        <a-select-option value="head_of_department">{{ t('head_of_department') || 'Head of Dept' }}</a-select-option>
+                        <a-select-option value="vice_principal">{{ t('vice_principal') || 'Vice Principal' }}</a-select-option>
+                   
+             -->
+
           </span>
           <span v-if="departmentName" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-semibold"
             style="background: rgba(255,255,255,0.12); color: rgba(209,250,229,0.9); border: 1px solid rgba(255,255,255,0.18);">
             <TeamOutlined />
             {{ departmentName }}
           </span>
-          <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold"
-            style="background: rgba(52,211,153,0.2); color: #a7f3d0; border: 1px solid rgba(52,211,153,0.35);">
-            ● Active
-          </span>
+        
         </div>
       </div>
     </div>
 
     <!-- Quick Action Strip -->
-    <div class="relative z-10 flex border-t" style="border-color: rgba(255,255,255,0.1);">
+    <!-- <div class="relative z-10 flex border-t" style="border-color: rgba(255,255,255,0.1);">
      
       <div style="width: 1px; background: rgba(255,255,255,0.1);"></div>
       <a href="/teachers/students"
@@ -123,6 +113,8 @@ const departmentName = computed(() =>
           Scores
         </span>
       </a>
-    </div>
+    </div> -->
+
+
   </div>
 </template>

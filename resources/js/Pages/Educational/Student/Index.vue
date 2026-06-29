@@ -225,6 +225,15 @@ const selectedStudentsObjects = computed(() => {
     const selectedStudent = ref(null)
 
 
+    // Computed: Filter semesters by selected academic year
+    const filteredSemesters = computed(() => {
+        if (!filters.academic_year_id || !props.dropdowns?.semesters) return []
+        const semesters = Array.isArray(props.dropdowns.semesters)
+            ? props.dropdowns.semesters
+            : Object.values(props.dropdowns.semesters || {})
+        return semesters.filter(sem => sem && sem.academic_year_id === filters.academic_year_id)
+    })
+
     // Computed: Filter departments by selected faculty
     const filteredDepartments = computed(() => {
         if (!filters.faculty_id || !props.dropdowns?.departments) return []
@@ -629,26 +638,27 @@ const bulkRemoveFromClass = () => {
         <div class="no-print">
             <PageHeader :title="t('manage_students')" :sub-title="t('manage_students_desc')">
                 <template #extra>
-                    <a-button @click="showDrawer">
+                    <!-- <a-button @click="showDrawer">
                         <template #icon><FilterOutlined /></template>
                         {{ t('advanced_filter') }}
-                    </a-button>
-
+                    </a-button> -->
+<!-- 
                     <a-button href="/students/export-template" target="_blank" v-if="hasPermission('academic.students.create')">
                         <template #icon><FileTextOutlined /></template>
                         {{ $t('export_template') || 'Export Template' }}
-                    </a-button>
+                    </a-button> -->
 
-                    <a-button type="primary" style="background-color: #52c41a;" @click="importModalVisible = true" v-if="hasPermission('academic.students.create')">
-                        <template #icon><PlusOutlined /></template>
-                        {{ $t('import_excel') || 'Import Excel' }}
-                    </a-button>
 
                     <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false" v-if="hasPermission('academic.students.view')" />
                     <PdfExporter :pdfUrl="exportPdfUrl" v-if="hasPermission('academic.students.view')" />
 
-                    <BtnCreate @click="openCreateModal" v-if="hasPermission('academic.students.create')" />
+                    
+                    <a-button type="primary"  @click="importModalVisible = true" v-if="hasPermission('academic.students.create')">
+                        <template #icon><PlusOutlined /></template>
+                        {{ $t('import_excel') || 'Import Excel' }}
+                    </a-button>
 
+                    <BtnCreate @click="openCreateModal" v-if="hasPermission('academic.students.create')" />
 
 
                     <A_log :activities="activities" />
@@ -661,6 +671,31 @@ const bulkRemoveFromClass = () => {
 
                 <a-row :gutter="[16, 1]">
 
+
+                     
+                    <a-col :xs="24" :sm="12" :md="12" :lg="4">
+                        <a-form-item :label="t('academic_year')" :label-col="{ span: 24 }">
+                            <a-select v-model:value="filters.academic_year_id" :placeholder="t('ph_select')" allow-clear
+                                style="width: 100%">
+                                <a-select-option v-for="year in dropdowns.academic_years" :key="year.id" :value="year.id">
+                                    {{ year.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                    <a-col :xs="24" :sm="12" :md="12" :lg="4">
+                        <a-form-item :label="t('semester')" :label-col="{ span: 24 }">
+                            <a-select v-model:value="filters.semesters_id" :placeholder="t('ph_select')" allow-clear
+                                :disabled="!filters.academic_year_id"
+                                style="width: 100%">
+                                <a-select-option v-for="semester in filteredSemesters" :key="semester.id"
+                                    :value="semester.id">
+                                    {{ semester.name }}
+                                </a-select-option>
+                            </a-select>
+                        </a-form-item>
+                    </a-col>
+                    
 
                     
                     <a-col :xs="24" :sm="12" :md="12" :lg="8">
@@ -697,29 +732,7 @@ const bulkRemoveFromClass = () => {
                         </a-form-item>
                     </a-col>
 
-              
-                    <a-col :xs="24" :sm="12" :md="12" :lg="4">
-                        <a-form-item :label="t('academic_year')" :label-col="{ span: 24 }">
-                            <a-select v-model:value="filters.academic_year_id" :placeholder="t('ph_select')" allow-clear
-                                style="width: 100%">
-                                <a-select-option v-for="year in dropdowns.academic_years" :key="year.id" :value="year.id">
-                                    {{ year.name }}
-                                </a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
-                    <a-col :xs="24" :sm="12" :md="12" :lg="4">
-                        <a-form-item :label="t('semester')" :label-col="{ span: 24 }">
-                            <a-select v-model:value="filters.semesters_id" :placeholder="t('ph_select')" allow-clear
-                                :disabled="!filters.academic_year_id"
-                                style="width: 100%">
-                                <a-select-option v-for="semester in dropdowns.semesters" :key="semester.id"
-                                    :value="semester.id">
-                                    {{ semester.name }}
-                                </a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
+             
 
                     <a-col :xs="24" :sm="12" :md="12" :lg="3">
                         <a-form-item :label="t('generation')" :label-col="{ span: 24 }">
@@ -783,14 +796,7 @@ const bulkRemoveFromClass = () => {
                                 @change="e => { filters.major_show_details = e.target.checked ? 1 : 0; applyFilter() }">
                                  {{ t('major_label') }}
                             </a-checkbox>
-                            <!-- <a-checkbox :checked="filters.scholarship_show_details === 1"
-                                @change="e => { filters.scholarship_show_details = e.target.checked ? 1 : 0; applyFilter() }">
-                                💰 {{ t('scholarship') }}
-                            </a-checkbox>
-                            <a-checkbox :checked="filters.debt_show_details === 1"
-                                @change="e => { filters.debt_show_details = e.target.checked ? 1 : 0; applyFilter() }">
-                                📊 {{ t('total_debt') }}
-                            </a-checkbox> -->
+            
                     </a-col>
                 </a-row>
 
@@ -958,7 +964,7 @@ const bulkRemoveFromClass = () => {
                             <a-select v-model:value="filters.semesters_id" :placeholder="t('ph_select')" allow-clear
                                 :disabled="!filters.academic_year_id"
                                 style="width: 100%">
-                                <a-select-option v-for="semester in dropdowns.semesters" :key="semester.id"
+                                <a-select-option v-for="semester in filteredSemesters" :key="semester.id"
                                     :value="semester.id">
                                     {{ semester.name }}
                                 </a-select-option>
@@ -1127,19 +1133,12 @@ const bulkRemoveFromClass = () => {
 
         <div v-if="selectedRowKeys.length > 0" class="mt-2">
             <a-space>
-                <a-button type="primary" size="small" @click="bulkRegisterModalVisible = true" v-if="hasPermission(['academic.students.create', 'academic.students.edit'])">
-                    <template #icon><FileTextOutlined /></template>
-                    ចុះឈ្មោះវគ្គសិក្សា ({{ selectedRowKeys.length }})
-                </a-button>
                 <a-button type="primary" size="small" @click="bulkEnrollModalVisible = true" v-if="hasPermission('academic.students.edit')">
                     <template #icon><TeamOutlined /></template>
                     បញ្ចូលថ្នាក់ ({{ selectedRowKeys.length }})
                 </a-button>
                 
-                <a-button type="primary" style="background-color: #722ed1;" size="small" @click="upgradeModalVisible = true" v-if="hasPermission('academic.students.edit')">
-                    <template #icon><HistoryOutlined /></template>
-                    {{ $t('upgrade_student') || 'Upgrade/Promote' }} ({{ selectedRowKeys.length }})
-                </a-button>
+
 
                 <a-button type="dashed" size="small" @click="luckyDrawVisible = true" style="border-color: #ff9800; color: #ff9800;" v-if="hasPermission('academic.students.view')">
                     <template #icon><GiftOutlined /></template>
@@ -1153,9 +1152,16 @@ const bulkRemoveFromClass = () => {
                     <template #icon><UserDeleteOutlined /></template>
                     ដកចេញពីថ្នាក់ ({{ selectedRowKeys.length }})
                 </a-button>
-                <a-button type="primary" danger size="small" v-if="hasPermission('academic.students.delete')">
+<!-- 
+                                <a-button type="primary" style="background-color: #722ed1;" size="small" @click="upgradeModalVisible = true" v-if="hasPermission('academic.students.edit')">
+                    <template #icon><HistoryOutlined /></template>
+                    {{ $t('upgrade_student') || 'Upgrade/Promote' }} ({{ selectedRowKeys.length }})
+                </a-button> -->
+
+                <!-- <a-button type="primary" danger size="small" v-if="hasPermission('academic.students.delete')">
                     {{ t('delete_selected') }} ({{ selectedRowKeys.length }})
-                </a-button>
+                </a-button> -->
+
             </a-space>
         </div>
 
@@ -1257,8 +1263,8 @@ const bulkRemoveFromClass = () => {
                         :avatar="record.user_information?.avatar" 
                         :name="record.user_information?.first_name + ' ' + record.user_information?.last_name"
                         :is-online="activeUserIds.has(record.user_information?.user_id)"
-                        :last-seen-at="record.last_seen_at"
                    />
+                   
                 </template>
             </a-table-column>
 
@@ -1359,15 +1365,7 @@ const bulkRemoveFromClass = () => {
                                 </a-tag>
                             </a-tooltip>
                         </div>
-                        
-                        <!-- Last Active Tag for Students -->
-                        <template v-if="!activeUserIds.has(record.user_information?.user_id) && record.last_seen_at">
-                            <a-tag :bordered="false" class="!bg-slate-100 dark:!bg-white/5 !text-slate-500 !px-1.5 !rounded-full !text-[8px] font-medium w-fit mt-0.5">
-                                <template #icon><span class="inline-block w-1 h-1 rounded-full bg-slate-400 mr-1"></span></template>
-                                {{ t('active') || 'Active' }} {{ dayjs(record.last_seen_at).fromNow() }}
-                                <span v-show="false">{{ currentTime }}</span>
-                            </a-tag>
-                        </template>
+                     
                     </div>
                 </template>
             </a-table-column>
@@ -1533,6 +1531,8 @@ const bulkRemoveFromClass = () => {
 
         <StudentImportModal
             v-model:open="importModalVisible"
+            :dropdowns="dropdowns"
+            :active-filters="filters"
             @success="() => { applyFilter(); }"
         />
 

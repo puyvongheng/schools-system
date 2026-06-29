@@ -23,9 +23,10 @@ class StudentEnrollment extends Model
 {
     use HasFactory;
 
+    protected $table = 'student_enrollments';
+
     protected $fillable = [
         'student_id',
-        'student_registration_id',
         'curriculum_id',
         'academic_year_id',
         'semester_id',
@@ -44,11 +45,6 @@ class StudentEnrollment extends Model
     ];
 
     protected $appends = ['academic_year', 'major', 'shift'];
-
-    public function registration()
-    {
-        return $this->belongsTo(StudentRegistration::class, 'student_registration_id');
-    }
 
     public function curriculum()
     {
@@ -93,69 +89,6 @@ class StudentEnrollment extends Model
     public function academicYear()
     {
         return $this->belongsTo(\App\Models\Educational\Calendar\AcademicYear::class, 'academic_year_id');
-    }
-
-    public static function enrollWithPayment(array $data)
-    {
-        $studentId = $data['student_id'];
-        $curriculumId = $data['curriculum_id'];
-        $amountDue = $data['amount_due'] ?? 0;
-
-        $semesterId = $data['semester_id'] ?? null;
-        $academicYearId = $data['academic_year_id'] ?? null;
-        $totalFee = $data['total_fee_to_pay'] ?? 0;
-        $discount = $data['discount'] ?? 0;
-        $finalFee = $data['final_fee'] ?? 0;
-        $remarks = $data['remarks'] ?? null;
-        $currentCurriculum = Curriculum::findOrFail($curriculumId);
-        $nextSemesterCurriculum = Curriculum::where('major_degree_level_id', $currentCurriculum->major_degree_level_id)
-            ->where('academic_year_id', $currentCurriculum->academic_year_id)
-            ->where('year_level', $currentCurriculum->year_level)
-            ->where('semester_id', '!=', $currentCurriculum->semester_id)
-            ->where('shift_id', $currentCurriculum->shift_id)
-            ->first();
-
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($studentId, $currentCurriculum, $nextSemesterCurriculum, $semesterId, $academicYearId, $remarks) {
-
-            $academicYearId = $academicYearId ?? $currentCurriculum->academic_year_id;
-            $majorDegreeLevelId = $currentCurriculum->major_degree_level_id;
-
-            // ២. រក្សាទុក ឬធ្វើបច្ចុប្បន្នភាពកញ្ចប់ឆ្នាំសិក្សា (Registration Snapshot)
-            $registration = StudentRegistration::firstOrCreate(
-                [
-                    'student_id' => $studentId,
-                    'academic_year_id' => $academicYearId,
-                    'major_degree_level_id' => $majorDegreeLevelId,
-                ],
-                [
-                    'year_level' => $currentCurriculum->year_level ?? 1,
-                    'created_by' => auth()->id(),
-                ]
-            );
-
-            $curriculumsToEnroll = collect([$currentCurriculum]);
-            if ($nextSemesterCurriculum) {
-                $curriculumsToEnroll->push($nextSemesterCurriculum);
-            }
-
-            $enrollments = [];
-
-            foreach ($curriculumsToEnroll as $curriculum) {
-                $enrollment = self::create([
-                    'student_id' => $studentId,
-                    'student_registration_id' => $registration->id,
-                    'curriculum_id' => $curriculum->id,
-                    'semester_id' => $semesterId ?? $curriculum->semester_id,
-                    'academic_year_id' => $academicYearId ?? $curriculum->academic_year_id,
-                    'remarks' => $remarks,
-                    'status' => 'registered',
-                ]);
-
-                $enrollments[] = $enrollment;
-            }
-
-            return $enrollments[0]->load(['curriculum.academicYear', 'curriculum.majorDegreeLevel.major', 'registration']);
-        });
     }
 
     public static function deleteEnrollment($enrollmentId)

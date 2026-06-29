@@ -70,25 +70,13 @@
                     </a-form-item>
                 </a-col>
 
-                <a-col :xs="24" :sm="12">
-                    <a-form-item :label="t('group')">
-                        <a-input v-model:value="curriculumModal.form.group" :placeholder="t('ph_enter_group')" />
-                    </a-form-item>
-                </a-col>
+               
 
                 <a-col :xs="24" :sm="12">
                     <a-form-item :label="t('max_students')">
                         <a-input-number v-model:value="curriculumModal.form.max_students" :min="1" style="width:100%" :placeholder="t('ph_30')" />
                     </a-form-item>
                 </a-col>
-
-                <a-col :xs="24" :sm="12">
-                    <a-form-item label="Telegram Group ID" help="Example: -100123456789">
-                        <a-input v-model:value="curriculumModal.form.telegram_group_id" placeholder="Enter Telegram Group ID" />
-                    </a-form-item>
-                </a-col>
-
-
             </a-row>
         </a-form>
     </a-modal>

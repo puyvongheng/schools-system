@@ -11,6 +11,8 @@ use App\Models\Educational\Structure\MajorDegreeLevel;
 use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Timetable\StudyShift;
 use App\Traits\HasAcademicPeriodFilters;
+use App\Exports\CurriculumsExport;
+use App\Exports\CurriculumsTemplateExport;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -26,8 +28,8 @@ class CurriculumController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.curriculums.view', only: ['index', 'show', 'getJson', 'pdf', 'zip', 'excel']),
-            new Middleware('permission:academic.curriculums.create', only: ['store', 'bulkStore', 'clone']),
+            new Middleware('permission:academic.curriculums.view', only: ['index', 'show', 'getJson', 'pdf', 'zip', 'excel', 'exportTemplate']),
+            new Middleware('permission:academic.curriculums.create', only: ['store', 'bulkStore', 'clone', 'import', 'importPreview', 'importCheck', 'importFinal']),
             new Middleware('permission:academic.curriculums.edit', only: ['update', 'toggleStatus']),
             new Middleware('permission:academic.curriculums.delete', only: ['destroy', 'batchDestroy']),
         ];
@@ -58,7 +60,6 @@ class CurriculumController extends Controller implements HasMiddleware
             'studyShift',
             'semester',
             'generation',
-            'telegramChat',
         ];
 
         if ($showSubjectsDetails) {
@@ -81,6 +82,20 @@ class CurriculumController extends Controller implements HasMiddleware
                 },
             ]);
 
+        }
+
+        // Filter by Faculty
+        if ($request->faculty_id) {
+            $query->whereHas('majorDegreeLevel.major.department', function ($q) use ($request) {
+                $q->where('faculty_id', $request->faculty_id);
+            });
+        }
+
+        // Filter by Department
+        if ($request->department_id) {
+            $query->whereHas('majorDegreeLevel.major', function ($q) use ($request) {
+                $q->where('department_id', $request->department_id);
+            });
         }
 
         // Only filter by major when one is explicitly chosen
@@ -183,6 +198,8 @@ class CurriculumController extends Controller implements HasMiddleware
         });
 
         $filters = $request->only([
+            'faculty_id',
+            'department_id',
             'major_id',
             'academic_year_id',
             'year_level',
@@ -260,6 +277,7 @@ class CurriculumController extends Controller implements HasMiddleware
         try {
             return Inertia::render('Educational/Curriculum/Index', [
                 'majors' => $majors,
+                'departments' => \App\Models\Educational\Structure\Department::getCachedList(),
                 'academicYears' => $academicYears,
                 'studyShifts' => $studyShifts,
                 'semesters' => $semesters,
@@ -293,7 +311,6 @@ class CurriculumController extends Controller implements HasMiddleware
                 'studyShift',
                 'semester',
                 'generation',
-                'telegramChat',
                 'leaders.student.userInformation',
             ]);
 
@@ -388,7 +405,6 @@ class CurriculumController extends Controller implements HasMiddleware
             'max_students' => 'nullable|integer|min:0',
             'group' => 'nullable|max:255',
             'generation_id' => 'nullable|exists:academic_years,id',
-            'telegram_group_id' => 'nullable|string',
         ]);
 
         try {
@@ -429,16 +445,6 @@ class CurriculumController extends Controller implements HasMiddleware
                 'generation_id' => $request->generation_id,
             ];
 
-            if ($request->filled('telegram_group_id')) {
-                $chat = \App\Models\UserInformation\TelegramChat::updateOrCreate(
-                    ['chat_id' => $request->telegram_group_id],
-                    [
-                        'title' => $data['name'] ?? 'Curriculum Group',
-                        'type' => \App\Models\UserInformation\TelegramChatType::Group,
-                    ]
-                );
-                $data['telegram_chat_id'] = $chat->id;
-            }
 
             Curriculum::create($data);
 
@@ -463,21 +469,9 @@ class CurriculumController extends Controller implements HasMiddleware
                 'max_students' => 'nullable|integer|min:0',
                 'group' => 'nullable|max:255',
                 'generation_id' => 'nullable|exists:academic_years,id',
-                'telegram_group_id' => 'nullable|string',
             ]);
 
-            if ($request->filled('telegram_group_id')) {
-                $chat = \App\Models\UserInformation\TelegramChat::updateOrCreate(
-                    ['chat_id' => $request->telegram_group_id],
-                    [
-                        'title' => $validated['name'] ?? $curriculum->name ?? 'Curriculum Group',
-                        'type' => \App\Models\UserInformation\TelegramChatType::Group,
-                    ]
-                );
-                $validated['telegram_chat_id'] = $chat->id;
-            } else {
-                $validated['telegram_chat_id'] = null;
-            }
+
 
             $curriculum->update($validated);
 
@@ -767,6 +761,62 @@ class CurriculumController extends Controller implements HasMiddleware
         }
     }
 
+    /**
+     * Download a blank two-sheet Excel template for the Curriculum import wizard.
+     * Sheet 1 → Curriculums (class blocks)
+     * Sheet 2 → Subjects & Teachers (linked by Class Name)
+     */
+    public function exportTemplate()
+    {
+        try {
+            $filename = 'curriculum_import_template_'.now()->format('Ymd').'.xlsx';
+
+            return \Maatwebsite\Excel\Facades\Excel::download(
+                new CurriculumsTemplateExport(),
+                $filename
+            );
+        } catch (\Exception $e) {
+            Log::error('Failed to generate curriculum template: '.$e->getMessage());
+
+            return back()->with('error', 'បរាជ័យក្នុងការទាញយក Template ❌');
+        }
+    }
+
+    /**
+     * Export current curriculum data as a proper XLSX (maatwebsite/excel).
+     * The file has the SAME two-sheet structure as the import template:
+     *   Sheet 1 "Curriculums"       — one row per curriculum block
+     *   Sheet 2 "Subjects & Teachers" — one row per subject per curriculum
+     *
+     * Column headings are identical to what the importer expects so the
+     * downloaded file can be edited and re-uploaded as an import file.
+     */
+    public function exportData(Request $request)
+    {
+        try {
+            $filters = $request->only([
+                'academic_year_id',
+                'major_degree_level_id',
+                'major_id',
+                'semester_id',
+                'shift_id',
+                'year_level',
+                'generation_id',
+            ]);
+
+            $filename = 'curriculums_data_'.now()->format('Ymd_His').'.xlsx';
+
+            return \Maatwebsite\Excel\Facades\Excel::download(
+                new CurriculumsExport($filters),
+                $filename
+            );
+        } catch (\Exception $e) {
+            Log::error('Failed to export curriculum data: '.$e->getMessage());
+
+            return back()->with('error', 'បរាជ័យក្នុងការទាញយក Excel ❌');
+        }
+    }
+
     private function prepareExportData(Request $request)
     {
         $reportType = $request->input('report_type', 'current');
@@ -941,4 +991,552 @@ class CurriculumController extends Controller implements HasMiddleware
             return response()->json(['error' => 'Failed to load data'], 500);
         }
     }
+
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|mimes:xlsx,xls',
+        ]);
+
+        try {
+            $import = new \App\Imports\CurriculumsImport;
+            \Maatwebsite\Excel\Facades\Excel::import($import, $request->file('file'));
+
+            $msg = "បាននាំចូលកម្មវិធីសិក្សាចំនួន {$import->getImportedCurriculums()} និងមុខវិជ្ជាចំនួន {$import->getImportedSubjects()} ដោយជោគជ័យ ✅";
+            if (count($import->getErrors()) > 0) {
+                $msg .= " មានបញ្ហាមួយចំនួន៖ " . implode(', ', array_slice($import->getErrors(), 0, 3));
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => $msg,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Curriculum Import failed: '.$e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'បរាជ័យក្នុងការនាំចូលកម្មវិធីសិក្សា ❌៖ '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function importPreview(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|mimes:xlsx,xls',
+        ]);
+
+        try {
+            $array = \Maatwebsite\Excel\Facades\Excel::toArray(
+                new class implements \Maatwebsite\Excel\Concerns\WithMultipleSheets
+                {
+                    public function sheets(): array
+                    {
+                        return [
+                            0 => new class implements \Maatwebsite\Excel\Concerns\ToCollection, \Maatwebsite\Excel\Concerns\WithHeadingRow
+                            {
+                                public function collection(\Illuminate\Support\Collection $rows) {}
+                            },
+                            1 => new class implements \Maatwebsite\Excel\Concerns\ToCollection, \Maatwebsite\Excel\Concerns\WithHeadingRow
+                            {
+                                public function collection(\Illuminate\Support\Collection $rows) {}
+                            },
+                        ];
+                    }
+                },
+                $request->file('file')
+            );
+
+            $curriculumRows = $array[0] ?? [];
+            $subjectRows = $array[1] ?? [];
+
+            // 1. Format curriculums
+            $formattedCurriculums = array_map(function ($row) {
+                return [
+                    'id' => isset($row['id']) && trim($row['id']) !== '' ? (int)$row['id'] : null,
+                    'name' => trim($row['class_name'] ?? $row['name'] ?? ''),
+                    'academic_year_name' => trim($row['academic_year'] ?? ''),
+                    'major_name' => trim($row['major'] ?? ''),
+                    'degree_level_name' => trim($row['degree_level'] ?? ''),
+                    'year_level' => isset($row['year_level']) && trim($row['year_level']) !== '' ? (int)$row['year_level'] : 1,
+                    'semester_name' => trim($row['semester'] ?? ''),
+                    'shift_name' => trim($row['study_shift'] ?? ''),
+                    'generation_name' => trim($row['generation'] ?? ''),
+                    'max_students' => isset($row['max_students']) && trim($row['max_students']) !== '' ? (int)$row['max_students'] : 50,
+                    'is_active' => isset($row['active']) ? (strtolower(trim($row['active'])) === 'yes' || strtolower(trim($row['active'])) === 'true') : true,
+                ];
+            }, $curriculumRows);
+
+            // Filter out empty rows
+            $formattedCurriculums = array_values(array_filter($formattedCurriculums, function ($row) {
+                return !empty($row['name']) || !empty($row['major_name']);
+            }));
+
+            // 2. Format subjects
+            $formattedSubjects = array_map(function ($row) {
+                return [
+                    'curriculum_id' => isset($row['curriculum_id']) && trim($row['curriculum_id']) !== '' ? (int)$row['curriculum_id'] : null,
+                    'class_name' => trim($row['class_name'] ?? ''),
+                    'academic_year_name' => trim($row['academic_year'] ?? ''),
+                    'major_name' => trim($row['major'] ?? ''),
+                    'subject_code' => trim($row['subject_code'] ?? ''),
+                    'subject_name' => trim($row['subject_name'] ?? ''),
+                    'credit' => isset($row['credit']) && trim($row['credit']) !== '' ? (int)$row['credit'] : 3,
+                    'teacher_code' => trim($row['teacher_code'] ?? ''),
+                    'teacher_name' => trim($row['teacher_name'] ?? ''),
+                    'hours' => isset($row['hours']) && trim($row['hours']) !== '' ? (int)$row['hours'] : 0,
+                    'sessions' => isset($row['sessions']) && trim($row['sessions']) !== '' ? (int)$row['sessions'] : 0,
+                ];
+            }, $subjectRows);
+
+            $formattedSubjects = array_values(array_filter($formattedSubjects, function ($row) {
+                return !empty($row['subject_name']) || !empty($row['subject_code']) || !empty($row['class_name']);
+            }));
+
+            $checkedData = $this->checkImportData($formattedCurriculums, $formattedSubjects);
+
+            return response()->json([
+                'success' => true,
+                'data' => $checkedData,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Curriculum import preview failed: '.$e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to parse Excel file: '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function importCheck(Request $request)
+    {
+        $request->validate([
+            'curriculums' => 'required|array',
+            'subjects' => 'required|array',
+        ]);
+
+        try {
+            $checkedData = $this->checkImportData($request->curriculums, $request->subjects);
+
+            return response()->json([
+                'success' => true,
+                'data' => $checkedData,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Curriculum import check failed: '.$e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to validate curriculum: '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    private function checkImportData(array $curriculums, array $subjects): array
+    {
+        $resolvedCurriculums = [];
+        $resolvedSubjects = [];
+
+        $academicYears = \App\Models\Educational\Calendar\AcademicYear::all();
+        $semesters = \App\Models\Educational\Calendar\Semester::all();
+        $studyShifts = \App\Models\Educational\Timetable\StudyShift::all();
+        
+        $mdlQuery = \App\Models\Educational\Structure\MajorDegreeLevel::with(['major.department', 'degreeLevel']);
+        if (auth()->check() && auth()->user()->faculty_id) {
+            $userFacultyId = auth()->user()->faculty_id;
+            $mdlQuery->whereHas('major.department', function ($q) use ($userFacultyId) {
+                $q->where('faculty_id', $userFacultyId);
+            });
+        }
+        $majorDegreeLevels = $mdlQuery->get();
+        
+        $clean = function (?string $str) {
+            if ($str === null) return '';
+            $normalized = preg_replace('/[\s\x{200B}\x{200C}\x{200D}\x{FEFF}]+/u', '', $str);
+            return mb_strtolower($normalized, 'UTF-8');
+        };
+
+        // 1. Resolve Curriculums
+        foreach ($curriculums as $index => $row) {
+            $id = isset($row['id']) && (int)$row['id'] > 0 ? (int)$row['id'] : null;
+            $name = trim($row['name'] ?? '');
+            $yearLevel = isset($row['year_level']) && (int)$row['year_level'] > 0 ? (int)$row['year_level'] : 1;
+            $maxStudents = isset($row['max_students']) && (int)$row['max_students'] > 0 ? (int)$row['max_students'] : 50;
+
+            // Resolve Academic Year
+            $ayId = $row['academic_year_id'] ?? null;
+            $ay = null;
+            if ($ayId) {
+                $ay = $academicYears->firstWhere('id', $ayId);
+            } elseif (!empty($row['academic_year_name'])) {
+                $ayName = $clean($row['academic_year_name']);
+                $ay = $academicYears->first(fn($y) => $clean($y->name) === $ayName);
+            }
+            $row['academic_year_id'] = $ay ? $ay->id : null;
+            $row['academic_year_name'] = $ay ? $ay->name : ($row['academic_year_name'] ?? '');
+
+            // Resolve Major Degree Level
+            $mdlId = $row['major_degree_level_id'] ?? null;
+            $mdl = null;
+            if ($mdlId) {
+                $mdl = $majorDegreeLevels->firstWhere('id', $mdlId);
+            } else {
+                $majorName = $clean($row['major_name'] ?? '');
+                $degreeName = $clean($row['degree_level_name'] ?? '');
+                $mdl = $majorDegreeLevels->first(function ($m) use ($clean, $majorName, $degreeName) {
+                    return $clean($m->major?->name) === $majorName && (!$degreeName || $clean($m->degreeLevel?->name) === $degreeName);
+                });
+            }
+            $row['major_degree_level_id'] = $mdl ? $mdl->id : null;
+            $row['major_name'] = $mdl ? $mdl->major?->name : ($row['major_name'] ?? '');
+            $row['degree_level_name'] = $mdl ? $mdl->degreeLevel?->name : ($row['degree_level_name'] ?? '');
+
+            // Resolve Semester
+            // NOTE: academic_semesters.name is stored as an integer (1, 2, 3…)
+            $semesterId = $row['semester_id'] ?? null;
+            $semester = null;
+            if ($semesterId) {
+                $semester = $semesters->firstWhere('id', $semesterId);
+            } elseif (!empty($row['semester_name']) && $ay) {
+                $semNameRaw = (string)($row['semester_name']);
+                // Try extracting numeric part: 'Semester 1' → 1, '1' → 1
+                $semNameNumeric = preg_match('/\d+/', $semNameRaw, $m) ? (int)$m[0] : null;
+                $semNameClean = $clean($semNameRaw);
+                $semester = $semesters->where('academic_year_id', $ay->id)->first(function ($s) use ($semNameNumeric, $semNameClean, $clean) {
+                    // Compare by integer name first (since name column is integer)
+                    if ($semNameNumeric !== null && (int)$s->name === $semNameNumeric) {
+                        return true;
+                    }
+                    // Fall back to cleaned string comparison
+                    return $clean((string)$s->name) === $semNameClean;
+                });
+            }
+            $row['semester_id'] = $semester ? $semester->id : null;
+            $row['semester_name'] = $semester ? $semester->name : ($row['semester_name'] ?? '');
+
+            // Resolve Study Shift
+            $shiftId = $row['shift_id'] ?? null;
+            $shift = null;
+            if ($shiftId) {
+                $shift = $studyShifts->firstWhere('id', $shiftId);
+            } elseif (!empty($row['shift_name'])) {
+                $shiftName = $clean($row['shift_name']);
+                $shift = $studyShifts->first(fn($s) => $clean($s->name) === $shiftName);
+            }
+            $row['shift_id'] = $shift ? $shift->id : null;
+            $row['shift_name'] = $shift ? $shift->name : ($row['shift_name'] ?? '');
+
+            // Resolve Generation
+            $genId = $row['generation_id'] ?? null;
+            $gen = null;
+            if ($genId) {
+                $gen = $academicYears->firstWhere('id', $genId);
+            } elseif (!empty($row['generation_name'])) {
+                $genName = $clean($row['generation_name']);
+                $gen = $academicYears->first(fn($y) => $clean($y->name) === $genName || $clean($y->generations) === $genName);
+            }
+            if (!$gen && $ay) {
+                $gen = $ay;
+            }
+            $row['generation_id'] = $gen ? $gen->id : null;
+            $row['generation_name'] = $gen ? ($gen->generations ?? $gen->name) : ($row['generation_name'] ?? '');
+
+            // Check if curriculum exists in database
+            $curriculum = null;
+            if ($id) {
+                $curriculum = Curriculum::find($id);
+            } else {
+                if ($row['major_degree_level_id'] && $row['academic_year_id'] && $row['semester_id']) {
+                    $curriculum = Curriculum::where('major_degree_level_id', $row['major_degree_level_id'])
+                        ->where('academic_year_id', $row['academic_year_id'])
+                        ->where('semester_id', $row['semester_id'])
+                        ->where('shift_id', $row['shift_id'])
+                        ->where('year_level', $yearLevel)
+                        ->where('generation_id', $row['generation_id'])
+                        ->first();
+                }
+            }
+
+            if ($curriculum) {
+                $row['id'] = $curriculum->id;
+                $row['status'] = 'កម្មវិធីសិក្សាមានរួចហើយ (នឹងធ្វើបច្ចុប្បន្នភាព)';
+                $row['status_color'] = 'orange';
+                $row['status_code'] = 'update';
+            } else {
+                $row['status'] = 'កម្មវិធីសិក្សាថ្មី (នឹងត្រូវបង្កើត)';
+                $row['status_color'] = 'success';
+                $row['status_code'] = 'new';
+            }
+
+            $row['temp_id'] = $row['temp_id'] ?? 'temp_' . $index;
+
+            $resolvedCurriculums[] = $row;
+        }
+
+        // 2. Resolve Subjects
+        $subjQuery = \App\Models\Educational\Structure\Subject::query();
+        if (auth()->check() && auth()->user()->faculty_id) {
+            $subjQuery->where('faculty_id', auth()->user()->faculty_id);
+        }
+        $allSubjects = $subjQuery->get();
+        $allTeachers = \App\Models\Educational\Teacher\Teacher::with('userInformation')->get();
+
+        foreach ($subjects as $row) {
+            $curriculumId = isset($row['curriculum_id']) && (int)$row['curriculum_id'] > 0 ? (int)$row['curriculum_id'] : null;
+            $className = trim($row['class_name'] ?? '');
+            
+            $matchedCurriculum = null;
+            if ($curriculumId) {
+                $matchedCurriculum = collect($resolvedCurriculums)->firstWhere('id', $curriculumId);
+            }
+            if (!$matchedCurriculum && !empty($className)) {
+                $matchedCurriculum = collect($resolvedCurriculums)->first(function($c) use ($clean, $className) {
+                    return $clean($c['name']) === $clean($className);
+                });
+            }
+
+            if ($matchedCurriculum) {
+                $row['curriculum_id'] = $matchedCurriculum['id'] ?? null;
+                $row['curriculum_temp_id'] = $matchedCurriculum['temp_id'] ?? null;
+                $row['class_name'] = $matchedCurriculum['name'];
+            } else {
+                $row['curriculum_id'] = null;
+                $row['curriculum_temp_id'] = null;
+                $row['class_name'] = $className;
+            }
+
+            // Resolve Subject
+            $subjectId = $row['subject_id'] ?? null;
+            $subject = null;
+            if ($subjectId) {
+                $subject = $allSubjects->firstWhere('id', $subjectId);
+            } else {
+                $subCode = $clean($row['subject_code'] ?? '');
+                $subName = $clean($row['subject_name'] ?? '');
+                
+                if ($subCode) {
+                    $subject = $allSubjects->first(fn($s) => $clean($s->code) === $subCode);
+                }
+                if (!$subject && $subName) {
+                    $subject = $allSubjects->first(fn($s) => $clean($s->name) === $subName);
+                }
+            }
+            $row['subject_id'] = $subject ? $subject->id : null;
+            $row['subject_name'] = $subject ? $subject->name : ($row['subject_name'] ?? '');
+            $row['subject_code'] = $subject ? $subject->code : ($row['subject_code'] ?? '');
+            $row['credit'] = isset($row['credit']) && (int)$row['credit'] > 0 ? (int)$row['credit'] : ($subject ? $subject->credit : 3);
+
+            // Resolve Teacher
+            $teacherId = $row['teacher_id'] ?? null;
+            $teacher = null;
+            if ($teacherId) {
+                $teacher = $allTeachers->firstWhere('id', $teacherId);
+            } else {
+                $teacherCode = $clean($row['teacher_code'] ?? '');
+                if ($teacherCode) {
+                    $teacher = $allTeachers->first(fn($t) => $clean($t->code) === $teacherCode);
+                }
+            }
+            $row['teacher_id'] = $teacher ? $teacher->id : null;
+            $row['teacher_code'] = $teacher ? $teacher->code : ($row['teacher_code'] ?? '');
+            
+            $teacherName = '';
+            if ($teacher && $teacher->userInformation) {
+                $teacherName = trim(($teacher->userInformation->first_name ?? '') . ' ' . ($teacher->userInformation->last_name ?? ''));
+            }
+            $row['teacher_name'] = $teacherName ?: ($row['teacher_name'] ?? '');
+
+            $row['hours'] = isset($row['hours']) ? (int)$row['hours'] : 0;
+            $row['sessions'] = isset($row['sessions']) ? (int)$row['sessions'] : 0;
+
+            if (!$matchedCurriculum) {
+                $row['status'] = 'រកមិនឃើញកម្មវិធីសិក្សា';
+                $row['status_color'] = 'red';
+                $row['status_code'] = 'orphan';
+            } elseif (!$subject) {
+                $row['status'] = 'រកមិនឃើញមុខវិជ្ជា';
+                $row['status_color'] = 'red';
+                $row['status_code'] = 'missing_subject';
+            } else {
+                $dbAttached = false;
+                if (isset($matchedCurriculum['id']) && $matchedCurriculum['id']) {
+                    $dbAttached = \DB::table('curriculum_subjects')
+                        ->where('curriculum_id', $matchedCurriculum['id'])
+                        ->where('subject_id', $subject->id)
+                        ->exists();
+                }
+                if ($dbAttached) {
+                    $row['status'] = 'មានភ្ជាប់រួចហើយ (នឹងធ្វើបច្ចុប្បន្នភាព)';
+                    $row['status_color'] = 'orange';
+                    $row['status_code'] = 'update';
+                } else {
+                    $row['status'] = 'មុខវិជ្ជាថ្មី (នឹងត្រូវភ្ជាប់)';
+                    $row['status_color'] = 'success';
+                    $row['status_code'] = 'new';
+                }
+            }
+
+            $resolvedSubjects[] = $row;
+        }
+
+        return [
+            'curriculums' => $resolvedCurriculums,
+            'subjects' => $resolvedSubjects
+        ];
+    }
+
+    public function importFinal(Request $request)
+    {
+        $request->validate([
+            'curriculums' => 'required|array',
+            'subjects' => 'required|array',
+        ]);
+
+        try {
+            $curriculumsCreated = 0;
+            $curriculumsUpdated = 0;
+            $subjectsAttached = 0;
+            $failedCount = 0;
+            $skippedCount = 0;
+
+            $curriculumIdMap = [];
+
+            // 1. Process Curriculums
+            foreach ($request->curriculums as $row) {
+                $name = trim($row['name'] ?? '');
+                if (empty($name)) {
+                    $skippedCount++;
+                    continue;
+                }
+
+                $majorDegreeLevelId = $row['major_degree_level_id'] ?? null;
+                $academicYearId = $row['academic_year_id'] ?? null;
+                $semesterId = $row['semester_id'] ?? null;
+
+                if (!$majorDegreeLevelId || !$academicYearId) {
+                    $failedCount++;
+                    continue;
+                }
+
+                try {
+                    \Illuminate\Support\Facades\DB::beginTransaction();
+
+                    $curriculum = null;
+                    $id = isset($row['id']) && (int)$row['id'] > 0 ? (int)$row['id'] : null;
+
+                    if ($id) {
+                        $curriculum = Curriculum::find($id);
+                    } else {
+                        $curriculum = Curriculum::where('major_degree_level_id', $majorDegreeLevelId)
+                            ->where('academic_year_id', $academicYearId)
+                            ->where('semester_id', $semesterId)
+                            ->where('shift_id', $row['shift_id'] ?? null)
+                            ->where('year_level', $row['year_level'] ?? 1)
+                            ->where('generation_id', $row['generation_id'] ?? null)
+                            ->first();
+                    }
+
+                    $data = [
+                        'name' => $name,
+                        'major_degree_level_id' => $majorDegreeLevelId,
+                        'academic_year_id' => $academicYearId,
+                        'semester_id' => $semesterId,
+                        'shift_id' => $row['shift_id'] ?? null,
+                        'year_level' => $row['year_level'] ?? 1,
+                        'generation_id' => $row['generation_id'] ?? $academicYearId,
+                        'max_students' => $row['max_students'] ?? 50,
+                        'is_active' => isset($row['is_active']) ? (bool)$row['is_active'] : true,
+                    ];
+
+                    if ($curriculum) {
+                        $curriculum->update($data);
+                        $curriculumsUpdated++;
+                    } else {
+                        $curriculum = Curriculum::create($data);
+                        $curriculumsCreated++;
+                    }
+
+                    \Illuminate\Support\Facades\DB::commit();
+
+                    if (isset($row['temp_id'])) {
+                        $curriculumIdMap[$row['temp_id']] = $curriculum->id;
+                    }
+                    $curriculumIdMap['name_' . mb_strtolower(preg_replace('/\s+/', '', $name), 'UTF-8')] = $curriculum->id;
+
+                } catch (\Exception $e) {
+                    \Illuminate\Support\Facades\DB::rollBack();
+                    Log::error('Curriculum import row failed: '.$e->getMessage());
+                    $failedCount++;
+                }
+            }
+
+            // 2. Process Subjects & Teachers
+            foreach ($request->subjects as $row) {
+                $subjectId = $row['subject_id'] ?? null;
+                if (!$subjectId) {
+                    $skippedCount++;
+                    continue;
+                }
+
+                $curriculumId = $row['curriculum_id'] ?? null;
+                if (!$curriculumId) {
+                    if (isset($row['curriculum_temp_id']) && isset($curriculumIdMap[$row['curriculum_temp_id']])) {
+                        $curriculumId = $curriculumIdMap[$row['curriculum_temp_id']];
+                    }
+                    if (!$curriculumId && !empty($row['class_name'])) {
+                        $cleanClassName = 'name_' . mb_strtolower(preg_replace('/\s+/', '', $row['class_name']), 'UTF-8');
+                        if (isset($curriculumIdMap[$cleanClassName])) {
+                            $curriculumId = $curriculumIdMap[$cleanClassName];
+                        }
+                    }
+                }
+
+                if (!$curriculumId) {
+                    $failedCount++;
+                    continue;
+                }
+
+                try {
+                    \Illuminate\Support\Facades\DB::beginTransaction();
+
+                    \App\Models\Educational\Curriculum\CurriculumSubject::updateOrCreate(
+                        [
+                            'curriculum_id' => $curriculumId,
+                            'subject_id' => $subjectId,
+                        ],
+                        [
+                            'teacher_id' => $row['teacher_id'] ?? null,
+                            'credit' => $row['credit'] ?? 3,
+                            'hours' => $row['hours'] ?? null,
+                            'sessions' => $row['sessions'] ?? null,
+                        ]
+                    );
+
+                    \Illuminate\Support\Facades\DB::commit();
+                    $subjectsAttached++;
+                } catch (\Exception $e) {
+                    \Illuminate\Support\Facades\DB::rollBack();
+                    Log::error('Curriculum subject attach row failed: '.$e->getMessage());
+                    $failedCount++;
+                }
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => "នាំចូលដោយជោគជ័យ! បង្កើតថ្មី៖ {$curriculumsCreated}, ធ្វើបច្ចុប្បន្នភាព៖ {$curriculumsUpdated}, ភ្ជាប់មុខវិជ្ជា៖ {$subjectsAttached}, រំលង៖ {$skippedCount}, បរាជ័យ៖ {$failedCount}",
+                'curriculums_created' => $curriculumsCreated,
+                'curriculums_updated' => $curriculumsUpdated,
+                'subjects_attached' => $subjectsAttached,
+                'failed_count' => $failedCount,
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error('Curriculum final import failed: '.$e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to save imported curriculums: '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
 }

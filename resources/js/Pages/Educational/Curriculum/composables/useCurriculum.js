@@ -14,6 +14,8 @@ export const majorSearch = ref('')
 export const selectedRowKeys = ref([])
 
 export const filterForm = reactive({
+    faculty_id: null,
+    department_id: null,
     major_degree_level_id: null,
     academic_year_id: null,
     semester_id: null,
@@ -28,6 +30,8 @@ export const filterForm = reactive({
 })
 
 export function initFilters(filters, selectedMajorId, academicYears) {
+    filterForm.faculty_id = filters?.faculty_id ? parseInt(filters.faculty_id) : null
+    filterForm.department_id = filters?.department_id ? parseInt(filters.department_id) : null
     filterForm.major_degree_level_id = filters?.major_degree_level_id ? parseInt(filters.major_degree_level_id) : null
     filterForm.academic_year_id = filters?.academic_year_id ? parseInt(filters.academic_year_id) : null
     filterForm.semester_id = filters?.semester_id ? parseInt(filters.semester_id) : null
@@ -53,6 +57,8 @@ export function applyFilters() {
 }
 
 export function resetFilters() {
+    filterForm.faculty_id = null
+    filterForm.department_id = null
     filterForm.major_degree_level_id = null
     filterForm.academic_year_id = null
     filterForm.year_level = null
@@ -100,7 +106,6 @@ export const curriculumModal = reactive({
         name: '',
         max_students: null,
         group: '',
-        telegram_group_id: '',
     },
 })
 
@@ -117,7 +122,6 @@ export function showCurriculumModal(cur = null) {
             name: cur.name,
             max_students: cur.max_students,
             group: cur.group,
-            telegram_group_id: cur.telegram_chat?.chat_id || '',
         }
     } else {
         curriculumModal.form = {
@@ -130,7 +134,6 @@ export function showCurriculumModal(cur = null) {
             name: '',
             max_students: null,
             group: '',
-            telegram_group_id: '',
         }
     }
     curriculumModal.visible = true

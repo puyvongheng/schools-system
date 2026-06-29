@@ -19,6 +19,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/teachers/export/csv', [TeacherController::class, 'csv'])->name('teachers.csv');
     Route::get('/teachers/export-template', [TeacherController::class, 'exportTemplate'])->name('teachers.export.template')->middleware('permission:academic.teachers.create');
     Route::post('/teachers/import', [TeacherController::class, 'importExcel'])->name('teachers.import')->middleware('permission:academic.teachers.create');
+    Route::post('/teachers/import-preview', [TeacherController::class, 'importPreview'])->name('teachers.import-preview')->middleware('permission:academic.teachers.create');
+    Route::post('/teachers/import-check', [TeacherController::class, 'importCheck'])->name('teachers.import-check')->middleware('permission:academic.teachers.create');
+    Route::post('/teachers/import-final', [TeacherController::class, 'importFinal'])->name('teachers.import-final')->middleware('permission:academic.teachers.create');
     Route::get('/teachers/subject', [TeacherController::class, 'subjectIndex'])->name('teachers.subject.index');
     Route::post('/teachers/{id}/update-position', [TeacherController::class, 'updatePosition'])->name('teachers.update-position')->middleware('permission:academic.teachers.edit');
     Route::get('/teachers/TeacherTeachingTime', [TeacherController::class, 'teachingTimeIndex'])->name('teachers.teaching-time.index');

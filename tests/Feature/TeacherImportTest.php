@@ -115,4 +115,91 @@ class TeacherImportTest extends TestCase
         $this->assertNotNull($teacher2);
         $this->assertEquals('head_of_department', $teacher2->position->value);
     }
+
+    public function test_import_preview_requires_auth_and_permission()
+    {
+        $response = $this->post(route('teachers.import-preview'), []);
+        $response->assertRedirect('/login');
+
+        $userWithoutPermission = User::factory()->create();
+        $response = $this->actingAs($userWithoutPermission)->post(route('teachers.import-preview'), []);
+        $response->assertStatus(403);
+    }
+
+    public function test_import_check_endpoint()
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo('academic.teachers.create');
+
+        $faculty = Faculty::create(['name' => 'Faculty of Science']);
+        $department = Department::create([
+            'name' => 'Physics',
+            'faculty_id' => $faculty->id,
+        ]);
+
+        $teachers = [
+            [
+                'code' => 'TCH-NEW-1',
+                'first_name_khmer' => 'ចាន់',
+                'last_name_khmer' => 'បុល',
+                'first_name_latin' => 'Chan',
+                'last_name_latin' => 'Bol',
+                'gender' => 'male',
+                'dob' => '1990-01-01',
+                'phone' => '098765432',
+                'email' => 'chanbol@example.com',
+                'position' => 'teacher',
+                'department_name' => 'Physics',
+                'role' => 'Teacher',
+            ]
+        ];
+
+        $response = $this->actingAs($user)->post(route('teachers.import-check'), [
+            'teachers' => $teachers
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('data.0.status_code', 'new');
+        $response->assertJsonPath('data.0.departments_id', $department->id);
+    }
+
+    public function test_import_final_inserts_and_updates_data()
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo('academic.teachers.create');
+
+        $faculty = Faculty::create(['name' => 'Faculty of Science']);
+        $department = Department::create([
+            'name' => 'Mathematics',
+            'faculty_id' => $faculty->id,
+        ]);
+
+        $teachers = [
+            [
+                'code' => 'TCH-FINAL-1',
+                'first_name_khmer' => 'លី',
+                'last_name_khmer' => 'ហេង',
+                'first_name_latin' => 'Ly',
+                'last_name_latin' => 'Heng',
+                'gender' => 'male',
+                'dob' => '1992-02-02',
+                'phone' => '012345678',
+                'email' => 'lyheng@example.com',
+                'position' => 'vice_principal',
+                'departments_id' => $department->id,
+                'department_name' => 'Mathematics',
+                'role' => 'Teacher',
+            ]
+        ];
+
+        $response = $this->actingAs($user)->post(route('teachers.import-final'), [
+            'teachers' => $teachers
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('imported_count', 1);
+
+        $this->assertDatabaseHas('users', ['email' => 'lyheng@example.com']);
+        $this->assertDatabaseHas('teachers', ['code' => 'TCH-FINAL-1', 'position' => 'vice_principal']);
+    }
 }

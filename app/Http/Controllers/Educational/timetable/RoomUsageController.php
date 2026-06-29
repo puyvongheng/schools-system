@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Educational\timetable;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
-use App\Models\Educational\Room\Room;
+use App\Models\Educational\timetable\Room;
 use App\Models\Educational\Timetable\StudyShift;
 use App\Models\Educational\Timetable\TimeSlot;
 use App\Models\Educational\Timetable\Timetable;
@@ -20,7 +20,7 @@ class RoomUsageController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:academic.rooms.view', only: ['index', 'pdf']),
+            new Middleware('permission:timetables.timetables.view', only: ['index', 'pdf']),
         ];
     }
 

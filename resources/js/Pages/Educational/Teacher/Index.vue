@@ -18,23 +18,18 @@
                             <a-select-option v-for="f in faculties" :key="f.id" :value="f.id" :label="f.name">{{ f.name }}</a-select-option>
                         </a-select>
 
-                        <a-button type="dashed" href="/teachers/export-template" target="_blank" v-if="hasPermission('academic.teachers.create')" style="background-color: #e6f7ff; border-color: #91d5ff; color: #1890ff;">
-                            <template #icon><DownloadOutlined /></template>
-                            {{ t('export_template') || 'Export Template' }}
-                        </a-button>
+                    
 
-                        <a-button type="dashed" @click="showImportModal = true" v-if="hasPermission('academic.teachers.create')" style="background-color: #f6ffed; border-color: #b7eb8f; color: #389e0d;">
+                        <PdfExporter :pdfUrl="exportXlsUrl" :show-drawer="false" v-if="hasPermission('academic.teachers.view')" />
+                        <PdfExporter :pdfUrl="exportPdfUrl" v-if="hasPermission('academic.teachers.view')" />
+
+                        <a-button type="primary" @click="showImportModal = true" v-if="hasPermission('academic.teachers.create')">
                             <template #icon><UploadOutlined /></template>
                             Import Excel
                         </a-button>
 
                         <BtnCreate @click="openAddModal" :title="t('add_teacher')" v-if="hasPermission('academic.teachers.create')" />
-            
-                        <!-- <a-button @click="isDisplayModal = true">
-                            <template #icon><ControlOutlined /></template>
-                        </a-button> -->
 
-                    
      
                     <A_log :activities="activities" />
 
@@ -134,7 +129,6 @@
                         :avatar="record.user_information?.avatar" 
                         :name="record.user_information?.first_name + ' ' + record.user_information?.last_name"
                         :is-online="activeUserIds.has(record.user_information?.user_id)"
-                        :last-seen-at="record.last_seen_at"
                      
                     />
                 </template>
@@ -178,16 +172,10 @@
                                     Online
                                 </a-tag>
                             </a-tooltip>
+
                         </div>
 
-                        <!-- Last Active Tag for Teachers -->
-                        <template v-if="!activeUserIds.has(record.user_information?.user_id) && record.last_seen_at">
-                            <a-tag :bordered="false" class="!bg-slate-100 dark:!bg-white/5 !text-slate-500 !px-1.5 !rounded-full !text-[8px] font-medium w-fit mt-0.5">
-                                <template #icon><span class="inline-block w-1 h-1 rounded-full bg-slate-400 mr-1"></span></template>
-                                {{ t('active') || 'Active' }} {{ dayjs(record.last_seen_at).fromNow() }}
-                                <span v-show="false">{{ currentTime }}</span>
-                            </a-tag>
-                        </template>
+                 
                     </div>
                 </template>
 
@@ -215,6 +203,7 @@
                         <a-select-option value="principal">{{ t('principal') || 'Principal' }}</a-select-option>
                         <a-select-option value="head_of_department">{{ t('head_of_department') || 'Head of Dept' }}</a-select-option>
                         <a-select-option value="vice_principal">{{ t('vice_principal') || 'Vice Principal' }}</a-select-option>
+                   
                     </a-select>
                     <span v-else>{{ t(record.position) || record.position }}</span>
                 </template>
@@ -224,7 +213,6 @@
                     <a-tag v-if="record.department && record.department.faculty" color="purple" class="rounded-pill border-0">
                         {{ record.department.faculty.name }}
                     </a-tag>
-                    <span v-else class="text-muted small italic">N/A</span>
                 </template>
                 
                 <!-- Department -->
@@ -232,7 +220,6 @@
                     <a-tag v-if="record.department" color="blue" class="rounded-pill border-0">
                         {{ record.department.name }}
                     </a-tag>
-                    <span v-else class="text-muted small italic">N/A</span>
                 </template>
 
                 <!-- Account / Role -->
@@ -339,7 +326,7 @@
         <TeacherFormModal v-model:open="isModalOpen" :teacher-data="editingTeacher" :departments="departments" />
         <TeacherLoginModal :open="showLoginModal" :teacher="selectedTeacher" @close="showLoginModal = false" @success="refreshData" />
         <SubjectModal :open="showSubjectModal" :teacherId="selectedTeacher?.id" @close="showSubjectModal = false" @success="refreshData" />
-        <TeacherImportModal v-model:open="showImportModal" @success="refreshData" />
+        <TeacherImportModal v-model:open="showImportModal" :departments="departments" :roles="roles" @success="refreshData" />
         <a-drawer v-model:open="showUserInfoDrawer" width="min(100vw, 900px)" :title="t('edit_user_info')">
             <UserInformationForm v-if="selectedUserInfoId" :user-information-id="selectedUserInfoId" mode="update" @cancel="showUserInfoDrawer = false" @updatesuccess="handleUserInfoSuccess" />
         </a-drawer>
@@ -433,6 +420,10 @@ const props = defineProps({
         default: () => [],
     },
     faculties: {
+        type: Array,
+        default: () => [],
+    },
+    roles: {
         type: Array,
         default: () => [],
     },

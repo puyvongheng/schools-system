@@ -32,7 +32,7 @@ jobs:
         npm install --legacy-peer-deps
         npm run build
 
-    - name: 📂 Upload files via FTP
+    - name: 📂 sUpload files via FTP
       uses: SamKirkland/FTP-Deploy-Action@v4.3.5
       with:
         server: ${{ secrets.FTP_SERVER }}

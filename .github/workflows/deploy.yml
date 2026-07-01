@@ -1,0 +1,29 @@
+name: 🚀 Deploy Website to Namecheap
+
+on:
+  push:
+    branches:
+      - main # ឬដូរទៅ master អាស្រ័យលើ branch ចម្បងរបស់អ្នក
+
+jobs:
+  web-deploy:
+    name: 🎉 Deploying latest code
+    runs-on: ubuntu-latest
+    steps:
+    - name: 🚚 Get latest code
+      uses: actions/checkout@v4
+
+    # បើសិនជាគម្រោងរបស់អ្នកជា React/Vue/Next.js ត្រូវ build វាសិន (បើជា HTML/PHP ធម្មតា អាចលុប section នេះបាន)
+    - name: Install Dependencies & Build
+      run: |
+        npm install
+        npm run build
+
+    - name: 📂 Upload files via FTP
+      uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+      with:
+        server: ${{ secrets.FTP_SERVER }}
+        username: ${{ secrets.FTP_USERNAME }}
+        password: ${{ secrets.FTP_PASSWORD }}
+        server-dir: ${{ secrets.FTP_DIR }}
+        local-dir: ./dist/ # បើជា React/Vue ត្រូវរុញតែ target folder ដែល build រួច (បើកូដធម្មតា មិនបាច់ដាក់ទេ)

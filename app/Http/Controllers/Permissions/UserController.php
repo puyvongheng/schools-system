@@ -25,7 +25,7 @@ class UserController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         $users = User::with(['roles:id,name,display_name,color,level', 'userInformation:id,user_id,avatar,first_name,last_name,latin_first_name,latin_last_name,gender', 'faculty:id,name', 'student', 'teacher'])
-            ->when($request->search, fn ($q, $s) => $q->where(fn ($q) => $q->where('name', 'like', "%$s%")->orWhere('email', 'like', "%$s%")))
+            ->when($request->search, fn ($q, $s) => $q->where(fn ($q) => $q->orWhere('email', 'like', "%$s%")))
             ->when($request->role_filter, fn ($q, $r) => $q->whereHas('roles', fn ($q) => $q->whereIn('id', (array) $r)))
             ->orderBy(
                 in_array($request->sort_field, ['id', 'name', 'email', 'created_at']) ? $request->sort_field : 'id',
@@ -295,6 +295,19 @@ class UserController extends Controller implements HasMiddleware
 
     public function verifyEmail(User $user)
     {
+        if ($user->email_verified_at) {
+            $user->forceFill([
+                'email_verified_at' => null,
+            ])->save();
+
+            activity('user_management')
+                ->performedOn($user)
+                ->event('updated')
+                ->log("user_email_unverified|{\"name\":\"{$user->name}\"}");
+
+            return back()->with('success', 'Email unverified successfully.');
+        }
+
         $user->forceFill([
             'email_verified_at' => now(),
         ])->save();

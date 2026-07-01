@@ -7,7 +7,8 @@ import {
     LockOutlined, 
     MailOutlined,
     SaveOutlined,
-    ArrowLeftOutlined 
+    ArrowLeftOutlined,
+    KeyOutlined
 } from '@ant-design/icons-vue'
 
 const { t } = useI18n()
@@ -32,6 +33,39 @@ const clientErrors = ref({
     password: '',
     password_confirmation: ''
 })
+
+// 💡 មុខងារបង្កើតពាក្យសម្ងាត់ដោយស្វ័យប្រវត្តិតាមលក្ខខណ្ឌ
+const generatePassword = () => {
+    const length = 12
+    const uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+    const lowercase = 'abcdefghijklmnopqrstuvwxyz'
+    const numbers = '0123456789'
+    const symbols = '!@#$%^&*()'
+    
+    // ធានាថាមានយ៉ាងហោចណាស់មួយតួអក្សរពីក្រុមនីមួយៗ
+    let password = ''
+    password += uppercase[Math.floor(Math.random() * uppercase.length)]
+    password += lowercase[Math.floor(Math.random() * lowercase.length)]
+    password += numbers[Math.floor(Math.random() * numbers.length)]
+    password += symbols[Math.floor(Math.random() * symbols.length)]
+    
+    const allChars = uppercase + lowercase + numbers + symbols
+    for (let i = password.length; i < length; i++) {
+        password += allChars[Math.floor(Math.random() * allChars.length)]
+    }
+    
+    // ច្របល់ពាក្យសម្ងាត់ឱ្យរញ៉េរញ៉ៃ
+    password = password.split('').sort(() => 0.5 - Math.random()).join('')
+    
+    form.password = password
+    form.password_confirmation = password
+    
+    // សម្អាត Error
+    clientErrors.value.password = ''
+    clientErrors.value.password_confirmation = ''
+    
+    message.success('ពាក្យសម្ងាត់ត្រូវបានបង្កើត និងបំពេញដោយជោគជ័យ!')
+}
 
 const submit = () => {
     // 1. សម្អាត Error ចាស់ៗចោលមុន
@@ -88,19 +122,17 @@ const submit = () => {
 </script>
 
 <template>
-  <div class="h-screen w-full relative overflow-hidden flex items-center justify-center p-0 md:p-8 bg-slate-50 dark:bg-[#0f172a]">
+  <div class="h-screen w-full relative overflow-hidden flex items-center justify-center p-0 md:p-8 bg-slate-50 dark:bg-[#141414]">
     <Head :title="t('reset_password')" />
 
-    <div class="w-full max-w-md h-full md:h-auto z-10 bg-white md:bg-white/70 dark:bg-slate-900 dark:md:bg-slate-900/70 backdrop-blur-xl rounded-none shadow-2xl overflow-hidden md:border border-none border-white/20 dark:md:border-slate-700/50 p-8 md:p-12 text-center flex flex-col justify-center" :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }">
+    <div class="w-full max-w-md h-full md:h-auto z-10      overflow-hidden md:border border-none border-white/20 dark:md:border-slate-700/50 p-8 md:p-12 text-center flex flex-col justify-center">
       
       <div class="mb-8 flex justify-center">
-        <div class="p-4 bg-white dark:bg-slate-800 shadow-xl border border-slate-100 dark:border-slate-700" :style="{ borderRadius: token.borderRadiusLG * 2 + 'px' }">
           <img src="/img/logo/logo.png" alt="NMU Logo" class="w-20 h-20 object-cover" :style="{ borderRadius: token.borderRadiusLG + 'px' }" />
-        </div>
       </div>
 
       <div class="mb-8">
-        <h1 class="text-3xl font-bold text-slate-800 dark:text-white mb-2">{{ t('reset_password') }}</h1>
+        <h1 class="text-3xl font-bold text-slate-800 dark:text-white mb-2">{{ t('បង្កើតពាក្យសម្ងាត់ថ្មី') }}</h1>
         <p class="text-slate-500 dark:text-slate-400 text-sm leading-relaxed">សូមបង្កើតពាក្យសម្ងាត់ថ្មីសម្រាប់គណនីរបស់អ្នក</p>
       </div>
 
@@ -119,7 +151,14 @@ const submit = () => {
           :help="clientErrors.password || form.errors.password" 
           class="mb-4"
         >
-          <template #label><span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">ពាក្យសម្ងាត់ថ្មី</span></template>
+          <template #label>
+            <div class="flex justify-between items-center w-full">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">ពាក្យសម្ងាត់ថ្មី</span>
+              <a-button type="link" size="small" class="p-0 h-auto text-xs text-[#2d9bd9] hover:text-[#253982] flex items-center gap-1 font-medium transition-colors" @click="generatePassword">
+                <KeyOutlined /> បង្កើតពាក្យសម្ងាត់
+              </a-button>
+            </div>
+          </template>
           <a-input-password v-model:value="form.password" size="large" placeholder="••••••••" class="custom-input">
             <template #prefix><LockOutlined class="text-slate-400" /></template>
           </a-input-password>
@@ -136,7 +175,7 @@ const submit = () => {
           </a-input-password>
         </a-form-item>
 
-        <a-button type="primary" block size="large" html-type="submit" class="h-14 border-none shadow-lg shadow-[#2d9bd9]/20 hover:shadow-[#2d9bd9]/40 active:scale-[0.98] flex items-center justify-center gap-2 group transition-all" style="background: linear-gradient(135deg, #2d9bd9 0%, #253982 100%);" :style="{ borderRadius: token.borderRadiusLG + 'px' }" :loading="form.processing">
+        <a-button type="primary" block size="large" html-type="submit" class="h-14 border-none shadow-lg shadow-[#2d9bd9]/20 hover:shadow-[#2d9bd9]/40 active:scale-[0.98] flex items-center justify-center gap-2 group transition-all" :style="{ borderRadius: token.borderRadiusLG + 'px' }" :loading="form.processing">
             <span class="text-lg font-bold">ផ្លាស់ប្ដូរពាក្យសម្ងាត់</span>
         </a-button>
 
@@ -152,12 +191,3 @@ const submit = () => {
   </div>
 </template>
 
-<style scoped>
-/* រក្សាស្តាយដដែល */
-:deep(.custom-input) {
-  @apply border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 transition-all duration-300;
-  border-radius: v-bind('token.borderRadiusLG + "px"') !important;
-}
-:deep(.custom-input:hover) { @apply border-[#2d9bd9]; }
-:deep(.custom-input:focus), :deep(.custom-input-focused) { @apply border-[#2d9bd9] ring-4 ring-[#2d9bd9]/10 bg-white dark:bg-slate-900; }
-</style>

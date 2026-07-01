@@ -17,6 +17,10 @@ class FakeEvaluationController extends Controller
      */
     public function generate(Request $request, EvaluationForm $form)
     {
+        if (! app()->environment('local')) {
+            abort(403, 'This action is only allowed in local environment.');
+        }
+
         // Only allow in non-production or for admins
         if (! auth()->user()?->can('evaluations.evaluationforms.create')) {
             abort(403, 'ត្រូវការសិទ្ធិ (Permission required)');
@@ -90,6 +94,10 @@ class FakeEvaluationController extends Controller
      */
     public function clear(EvaluationForm $form)
     {
+        if (! app()->environment('local')) {
+            abort(403, 'This action is only allowed in local environment.');
+        }
+
         if (! auth()->user()?->can('evaluations.evaluationforms.delete')) {
             abort(403, 'ត្រូវការសិទ្ធិ (Permission required)');
         }

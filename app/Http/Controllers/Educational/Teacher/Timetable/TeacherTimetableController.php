@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Educational\Teacher;
+namespace App\Http\Controllers\Educational\Teacher\Timetable;
 
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Timetable\TimeSlot;
@@ -90,7 +90,7 @@ class TeacherTimetableController extends Controller implements HasMiddleware
             ->get();
         $semesters = \App\Models\Educational\Calendar\Semester::orderBy('name', 'asc')->get();
 
-        return Inertia::render('teachers/MyTimetable', [
+        return Inertia::render('teachers/Timetable/MyTimetable', [
             'grouped' => $grouped,
             'academicYears' => $academicYears,
             'semesters' => $semesters,

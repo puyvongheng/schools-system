@@ -1,7 +1,7 @@
 <template>
   <CollaborationOverlay page-key="evaluation-teacher-report" />
 
-  <PageHeader title="របាយការណ៍វាយតម្លៃគ្រូបង្រៀន (Teacher Evaluation Reports)">
+  <PageHeader :title="t('teacher_evaluation_reports') || 'របាយការណ៍វាយតម្លៃគ្រូបង្រៀន'">
     <template #extra>
     
           <!-- <PdfExporter 
@@ -26,11 +26,11 @@
     <a-form layout="vertical">
       <a-row :gutter="[16, 16]" align="bottom">
         <a-col :xs="24" :sm="12" :md="8" :lg="5">
-          <a-form-item label="ឆ្នាំសិក្សា (Academic Year)" class="mb-0">
+          <a-form-item :label="t('academic_year')" class="mb-0">
             <a-select 
               v-model:value="filterData.academic_year_id" 
               class="w-full" 
-              placeholder="គ្រប់ឆ្នាំសិក្សា" 
+              :placeholder="t('all_academic_years') || 'គ្រប់ឆ្នាំសិក្សា'" 
               allowClear 
               @change="handleFilter"
             >
@@ -40,29 +40,29 @@
             </a-select>
           </a-form-item>
         </a-col>
-
+ 
         <a-col :xs="24" :sm="12" :md="8" :lg="5">
-          <a-form-item label="ឆមាស (Semester)" class="mb-0">
+          <a-form-item :label="t('semester')" class="mb-0">
             <a-select 
               v-model:value="filterData.semester_id" 
               class="w-full" 
-              placeholder="គ្រប់ឆមាស" 
+              :placeholder="t('all_semesters') || 'គ្រប់ឆមាស'" 
               allowClear 
               @change="handleFilter"
             >
               <a-select-option v-for="s in semesters" :key="s.id" :value="s.id">
-                ឆមាសទី {{ s.name }}
+                {{ t('semester_with_number', { n: s.name }) }}
               </a-select-option>
             </a-select>
           </a-form-item>
         </a-col>
-
+ 
         <a-col :xs="24" :sm="12" :md="8" :lg="5">
-          <a-form-item label="មហាវិទ្យាល័យ (Faculty)" class="mb-0">
+          <a-form-item :label="t('faculty')" class="mb-0">
             <a-select 
               v-model:value="filterData.faculty_id" 
               class="w-full" 
-              placeholder="គ្រប់មហាវិទ្យាល័យ" 
+              :placeholder="t('all_faculties') || 'គ្រប់មហាវិទ្យាល័យ'" 
               allowClear 
               @change="handleFacultyChange"
             >
@@ -72,13 +72,13 @@
             </a-select>
           </a-form-item>
         </a-col>
-
+ 
         <a-col :xs="24" :sm="12" :md="8" :lg="5">
-          <a-form-item label="ដេប៉ាតេម៉ង់ (Department)" class="mb-0">
+          <a-form-item :label="t('department')" class="mb-0">
             <a-select 
               v-model:value="filterData.department_id" 
               class="w-full" 
-              placeholder="ជ្រើសរើសដេប៉ាតេម៉ង់" 
+              :placeholder="t('ph_select_department') || 'ជ្រើសរើសដេប៉ាតេម៉ង់'" 
               allowClear 
               @change="handleFilter"
               :disabled="!filterData.faculty_id"
@@ -209,7 +209,7 @@ const gradeValues = computed(() => Object.values(props.gradeDistribution));
 
 const pieSeries = computed(() => [
   {
-    name: 'ចំនួនគ្រូ (Teachers)',
+    name: t('number_of_teachers') || 'ចំនួនគ្រូ',
     data: gradeValues.value
   }
 ]);
@@ -240,7 +240,7 @@ const pieOptions = computed(() => {
 
         // ថែម Title នៅត្រង់នេះ
   title: {
-    text: '  ការចែកចាយនិទ្ទេស ', // ឈ្មោះ Title
+    text: t('grade_distribution') || 'ការចែកចាយនិទ្ទេស', // ឈ្មោះ Title
     align: 'left', // អាចដូរជា 'center' ឬ 'right'
     offsetX: 0,
     offsetY: 0,
@@ -256,7 +256,7 @@ const pieOptions = computed(() => {
       enabled: true,
       offsetY: -22,
       style: { fontSize: '13px', fontWeight: 700, colors: [dark ? '#e2e8f0' : '#334155'] },
-      formatter: (val) => val + ' នាក់'
+      formatter: (val) => val + ' ' + (t('teachers_count_suffix') || 'នាក់')
     },
     xaxis: {
       categories: gradeLabels.value,
@@ -265,29 +265,29 @@ const pieOptions = computed(() => {
       axisTicks: { show: false }
     },
     yaxis: {
-      title: { text: 'ចំនួនគ្រូ', style: { color: text } },
+      title: { text: t('number_of_teachers') || 'ចំនួនគ្រូ', style: { color: text } },
       labels: { style: { colors: text } }
     },
     grid: { borderColor: grid, strokeDashArray: 4, yaxis: { lines: { show: true } } },
     legend: { show: false },
     tooltip: {
       theme: dark ? 'dark' : 'light',
-      y: { formatter: (val) => val + ' នាក់' }
+      y: { formatter: (val) => val + ' ' + (t('teachers_count_suffix') || 'នាក់') }
     }
   };
 });
 
 const teacherChartSeries = computed(() => [
   {
-    name: 'ពិន្ទុមធ្យម (Avg Score)',
+    name: t('avg_score') || 'ពិន្ទុមធ្យម',
     data: props.teachers.map(t => parseFloat(t.avg_score).toFixed(2))
   },
   {
-    name: 'និស្សិតចូលរួម % (Student Participation)',
+    name: t('student_participation') || 'និស្សិតចូលរួម %',
     data: props.teachers.map(t => t.student_limit > 0 ? Math.round((t.student_response_count / t.student_limit) * 100) : 0)
   },
   {
-    name: 'ថ្នាក់ដឹកនាំចូលរួម % (Management Participation)',
+    name: t('management_participation') || 'ថ្នាក់ដឹកនាំចូលរួម %',
     data: props.teachers.map(t => t.management_limit > 0 ? Math.round((t.management_response_count / t.management_limit) * 100) : 0)
   }
 ]);
@@ -328,7 +328,7 @@ const teacherChartOptions = computed(() => {
 
     // ថែម Title នៅត្រង់នេះ
   title: {
-    text: 'របាយការណ៍វាយតម្លៃគ្រូបង្រៀន (Teacher Evaluation Reports)', // ឈ្មោះ Title
+    text: t('teacher_evaluation_reports') || 'របាយការណ៍វាយតម្លៃគ្រូបង្រៀន', // ឈ្មោះ Title
     align: 'left', // អាចដូរជា 'center' ឬ 'right'
     offsetX: 0,
     offsetY: 0,
@@ -406,7 +406,7 @@ offsetY: 10,
         max: 5,
         tickAmount: 5,
         title: {
-          text: 'ពិន្ទុមធ្យម (Avg Score / 5)',
+          text: t('avg_score_out_of_5') || 'ពិន្ទុមធ្យម',
           style: { color: dark ? '#93c5fd' : '#4f46e5', fontWeight: 700 }
         },
         labels: { style: { colors: text, fontWeight: 600 } }
@@ -416,7 +416,7 @@ offsetY: 10,
         max: 100,
         opposite: true,
         title: {
-          text: 'ភាគរយចូលរួម (%)',
+          text: t('participation_percent') || 'ភាគរយចូលរួម (%)',
           style: { color: text, fontWeight: 700 }
         },
         labels: { style: { colors: text, fontWeight: 600 } }
@@ -487,15 +487,15 @@ const getScoreColor = (score) => {
   return '#bfbfbf'; // Gray
 };
 
-const columns = [
-  { title: 'គ្រូបង្រៀន (Teacher)', key: 'teacher', },
-  { title: 'ភេទ (Gender)', dataIndex: 'gender', key: 'gender', },
-  { title: 'មតិវាយតម្លៃ (Responses)', key: 'response_count', align: 'center', sorter: (a, b) => a.response_count - b.response_count },
-  { title: 'ពិន្ទុសរុប (Total)', key: 'total_score', align: 'center' },
-  { title: 'មធ្យមភាគ (Average)', key: 'avg_score', sorter: (a, b) => a.avg_score - b.avg_score },
-  { title: 'និទ្ទេស (Grade)', key: 'grade', align: 'center' },
-  { title: 'សកម្មភាព', key: 'action', align: 'center'},
-];
+const columns = computed(() => [
+  { title: t('teacher') || 'គ្រូបង្រៀន', key: 'teacher', },
+  { title: t('gender') || 'ភេទ', dataIndex: 'gender', key: 'gender', },
+  { title: t('evaluations_count') || 'មតិវាយតម្លៃ', key: 'response_count', align: 'center', sorter: (a, b) => a.response_count - b.response_count },
+  { title: t('total') || 'ពិន្ទុសរុប', key: 'total_score', align: 'center' },
+  { title: t('average_label') || 'មធ្យមភាគ', key: 'avg_score', sorter: (a, b) => a.avg_score - b.avg_score },
+  { title: t('grade_label') || 'និទ្ទេស', key: 'grade', align: 'center' },
+  { title: t('action') || 'សកម្មភាព', key: 'action', align: 'center'},
+]);
 </script>
 
 <style scoped>

@@ -38,7 +38,6 @@ class UserInformation extends Model
         'phone',
         'mom_user_information_id',
         'dad_user_information_id',
-        'telegram_chat_id',
     ];
 
     protected $casts = [
@@ -178,10 +177,6 @@ class UserInformation extends Model
         return $this->hasOne(Teacher::class, 'user_information_id');
     }
 
-    public function telegramChat()
-    {
-        return $this->belongsTo(\App\Models\UserInformation\TelegramChat::class, 'telegram_chat_id');
-    }
 
     public static function createForUser(?int $userId, array $data)
     {

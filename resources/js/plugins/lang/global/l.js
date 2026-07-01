@@ -23,5 +23,6 @@ export default {
     login_alert_email: { en: 'Login Alert via Email', km: 'ជូនដំណឹងការចូលប្រើតាម Email' },
     login_alert_telegram: { en: 'Login Alert via Telegram', km: 'ជូនដំណឹងការចូលប្រើតាម Telegram' },
     login_alert_system: { en: 'Login Alert via System', km: 'ជូនដំណឹងការចូលប្រើក្នុងប្រព័ន្ធ' },
-    limit_responses: { en: 'Limit Responses', km: 'កំណត់ចំនួនមតិ (Limit)' },
+    limit_responses: { en: 'Limit Responses', km: 'កំណត់ចំនួនមតិ' },
+    limit_label: { en: 'Limit', km: 'ដែនកំណត់' },
 };

@@ -8,9 +8,6 @@ use Illuminate\Support\Facades\Route;
 Route::get('/myTranscript', [TranscriptController::class, 'apiMyTranscript'])
     ->name('api.transcript.myTranscript');
 
-Route::get('/myAttendance', [StudentPortalController::class, 'apiMyAttendance'])
-    ->name('api.student.myAttendance');
-
 Route::get('/myTimetables', [StudentTimetableController::class, 'apiMyTimetables'])
     ->name('api.student.myTimetables');
 

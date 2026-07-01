@@ -184,7 +184,6 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
     gradient: 'bg-gradient-to-br from-sky-500 to-blue-700',
     can: ['evaluations.evaluations.view',
       'evaluations.evaluationreports.view'
-
     ],
     children: [
       { key: '/evaluation/dashboard', href: '/evaluation/dashboard', label: t('menu_dashboard') || 'ផ្ទាំងគ្រប់គ្រង', icon: 'DashboardOutlined', gradient: 'bg-gradient-to-br from-sky-400 to-sky-600', can: ['evaluations.evaluations.view'] },

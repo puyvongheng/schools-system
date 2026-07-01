@@ -1137,7 +1137,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
             ->toArray();
 
         $enrolledStudents = $curriculum->enrollments()
-            ->with(['student.userInformation.telegramChat'])
+            ->with(['student.userInformation'])
             ->get();
 
         $usersToNotify = [];
@@ -1179,44 +1179,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
 
         $notifiedCount = count($usersToNotify);
 
-        $telegramCount = 0;
-        $telegramChat = $curriculum->telegramChat;
-
-        if ($telegramChat && $telegramChat->chat_id) {
-            // Send Telegram message to the Curriculum's Telegram Group
-            $fullUrl = config('app.url').$formUrl;
-
-            try {
-                $telegramMessage = "📋 <b>សូមចូលរួមវាយតម្លៃ</b>\n\n"
-                    ."📝 {$form->title}\n\n"
-                    ."🔗 <a href=\"{$fullUrl}\">ចុចទីនេះដើម្បីវាយតម្លៃ (Click here to evaluate)</a>";
-
-                \App\Services\Notification\TelegramService::sendMessage(
-                    $telegramMessage,
-                    $telegramChat->chat_id,
-                    [
-                        'reply_markup' => json_encode([
-                            'inline_keyboard' => [[
-                                ['text' => '📝 វាយតម្លៃឥឡូវ (Evaluate Now)', 'url' => $fullUrl],
-                            ]],
-                        ]),
-                    ]
-                );
-                $telegramCount = 1;
-            } catch (\Exception $e) {
-                \Illuminate\Support\Facades\Log::warning('Telegram send failed for curriculum group: '.$e->getMessage());
-
-                return back()->with('warning', "រកឃើញសិស្ស {$notifiedCount} នាក់! ប៉ុន្តែមានបញ្ហាក្នុងការផ្ញើសារទៅកាន់ Telegram Group: ".$e->getMessage());
-            }
-        } else {
-            if ($notifiedCount > 0) {
-                return back()->with('warning', "រកឃើញសិស្ស {$notifiedCount} នាក់ដែលត្រូវវាយតម្លៃ! ប៉ុន្តែកម្មវិធីសិក្សា (Curriculum) នេះមិនទាន់ភ្ជាប់ Telegram Group ទេ។ (Notified {$notifiedCount} students, but no Telegram Group is linked)");
-            }
-        }
-
-        $telegramMsg = ($telegramCount > 0) ? ' | បានផ្ញើសារចូល Group Telegram រួចរាល់' : '';
-
-        return back()->with('success', "រកឃើញសិស្ស {$notifiedCount} នាក់ដែលត្រូវវាយតម្លៃ!{$telegramMsg}");
+        return back()->with('success', "រកឃើញសិស្ស {$notifiedCount} នាក់ដែលត្រូវវាយតម្លៃ!");
     }
 
     public function toggleStatus(EvaluationForm $form)

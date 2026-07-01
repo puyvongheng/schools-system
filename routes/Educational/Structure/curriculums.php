@@ -31,11 +31,6 @@ Route::prefix('educational')->name('educational.')->middleware(['auth'])->group(
     // Bulk Insert: create multiple curriculum blocks in a single form submission
     Route::post('curriculums/bulk', [CurriculumController::class, 'bulkStore'])->name('curriculums.bulk');
 
-    // Curriculum Leaders
-    Route::post('curriculums/{curriculum}/leaders', [\App\Http\Controllers\Educational\Structure\Curriculum\CurriculumLeaderController::class, 'store'])->name('curriculums.leaders.store');
-    Route::delete('curriculums/leaders/{leader}', [\App\Http\Controllers\Educational\Structure\Curriculum\CurriculumLeaderController::class, 'destroy'])->name('curriculums.leaders.destroy');
-    Route::put('curriculums/leaders/{leader}/toggle', [\App\Http\Controllers\Educational\Structure\Curriculum\CurriculumLeaderController::class, 'toggleStatus'])->name('curriculums.leaders.toggle');
-
     // Batch Enrollment
     Route::get('batch-enrollment', [\App\Http\Controllers\Educational\Student\Registration\Enrollment\BatchEnrollmentController::class, 'index'])->name('batch-enrollment.index');
     Route::get('batch-enrollment/eligible/{curriculum}', [\App\Http\Controllers\Educational\Student\Registration\Enrollment\BatchEnrollmentController::class, 'getEligibleStudents']);

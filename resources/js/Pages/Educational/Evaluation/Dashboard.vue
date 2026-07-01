@@ -1,6 +1,6 @@
 <template>
       <CollaborationOverlay :page-key="$page.component.replace(/\//g, '_')" />
-      <PageHeader :title="t('evaluation_dashboard_kh') || 'ផ្ទាំងគ្រប់គ្រងការវាយតម្លៃ (Evaluation Dashboard)'">
+      <PageHeader :title="t('dashboard') || 'ផ្ទាំងគ្រប់គ្រងការវាយតម្លៃ (Evaluation Dashboard)'">
         <template #extra>
            <a-select 
                 v-model:value="filterData.academic_year_id" 

@@ -45,7 +45,6 @@ class StudentUserController extends Controller implements HasMiddleware
 
             if (! $user) {
                 $user = User::create([
-                    'name' => $inputUserInfo->full_name ?? 'Parent User',
                     'email' => $request->email,
                     'password' => Hash::make($request->password),
                 ]);
@@ -145,15 +144,12 @@ class StudentUserController extends Controller implements HasMiddleware
                 }
             } else {
                 $user = User::create([
-                    'name' => $userInfo->full_name ?? 'Student User',
                     'email' => $request->email,
                     'password' => Hash::make($request->password),
                 ]);
                 $userInfo->update(['user_id' => $user->id]);
             }
-
             $user->assignRole('Student');
-
             DB::commit();
 
             return redirect()->back()->with('success', 'បានភ្ជាប់គណនីសម្រាប់សិស្សជោគជ័យ។ Email: '.$request->email);

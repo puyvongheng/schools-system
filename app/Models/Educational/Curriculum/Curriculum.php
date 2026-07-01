@@ -33,7 +33,6 @@ class Curriculum extends Model
         'year_level',
         'max_students',
         'is_active',
-        'telegram_chat_id',
     ];
 
     protected $casts = [
@@ -45,7 +44,6 @@ class Curriculum extends Model
         'max_students' => 'integer',
         'is_active' => 'boolean',
         'generation_id' => 'integer',
-        'telegram_chat_id' => 'integer',
     ];
 
     public function getActivitylogOptions(): LogOptions
@@ -59,7 +57,6 @@ class Curriculum extends Model
                 'shift_id',
                 'year_level',
                 'is_active',
-                'telegram_chat_id',
             ])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
@@ -122,11 +119,6 @@ class Curriculum extends Model
     public function curriculumSubjects()
     {
         return $this->hasMany(CurriculumSubject::class, 'curriculum_id');
-    }
-
-    public function leaders()
-    {
-        return $this->hasMany(CurriculumLeader::class, 'curriculum_id');
     }
 
     public function enrollments()

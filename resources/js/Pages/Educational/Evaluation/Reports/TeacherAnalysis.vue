@@ -322,7 +322,7 @@
 
     <template>
       <CollaborationOverlay page-key="evaluation-teacher-analysis" />
-        <PageHeader :title="`ការវិភាគលម្អិត៖ ${teacher.name}`" >
+        <PageHeader :title="`${t('detailed_analysis') || 'ការវិភាគលម្អិត'}៖ ${teacher.name}`" >
             <template #extra>
 
                   <a-space v-if="hasPermission('evaluations.evaluationreports.export')">
@@ -341,7 +341,7 @@
                       :show-drawer="true"
                     >
                       <template #button-label>
-                        <FilePdfOutlined /> សង្ខេប (Summary PDF)
+                        <FilePdfOutlined /> {{ t('summary_pdf') || 'សង្ខេប (Summary PDF)' }}
                       </template>
                     </PdfExporter>
 
@@ -351,14 +351,14 @@
                       export-type="word"
                     >
                       <template #button-label>
-                        សង្ខេប (Summary Word)
+                        {{ t('summary_word') || 'សង្ខេប (Summary Word)' }}
                       </template>
                     </PdfExporter>
                   </a-space>
 
                   <a-button type="primary" @click="router.get(route('evaluation.reports.teacherChart', teacher.id), filterData)">
                     <template #icon><BarChartOutlined /></template>
-                    មើលតារាងក្រាហ្វិក (View Chart)
+                    {{ t('view_chart') || 'មើលតារាងក្រាហ្វិក (View Chart)' }}
                   </a-button>
                 </template>
         </PageHeader>
@@ -375,7 +375,7 @@
                   class="w-full"
                   allow-clear
                   @change="onYearChange"
-                  placeholder="Select Year"
+                  :placeholder="t('select_year_placeholder') || 'Select Year'"
                 >
                   <template #prefix><CalendarOutlined class="opacity-50" /></template>
                   <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">
@@ -395,7 +395,7 @@
                   class="w-full"
                   allow-clear
                   @change="handleFilter"
-                  placeholder="Select Semester"
+                  :placeholder="t('select_semester_placeholder') || 'Select Semester'"
                   :disabled="!filterData.academic_year_id"
                 >
                   <template #prefix><SolutionOutlined class="opacity-50" /></template>
@@ -406,11 +406,11 @@
             </a-col>
 
             <a-col :xs="24" :md="4">
-              <a-form-item :label="t('Reset')">
+              <a-form-item :label="t('reset')">
 
               <a-button block @click="resetFilters">
                 <template #icon><ReloadOutlined /></template>
-                Reset
+                {{ t('reset') || 'Reset' }}
               </a-button>
               </a-form-item>
             </a-col>
@@ -441,7 +441,7 @@
               <!-- Evaluation Results & Recommendations (លទ្ធផលវាយតម្លៃ & អនុសាសន៍) -->
               <a-card :bordered="false" class="!rounded-3xl shadow-sm">
                 <template #title>
-                  <span class="font-bold text-slate-800 dark:text-slate-100 text-lg">លទ្ធផលវាយតម្លៃ & អនុសាសន៍</span>
+                  <span class="font-bold text-slate-800 dark:text-slate-100 text-lg">{{ t('eval_results_recommendations') || 'លទ្ធផលវាយតម្លៃ & អនុសាសន៍' }}</span>
                 </template>
                 <div v-if="evaluationData && evaluationData.has_evaluations">
                   <a-row :gutter="[24, 24]">
@@ -483,7 +483,7 @@
                         <a-card :bordered="false" class="shadow-sm rounded-2xl border-l-4 border-emerald-500" style="background: rgba(16, 185, 129, 0.04)">
                           <div class="flex items-center mb-3">
                             <LikeOutlined class="text-emerald-600 text-lg mr-2" />
-                            <h4 class="text-xs font-bold text-emerald-850 dark:text-emerald-300 m-0">ចំណុចខ្លាំង</h4>
+                            <h4 class="text-xs font-bold text-emerald-850 dark:text-emerald-300 m-0">{{ t('strengths_label') || 'ចំណុចខ្លាំង' }}</h4>
                           </div>
                           <div class="space-y-2">
                             <div v-for="(item, idx) in evaluationData.strengths" :key="idx" class="flex items-start text-xs text-emerald-950 dark:text-emerald-200 leading-relaxed">
@@ -491,7 +491,7 @@
                               <span>{{ item.feedback }}</span>
                             </div>
                             <div v-if="!evaluationData.strengths || !evaluationData.strengths.length" class="text-xs text-slate-500 italic">
-                              មិនមានចំណុចលេចធ្លោពិន្ទុខ្ពស់ (>= 4.0) នៅឡើយទេ។
+                              {{ t('no_high_scores_yet') || 'មិនមានចំណុចលេចធ្លោពិន្ទុខ្ពស់ នៅឡើយទេ។' }}
                             </div>
                           </div>
                         </a-card>
@@ -500,7 +500,7 @@
                         <a-card :bordered="false" class="shadow-sm rounded-2xl border-l-4 border-amber-500" style="background: rgba(245, 158, 11, 0.04)">
                           <div class="flex items-center mb-3">
                             <BulbOutlined class="text-amber-600 text-lg mr-2" />
-                            <h4 class="text-xs font-bold text-amber-850 dark:text-amber-300 m-0">ចំណុចត្រូវកែលម្អ</h4>
+                            <h4 class="text-xs font-bold text-amber-850 dark:text-amber-300 m-0">{{ t('improvements_title') || 'ចំណុចត្រូវកែលម្អ' }}</h4>
                           </div>
                           <div class="space-y-2">
                             <div v-for="(item, idx) in evaluationData.improvements" :key="idx" class="flex items-start text-xs text-amber-955 dark:text-amber-200 leading-relaxed">
@@ -508,7 +508,7 @@
                               <span>{{ item.feedback }}</span>
                             </div>
                             <div v-if="!evaluationData.improvements || !evaluationData.improvements.length" class="text-xs text-slate-500 italic">
-                              គ្រូទទួលបានពិន្ទុខ្ពស់គ្រប់ផ្នែកទាំងអស់! (រក្សាគុណភាពបង្រៀនឱ្យបានល្អបន្តទៀត)
+                              {{ t('no_improvements_needed') || 'គ្រូបង្រៀនទទួលបានពិន្ទុខ្ពស់គ្រប់ផ្នែកទាំងអស់!' }}
                             </div>
                           </div>
                         </a-card>
@@ -517,7 +517,7 @@
                   </a-row>
                 </div>
                 <div v-else>
-                  <a-empty description="មិនទាន់មានលទ្ធផលវាយតម្លៃសម្រាប់គ្រូបង្រៀននេះនៅឡើយទេ" />
+                  <a-empty :description="t('no_evaluation_results_yet') || 'មិនទាន់មានលទ្ធផលវាយតម្លៃសម្រាប់គ្រូបង្រៀននេះនៅឡើយទេ'" />
                 </div>
               </a-card>
 
@@ -526,7 +526,7 @@
                 <a-row :gutter="[24, 24]">
                   <!-- Student Questions -->
                   <a-col :xs="24" :md="12">
-                    <a-typography-title :level="5" class="!mb-6 text-emerald-600 dark:text-emerald-500">លក្ខណៈវិនិច្ឆ័យនិស្សិត </a-typography-title>
+                    <a-typography-title :level="5" class="!mb-6 text-emerald-600 dark:text-emerald-500">{{ t('student_criteria') || 'លក្ខណៈវិនិច្ឆ័យនិស្សិត' }}</a-typography-title>
                     <div class="space-y-6">
                       <div v-for="item in studentCriteria" :key="item.id" class="relative">
                         <div class="flex items-start justify-between mb-2">
@@ -569,7 +569,7 @@
 
                   <!-- Management Questions -->
                   <a-col :xs="24" :md="12">
-                    <a-typography-title :level="5" class="!mb-6 text-amber-600 dark:text-amber-500">លក្ខណៈវិនិច្ឆ័យថ្នាក់ដឹកនាំ </a-typography-title>
+                    <a-typography-title :level="5" class="!mb-6 text-amber-600 dark:text-amber-500">{{ t('management_criteria') || 'លក្ខណៈវិនិច្ឆ័យថ្នាក់ដឹកនាំ' }}</a-typography-title>
                     <div class="space-y-6">
                       <div v-for="item in managementCriteria" :key="item.id" class="relative">
                         <div class="flex items-start justify-between mb-2">
@@ -608,7 +608,7 @@
               <!-- Subject Performance Grid -->
            
                     <a-typography-title id="subjects-section" :level="5" class="!mb-6 text-emerald-600  dark:text-emerald-500">
-                      លទ្ធផលតាមមុខវិជ្ជា 
+                      {{ t('results_by_subject') || 'លទ្ធផលតាមមុខវិជ្ជា' }}
               </a-typography-title>
 
                   <a-empty
@@ -656,7 +656,7 @@
 
                                       <a-tag color="blue">
                                           {{ sub.response_count }} /
-                                          {{ sub.limit || 0 }} នាក់
+                                          {{ sub.limit || 0 }} {{ t('teachers_count_suffix') || 'នាក់' }}
                                       </a-tag>
                                   </a-space>
                               </div>
@@ -670,7 +670,7 @@
 
                               <div class="mt-3 flex justify-between">
                                   <a-typography-text type="secondary">
-                                      ពិន្ទុមធ្យម
+                                      {{ t('avg_score') || 'ពិន្ទុមធ្យម' }}
                                   </a-typography-text>
 
                                   <a-tag
@@ -702,7 +702,7 @@
               <!-- Class Performance Grid -->
                
                     <a-typography-title id="classes-section" :level="5" class="!mb-6 text-emerald-600  dark:text-emerald-500">
-                លទ្ធផលតាមថ្នាក់នីមួយៗ              </a-typography-title>
+                      {{ t('results_by_class') || 'លទ្ធផលតាមថ្នាក់នីមួយៗ' }}              </a-typography-title>
 
                     <a-empty
                         v-if="!classBreakdown?.length"
@@ -745,8 +745,7 @@
                                         />
 
                                         <a-tag color="blue">
-                                            {{ cls.response_count }} / {{ cls.limit || 0 }}
-                                            នាក់
+                                            {{ cls.response_count }} / {{ cls.limit || 0 }} {{ t('teachers_count_suffix') || 'នាក់' }}
                                         </a-tag>
                                     </a-space>
                                 </div>
@@ -766,7 +765,7 @@
               
 
               <!-- Detailed Data Matrices -->
-              <a-card :bordered="false" title="តារាងពិន្ទុលម្អិត (Detailed Evaluation Matrices)" class="!rounded-3xl shadow-sm mt-6">
+              <a-card :bordered="false" :title="t('detailed_evaluation_matrices') || 'តារាងពិន្ទុលម្អិត'" class="!rounded-3xl shadow-sm mt-6">
                 <!-- Pagination Info -->
                 <div v-if="pagination" class="mb-4 flex justify-between items-center bg-blue-50 dark:bg-blue-900/20 p-3 rounded">
                   <a-typography-text type="secondary" class="text-xs">
@@ -808,7 +807,7 @@
                 </div>
 
                 <a-tabs default-active-key="student">
-                  <a-tab-pane key="student" tab="ការវាយតម្លៃពីនិស្សិត (Student Evaluations)">
+                  <a-tab-pane key="student" :tab="t('student_evaluations') || 'ការវាយតម្លៃពីនិស្សិត'">
                     <div v-for="grp in studentMatrixGroups" :key="grp.title" class="mb-8">
                       
                       <a-typography-title :level="5" class="mb-4 text-center">{{ grp.title }}</a-typography-title>
@@ -843,7 +842,7 @@
           </a-tooltip>
 
                               </th>
-                              <th class="border border-slate-200 dark:border-slate-700 p-2 text-center w-16 font-bold bg-green-50 dark:bg-green-900/20">ពិន្ទុ</th>
+                              <th class="border border-slate-200 dark:border-slate-700 p-2 text-center w-16 font-bold bg-green-50 dark:bg-green-900/20">{{ t('score') || 'ពិន្ទុ' }}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -858,39 +857,39 @@
                             </tr>
                             <!-- Point Distribution Footer -->
                             <tr class="bg-yellow-50 dark:bg-yellow-900/20 text-xs">
-                              <td class="border border-slate-200 dark:border-slate-700 p-1 text-right">១ពិន្ទុ</td>
+                              <td class="border border-slate-200 dark:border-slate-700 p-1 text-right">{{ t('n_score', { n: 1 }) }}</td>
                               <td v-for="q in grp.questions" :key="q.id" class="border border-slate-200 dark:border-slate-700 p-1 text-center">{{ grp.colStats[q.id]?.counts[1] || 0 }}</td>
                               <td class="border border-slate-200 dark:border-slate-700 p-1 bg-yellow-100 dark:bg-yellow-900/40"></td>
                             </tr>
                             <tr class="bg-yellow-50 dark:bg-yellow-900/20 text-xs">
-                              <td class="border border-slate-200 dark:border-slate-700 p-1 text-right">២ពិន្ទុ</td>
+                              <td class="border border-slate-200 dark:border-slate-700 p-1 text-right">{{ t('n_score', { n: 2 }) }}</td>
                               <td v-for="q in grp.questions" :key="q.id" class="border border-slate-200 dark:border-slate-700 p-1 text-center">{{ grp.colStats[q.id]?.counts[2] || 0 }}</td>
                               <td class="border border-slate-200 dark:border-slate-700 p-1 bg-yellow-100 dark:bg-yellow-900/40"></td>
                             </tr>
                             <tr class="bg-yellow-50 dark:bg-yellow-900/20 text-xs">
-                              <td class="border border-slate-200 dark:border-slate-700 p-1 text-right">៣ពិន្ទុ</td>
+                              <td class="border border-slate-200 dark:border-slate-700 p-1 text-right">{{ t('n_score', { n: 3 }) }}</td>
                               <td v-for="q in grp.questions" :key="q.id" class="border border-slate-200 dark:border-slate-700 p-1 text-center">{{ grp.colStats[q.id]?.counts[3] || 0 }}</td>
                               <td class="border border-slate-200 dark:border-slate-700 p-1 bg-yellow-100 dark:bg-yellow-900/40"></td>
                             </tr>
                             <tr class="bg-yellow-50 dark:bg-yellow-900/20 text-xs">
-                              <td class="border border-slate-200 dark:border-slate-700 p-1 text-right">៤ពិន្ទុ</td>
+                              <td class="border border-slate-200 dark:border-slate-700 p-1 text-right">{{ t('n_score', { n: 4 }) }}</td>
                               <td v-for="q in grp.questions" :key="q.id" class="border border-slate-200 dark:border-slate-700 p-1 text-center">{{ grp.colStats[q.id]?.counts[4] || 0 }}</td>
                               <td class="border border-slate-200 dark:border-slate-700 p-1 bg-yellow-100 dark:bg-yellow-900/40"></td>
                             </tr>
                             <tr class="bg-yellow-50 dark:bg-yellow-900/20 text-xs">
-                              <td class="border border-slate-200 dark:border-slate-700 p-1 text-right">៥ពិន្ទុ</td>
+                              <td class="border border-slate-200 dark:border-slate-700 p-1 text-right">{{ t('n_score', { n: 5 }) }}</td>
                               <td v-for="q in grp.questions" :key="q.id" class="border border-slate-200 dark:border-slate-700 p-1 text-center">{{ grp.colStats[q.id]?.counts[5] || 0 }}</td>
                               <td class="border border-slate-200 dark:border-slate-700 p-1 bg-yellow-100 dark:bg-yellow-900/40"></td>
                             </tr>
                             <tr class="bg-orange-50 dark:bg-orange-900/20 font-bold text-xs">
-                              <td class="border border-slate-200 dark:border-slate-700 p-1 text-right">សរុបអ្នកវាយតម្លៃ</td>
+                              <td class="border border-slate-200 dark:border-slate-700 p-1 text-right">{{ t('total_evaluators') || 'សរុបអ្នកវាយតម្លៃ' }}</td>
                               <td v-for="q in grp.questions" :key="q.id" class="border border-slate-200 dark:border-slate-700 p-1 text-center">{{ grp.colStats[q.id]?.total || 0 }}</td>
                               <td class="border border-slate-200 dark:border-slate-700 p-1 text-center bg-orange-100 dark:bg-orange-900/40">{{ grp.rows.length }}</td>
                             </tr>
 
                             <!-- Average Footer -->
                             <tr class="bg-amber-50 dark:bg-amber-900/20 font-bold">
-                              <td class="border border-slate-200 dark:border-slate-700 p-2 text-right">មធ្យមភាគ</td>
+                              <td class="border border-slate-200 dark:border-slate-700 p-2 text-right">{{ t('average_label') || 'មធ្យមភាគ' }}</td>
                               <td v-for="q in grp.questions" :key="q.id" class="border border-slate-200 dark:border-slate-700 p-2 text-center text-amber-600 dark:text-amber-500">
                                 {{ grp.colStats[q.id]?.average ? grp.colStats[q.id].average.toFixed(2) : '' }}
                               </td>
@@ -905,7 +904,7 @@
                     <a-empty v-if="studentMatrixGroups.length === 0" description="មិនមានទិន្នន័យ" />
                   </a-tab-pane>
                   
-                  <a-tab-pane key="management" tab="ការវាយតម្លៃពីថ្នាក់គ្រប់គ្រង (Management Evaluations)">
+                  <a-tab-pane key="management" :tab="t('management_evaluations') || 'ការវាយតម្លៃពីថ្នាក់គ្រប់គ្រង'">
                     <div v-for="grp in managementMatrixGroups" :key="grp.title" class="mb-8">
                       <a-typography-title :level="5" class="mb-4 text-center">{{ grp.title }}</a-typography-title>
                       <div class="overflow-x-auto">
@@ -935,7 +934,7 @@
 
 
                               </th>
-                              <th class="border border-slate-200 dark:border-slate-700 p-2 text-center w-16 font-bold bg-green-50 dark:bg-green-900/20">ពិន្ទុ</th>
+                              <th class="border border-slate-200 dark:border-slate-700 p-2 text-center w-16 font-bold bg-green-50 dark:bg-green-900/20">{{ t('score') || 'ពិន្ទុ' }}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -950,7 +949,7 @@
                             </tr>
                             <!-- Average Footer -->
                             <tr class="bg-amber-50 dark:bg-amber-900/20 font-bold">
-                              <td class="border border-slate-200 dark:border-slate-700 p-2 text-right">មធ្យមភាគ</td>
+                              <td class="border border-slate-200 dark:border-slate-700 p-2 text-right">{{ t('average_label') || 'មធ្យមភាគ' }}</td>
                               <td v-for="q in grp.questions" :key="q.id" class="border border-slate-200 dark:border-slate-700 p-2 text-center text-amber-600 dark:text-amber-500">
                                 {{ grp.colStats[q.id]?.average ? grp.colStats[q.id].average.toFixed(2) : '' }}
                               </td>
@@ -1014,7 +1013,7 @@
                     <template #tab>
                       <a-space>
                         <LikeOutlined />
-                        <span>ចំណុចល្អ (Good Points)</span>
+                        <span>{{ t('good_points_title') || 'ចំណុចល្អ' }}</span>
                       </a-space>
                     </template>
                     <div class="space-y-4 py-4">
@@ -1029,7 +1028,7 @@
                           <p class="m-0 text-sm leading-relaxed">{{ evalItem.good_points }}</p>
                         </div>
                       </template>
-                      <a-empty v-if="!hasGoodPoints" description="No positive feedback yet" />
+                      <a-empty v-if="!hasGoodPoints" :description="t('no_positive_feedback_yet') || 'មិនទាន់មានមតិយោបល់ល្អៗនៅឡើយទេ'" />
                     </div>
                   </a-tab-pane>
 
@@ -1037,7 +1036,7 @@
                     <template #tab>
                       <a-space>
                         <DislikeOutlined />
-                        <span>ចំណុចត្រូវកែលម្អ (Improvements)</span>
+                        <span>{{ t('improvements_title') || 'ចំណុចត្រូវកែលម្អ' }}</span>
                       </a-space>
                     </template>
                     <div class="space-y-4 py-4">
@@ -1052,7 +1051,7 @@
                           <p class="m-0 text-sm leading-relaxed">{{ evalItem.improvements }}</p>
                         </div>
                       </template>
-                      <a-empty v-if="!hasImprovements" description="No improvement suggestions yet" />
+                      <a-empty v-if="!hasImprovements" :description="t('no_improvement_suggestions_yet') || 'មិនទាន់មានអនុសាសន៍កែលម្អនៅឡើយទេ'" />
                     </div>
                   </a-tab-pane>
                 </a-tabs>

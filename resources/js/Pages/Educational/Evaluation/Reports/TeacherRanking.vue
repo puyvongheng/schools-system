@@ -138,18 +138,18 @@ const showDataStatusCol = ref(true)
 
 const columns = computed(() => {
   const base = [
-    { title: 'ល.រ', key: 'index', align: 'center' },
+    { title: t('no_abbr') || 'ល.រ', key: 'index', align: 'center' },
     { title: t('avatar'), key: 'avatar' },
-    { title: 'ឈ្មោះគ្រូបង្រៀន', key: 'teacher' },
-    { title: 'មុខវិជ្ជា', dataIndex: 'subject', key: 'subject', width: 150 },
-    { title: 'ជំនាន់ទី', dataIndex: 'generation', key: 'generation', align: 'center' },
-    { title: 'ឆ្នាំទី', dataIndex: 'year_level', key: 'year_level', align: 'center' },
-    { title: 'ពេលសិក្សា', dataIndex: 'study_shift', key: 'study_shift', align: 'center' },
+    { title: t('teacher') || 'ឈ្មោះគ្រូបង្រៀន', key: 'teacher' },
+    { title: t('subject') || 'មុខវិជ្ជា', dataIndex: 'subject', key: 'subject', width: 150 },
+    { title: t('generation_gen') || 'ជំនាន់ទី', dataIndex: 'generation', key: 'generation', align: 'center' },
+    { title: t('year_level') || 'ឆ្នាំទី', dataIndex: 'year_level', key: 'year_level', align: 'center' },
+    { title: t('study_shift') || 'ពេលសិក្សា', dataIndex: 'study_shift', key: 'study_shift', align: 'center' },
   ]
 
   if (showSubjectCol.value) {
     base.push({
-      title: 'ថ្នាក់ & មុខវិជ្ជា',
+      title: t('class_and_subject') || 'ថ្នាក់ & មុខវិជ្ជា',
       key: 'teacher_subjects',
       align: 'center',
       width: 130
@@ -158,32 +158,32 @@ const columns = computed(() => {
 
   base.push(
     {
-      title: 'ការចូលរួមរបស់និស្សិត',
+      title: t('student_participation') || 'ការចូលរួមរបស់និស្សិត',
       children: [
-        { title: 'សរុប', dataIndex: 'student_limit', key: 'student_limit', align: 'center' },
-        { title: 'បានចូលរួម', dataIndex: 'student_response_count', key: 'student_response_count', align: 'center' },
+        { title: t('total') || 'សរុប', dataIndex: 'student_limit', key: 'student_limit', align: 'center' },
+        { title: t('participated') || 'បានចូលរួម', dataIndex: 'student_response_count', key: 'student_response_count', align: 'center' },
         ...(showStudentPercentCol.value ? [{ title: '%', key: 'student_percent', align: 'center' }] : [])
       ]
     },
     {
-      title: 'ការចូលរួមរបស់ថ្នាក់ដឹកនាំ',
+      title: t('management_participation') || 'ការចូលរួមរបស់ថ្នាក់ដឹកនាំ',
       children: [
-        { title: 'សរុប', dataIndex: 'management_limit', key: 'management_limit', align: 'center' },
-        { title: 'បានចូលរួម', dataIndex: 'management_response_count', key: 'management_response_count', align: 'center' },
+        { title: t('total') || 'សរុប', dataIndex: 'management_limit', key: 'management_limit', align: 'center' },
+        { title: t('participated') || 'បានចូលរួម', dataIndex: 'management_response_count', key: 'management_response_count', align: 'center' },
         ...(showManagementPercentCol.value ? [{ title: '%', key: 'management_percent', align: 'center' }] : [])
       ]
     },
-    ...(showDataStatusCol.value ? [{ title: 'ស្ថានភាពទិន្នន័យ', key: 'data_status', align: 'center' }] : []),
+    ...(showDataStatusCol.value ? [{ title: t('data_status') || 'ស្ថានភាពទិន្នន័យ', key: 'data_status', align: 'center' }] : []),
     {
-      title: 'ពិន្ទុទទួលបាន',
+      title: t('points_earned') || 'ពិន្ទុទទួលបាន',
       children: [
-        { title: 'និស្សិត', key: 'student_avg', dataIndex: 'student_avg', align: 'center' },
-        { title: 'ថ្នាក់ដឹកនាំ', key: 'management_avg', dataIndex: 'management_avg', align: 'center' },
-        { title: 'មធ្យមរួម', key: 'avg_score', dataIndex: 'avg_score', align: 'center' }
+        { title: t('student') || 'និស្សិត', key: 'student_avg', dataIndex: 'student_avg', align: 'center' },
+        { title: t('management') || 'ថ្នាក់ដឹកនាំ', key: 'management_avg', dataIndex: 'management_avg', align: 'center' },
+        { title: t('overall_average') || 'មធ្យមរួម', key: 'avg_score', dataIndex: 'avg_score', align: 'center' }
       ]
     },
-    { title: 'និទ្ទេស', dataIndex: 'grade', key: 'grade', align: 'center' },
-    { title: 'ចំណាត់ថ្នាក់', key: 'rank', dataIndex: 'rank', align: 'center' }
+    { title: t('grade_label') || 'និទ្ទេស', dataIndex: 'grade', key: 'grade', align: 'center' },
+    { title: t('rank') || 'ចំណាត់ថ្នាក់', key: 'rank', dataIndex: 'rank', align: 'center' }
   )
 
   return base
@@ -353,7 +353,7 @@ const loadTeacherSubjects = async (teacherId) => {
               class="w-full"
               allow-clear
               @change="handleFilter"
-              placeholder="ជ្រើសរើសដេប៉ាតេម៉ង់"
+              :placeholder="t('ph_select_department') || 'ជ្រើសរើសដេប៉ាតេម៉ង់'"
               :disabled="!filterData.faculty_id"
             >
               <template #prefix><TeamOutlined class="opacity-50" /></template>
@@ -372,30 +372,30 @@ const loadTeacherSubjects = async (teacherId) => {
       </a-row>
 
   </a-form>
-  <Collapse title="ជម្រើសបង្ហាញ (Column Options)">
+  <Collapse :title="t('column_options')">
     <a-space size="middle" class="flex flex-wrap py-2 px-1">
       <a-checkbox v-model:checked="showSubjectCol">
         <a-space size="small">
           <BookOutlined />
-          ថ្នាក់ & មុខវិជ្ជា (ដែលគ្រូបានបង្រៀន)
+          {{ t('teacher_taught_classes') || 'ថ្នាក់ & មុខវិជ្ជា (ដែលគ្រូបានបង្រៀន)' }}
         </a-space>
       </a-checkbox>
       <a-checkbox v-model:checked="showStudentPercentCol">
         <a-space size="small">
           <TeamOutlined />
-          % និស្សិតចូលរួម
+          {{ t('student_participation') }}
         </a-space>
       </a-checkbox>
       <a-checkbox v-model:checked="showManagementPercentCol">
         <a-space size="small">
           <BankOutlined />
-          % ថ្នាក់ដឹកនាំចូលរួម
+          {{ t('management_participation') }}
         </a-space>
       </a-checkbox>
       <a-checkbox v-model:checked="showDataStatusCol">
         <a-space size="small">
           <SolutionOutlined />
-          ស្ថានភាពទិន្នន័យ
+          {{ t('data_status') }}
         </a-space>
       </a-checkbox>
     </a-space>
@@ -604,9 +604,9 @@ const loadTeacherSubjects = async (teacherId) => {
 
                 <template v-if="column.key === 'data_status'">
                   <template v-if="record.student_limit > 0">
-                    <a-tooltip :title="`ភាគរយចូលរួម: ${((record.student_response_count / record.student_limit) * 100).toFixed(1)}%`">
+                    <a-tooltip :title="`${t('participation_percent') || 'ភាគរយចូលរួម'}: ${((record.student_response_count / record.student_limit) * 100).toFixed(1)}%`">
                       <a-tag :color="(record.student_response_count / record.student_limit) >= 0.5 ? 'success' : ((record.student_response_count / record.student_limit) >= 0.3 ? 'warning' : 'error')" class="!m-0">
-                        {{ (record.student_response_count / record.student_limit) >= 0.5 ? 'គួរឲ្យទុកចិត្ត' : ((record.student_response_count / record.student_limit) >= 0.3 ? 'អាចប្រើបាន' : 'មិនគ្រប់គ្រាន់') }}
+                        {{ (record.student_response_count / record.student_limit) >= 0.5 ? t('data_reliable') : ((record.student_response_count / record.student_limit) >= 0.3 ? t('data_usable') : t('data_insufficient')) }}
                       </a-tag>
                     </a-tooltip>
                   </template>

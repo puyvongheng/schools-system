@@ -6,18 +6,18 @@
       <template #extra>
 
         <a-segmented
-    v-model:value="viewMode"
-    :options="[
-        {
-            label: 'Table',
-            value: 'table'
-        },
-        {
-            label: 'Card',
-            value: 'card'
-        }
-    ]"
-/>
+          v-model:value="viewMode"
+          :options="[
+              {
+                  label: t('table') || 'Table',
+                  value: 'table'
+              },
+              {
+                  label: t('card') || 'Card',
+                  value: 'card'
+              }
+          ]"
+        />
         
                   <BtnCreate v-if="hasPermission('evaluations.evaluationforms.create')" @click="router.get(route('evaluation.forms.create'))" />
 
@@ -27,7 +27,7 @@
             gradient="success"
             @click="showAutoCreateModal = true" 
             :icon-name="SyncOutlined"
-            :text="t('បង្កើតស្វ័យប្រវត្តិសម្រាប់និស្សិត')"
+            :text="t('auto_create_student')"
           />
 
           <Btn 
@@ -35,7 +35,7 @@
             gradient="purple"
             @click="showAutoCreateManagementModal = true" 
             :icon-name="SyncOutlined"
-            text="បង្កើតស្វ័យប្រវត្តិសម្រាប់ថ្នាក់ដឹកនាំ"
+            :text="t('auto_create_management')"
           />
 
 
@@ -128,10 +128,10 @@
             </a-form-item>
           </a-col>
           <a-col :xs="24" :sm="12" :md="6" :lg="2">
-            <a-form-item label="ប្រភេទអ្នកវាយតម្លៃ" class="mb-0">
-              <a-select v-model:value="filterData.evaluator_type" class="w-full" placeholder="ជ្រើសរើសប្រភេទ" allowClear @change="handleFilter">
-                <a-select-option value="student">និស្សិត</a-select-option>
-                <a-select-option value="management">ថ្នាក់ដឹកនាំ </a-select-option>
+            <a-form-item :label="t('evaluator_type')" class="mb-0">
+              <a-select v-model:value="filterData.evaluator_type" class="w-full" :placeholder="t('ph_select_type') || 'ជ្រើសរើសប្រភេទ'" allowClear @change="handleFilter">
+                <a-select-option value="student">{{ t('student') }}</a-select-option>
+                <a-select-option value="management">{{ t('management') }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
@@ -143,48 +143,48 @@
       </a-form>
       <br>
 
-      <Collapse title="ជម្រើសបង្ហាញ (Column Options)">
+      <Collapse :title="t('column_options')">
         <a-space size="middle" class="flex flex-wrap py-2 px-1">
           <a-checkbox v-model:checked="showSettingsCol">
             <a-space size="small">
               <SettingOutlined />
-              ការកំណត់
+              {{ t('settings') }}
             </a-space>
           </a-checkbox>
           <a-checkbox v-model:checked="showExpiryCol">
             <a-space size="small">
               <ClockCircleOutlined />
-              ផុតកំណត់
+              {{ t('expired') || 'ផុតកំណត់' }}
             </a-space>
           </a-checkbox>
           <a-checkbox v-model:checked="showLimitCol">
             <a-space size="small">
               <DashboardOutlined />
-              កំណត់ចំនួនមតិ (Limit)
+              {{ t('response_limit') }}
             </a-space>
           </a-checkbox>
           <a-checkbox v-model:checked="showStatusCol">
             <a-space size="small">
               <SolutionOutlined />
-              ស្ថានភាព
+              {{ t('status') }}
             </a-space>
           </a-checkbox>
           <a-checkbox v-model:checked="showAcademicYearCol">
             <a-space size="small">
               <CalendarOutlined />
-              ឆ្នាំសិក្សា
+              {{ t('academic_year') }}
             </a-space>
           </a-checkbox>
           <a-checkbox v-model:checked="showSemesterCol">
             <a-space size="small">
               <BookOutlined />
-              ឆមាស
+              {{ t('semester') }}
             </a-space>
           </a-checkbox>
           <a-checkbox v-model:checked="showTitleCol">
             <a-space size="small">
               <ProfileOutlined />
-              ទម្រង់វាយតម្លៃ
+              {{ t('evaluation_forms') || 'ទម្រង់វាយតម្លៃ' }}
             </a-space>
           </a-checkbox>
         </a-space>
@@ -322,10 +322,10 @@
     <a-progress
       type="circle"
       trail-color="#e6f4ff"
-                   :percent="record.students_enrolled_count > 0 ? Number(Math.min((record.unique_evaluations_count / record.students_enrolled_count) * 100, 100).toFixed(1)) : 0" 
+      :percent="record.students_enrolled_count > 0 ? Number(Math.min((record.unique_evaluations_count / record.students_enrolled_count) * 100, 100).toFixed(1)) : 0" 
       :stroke-width="20"
       :size="12"
-      :format="number => `进行中，已完成${number}%`"
+      :format="number => t('in_progress_completed', { percent: number })"
     />
     <span :style="{ marginLeft: 8 }">
 
@@ -484,8 +484,8 @@
           >
             {{
               record.evaluator_type === 'management'
-                ? 'Management'
-                : 'Student'
+                ? t('management')
+                : t('student')
             }}
           </a-tag>
         </div>
@@ -519,19 +519,16 @@
 
    
 
-          <span v-if=" record.generation?.generations">    ជនាន់​  : {{
-                record.generation?.generations ?? ''  }}
+          <span v-if="record.generation?.generations">
+            {{ t('generation_gen') }}៖ {{ record.generation?.generations ?? '' }}
           </span>
 
-
-          <span v-if=" record.year_level">
-            ឆ្នាំទី​ :
-                    {{ record.year_level || '' }}
-
+          <span v-if="record.year_level">
+            {{ t('year_level') }}៖ {{ record.year_level || '' }}
           </span>
 
-           <span v-if="record.major_degree_level">
-           ជំនាញ : {{ record.major_degree_level.major?.name }}
+          <span v-if="record.major_degree_level">
+            {{ t('major') || 'ជំនាញ' }}៖ {{ record.major_degree_level.major?.name }}
           </span>
 
       <div class="mt-4">
@@ -755,11 +752,11 @@
             </template>
 
             <template #title>
-              ជ្រើសរើសទម្រង់សម្រាប់ថ្នាក់ដឹកនាំ (Management)
+              {{ t('select_management_template') || 'ជ្រើសរើសទម្រង់សម្រាប់ថ្នាក់ដឹកនាំ' }}
             </template>
 
             <template #description>
-              ទម្រង់នឹងត្រូវបានបង្កើតដោយស្វ័យប្រវត្តិសម្រាប់ថ្នាក់ដឹកនាំតាមមហាវិទ្យាល័យ។
+              {{ t('auto_create_management_desc') || 'ទម្រង់នឹងត្រូវបានបង្កើតដោយស្វ័យប្រវត្តិសម្រាប់ថ្នាក់ដឹកនាំតាមមហាវិទ្យាល័យ។' }}
             </template>
           </a-card-meta>
         </a-card>
@@ -1088,7 +1085,7 @@ const columns = computed(() => {
     const allColumns = [
       { title: t('id'), dataIndex: 'id', key: 'id', width: 60, sorter: true },
       ...(showTitleCol.value ? [{ title: t('evaluationforms'), width: 100, dataIndex: 'title', key: 'title', sorter: true }] : []),
-      { title: 'Type', key: 'evaluator_type', align: 'center' },
+      { title: t('type'), key: 'evaluator_type', align: 'center' },
       { title: t('teachers'), key: 'teachers' },
       ...(showAcademicYearCol.value ? [{ title: t('academic_year'), key: 'academic_year' }] : []),
       ...(showSemesterCol.value ? [{ title: t('semester'), key: 'semester' }] : []),

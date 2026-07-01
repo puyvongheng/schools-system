@@ -20,15 +20,7 @@
     import StudentRegistrationForm from './components/Registration/StudentRegistrationForm.vue'
     import StudentForm from './components/Profile/StudentForm.vue'
     import UserInformationForm from '@/Pages/Educational/UserInformation/Form.vue'
-    import TelegramUsersForm from '@/Pages/Educational/UserInformation/telegram_usersForm.vue'
     import StudentHistory from './components/Profile/StudentHistory.vue'
-
-    const selectedTelegramUserInfoId = ref(null)
-    const showTelegramUserDrawer = ref(false)
-    const openTelegramUserForm = (id) => {
-        selectedTelegramUserInfoId.value = id
-        showTelegramUserDrawer.value = true
-    }
 
     const selectedUserInfoId = ref(null)
     const showUserInfoDrawer = ref(false)
@@ -325,10 +317,6 @@
             @cancel="showUserInfoDrawer = false"
             @updatesuccess="showUserInfoDrawer = false; $inertia.reload()"/>
 
-        <a-drawer v-model:open="showTelegramUserDrawer" :width="'min(100vw, 520px)'">
-            <TelegramUsersForm v-if="selectedTelegramUserInfoId" :user-information-id="selectedTelegramUserInfoId" mode="update"
-                @cancel="showTelegramUserDrawer = false" @updatesuccess="showTelegramUserDrawer = false" />
-        </a-drawer>
         <!-- ✏️ Edit Drawer -->
         <StudentForm v-model:open="modalVisible" :student="selectedStudent" :id="student.id" :academic-years="academic_years" mode="edit" @saved="onSaved"
             @cancel="closeModal" />
@@ -409,14 +397,6 @@
 
 
                                                 
-                                            </a-descriptions-item>
-
-                                            <a-descriptions-item>
-                                                <template #label><span class="text-xs font-semibold">Telegram</span></template>
-                                                <a-button size="small" type="primary"
-                                                @click="openTelegramUserForm(student.user_information_id)">
-                                                    Telegram ID
-                                                </a-button>
                                             </a-descriptions-item>
 
                                             <a-descriptions-item>
@@ -530,13 +510,6 @@
                                         </a-button>
                                         <span v-else>................</span>
                                     </a-descriptions-item>
-                                    <a-descriptions-item>
-                                        <template #label><span class="text-xs font-semibold">Telegram</span></template>
-                                        <a-button v-if="props.mom?.id" size="small" type="primary"
-                                                    @click="openTelegramUserForm(props.mom.id)">
-                                            Telegram ID
-                                        </a-button>
-                                    </a-descriptions-item>
                                 </a-descriptions>
 
                             </a-card>
@@ -591,13 +564,6 @@
                                             {{ t('create_login') }}
                                         </a-button>
                                         <span v-else>................</span>
-                                    </a-descriptions-item>
-                                    <a-descriptions-item>
-                                        <template #label><span class="text-xs font-semibold">Telegram</span></template>
-                                        <a-button v-if="props.dad?.id" size="small" type="primary"
-                                                    @click="openTelegramUserForm(props.dad.id)">
-                                            Telegram ID
-                                        </a-button>
                                     </a-descriptions-item>
                                 </a-descriptions>
                             

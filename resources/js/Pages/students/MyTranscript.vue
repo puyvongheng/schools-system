@@ -137,9 +137,13 @@ const getGpaColor = (gpa) => {
     </PageHeader>
 
     <!-- Stats and Profile cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 mt-2">
+    <div 
+      class="grid gap-6 mb-8 mt-2"
+      :class="cumulativeStats.totalSemesters > 0 ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1'"
+    >
       <!-- CGPA Card -->
       <div 
+        v-if="cumulativeStats.totalSemesters > 0"
         class="relative overflow-hidden rounded-3xl p-6 bg-gradient-to-br text-white shadow-xl hover:translate-y-[-4px] transition-transform duration-300"
         :class="getGpaColor(cumulativeStats.cgpa)"
       >
@@ -159,6 +163,7 @@ const getGpaColor = (gpa) => {
 
       <!-- Credits Card -->
       <div 
+        v-if="cumulativeStats.totalSemesters > 0"
         class="relative overflow-hidden rounded-3xl p-6 bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-xl hover:translate-y-[-4px] transition-transform duration-300"
       >
         <div class="absolute top-0 right-0 p-6 opacity-10">
@@ -177,6 +182,7 @@ const getGpaColor = (gpa) => {
 
       <!-- Semesters Card -->
       <div 
+        v-if="cumulativeStats.totalSemesters > 0"
         class="relative overflow-hidden rounded-3xl p-6 bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-xl hover:translate-y-[-4px] transition-transform duration-300"
       >
         <div class="absolute top-0 right-0 p-6 opacity-10">

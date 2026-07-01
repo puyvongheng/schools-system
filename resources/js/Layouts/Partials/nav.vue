@@ -47,7 +47,7 @@
 
         </div>
         
-     <NotificationBell />
+     <!-- <NotificationBell /> -->
         <!-- USER -->
           <!-- <slot name="extra-actions" /> -->
           <Usermenu />

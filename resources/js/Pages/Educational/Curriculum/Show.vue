@@ -31,7 +31,6 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { 
     BookOutlined, 
     TeamOutlined, 
-    StarOutlined,
     PlusOutlined,
 } from '@ant-design/icons-vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
@@ -42,7 +41,6 @@ import { handleOpenAddSubject, handleRemoveSubject } from './composables/useCurr
 import OverviewCard from './partials/OverviewCard.vue'
 import SubjectsTab  from './partials/SubjectsTab.vue'
 import StudentsTab  from './partials/StudentsTab.vue'
-import LeadersTab   from './partials/LeadersTab.vue'
 import BtnCreate from '@/Pages/components/buttons/BtnCreate.vue'
 import BtnBack from '@/Pages/components/buttons/BtnBack.vue'
 
@@ -57,18 +55,6 @@ const props = defineProps({
 })
 
 const activeTab = ref('subjects')
-
-const removeLeader = (leader) => {
-    router.delete(route('educational.curriculums.leaders.destroy', leader.id), {
-        preserveScroll: true
-    })
-}
-
-const toggleLeaderStatus = (leader) => {
-    router.put(route('educational.curriculums.leaders.toggle', leader.id), {}, {
-        preserveScroll: true
-    })
-}
 
 // --- Edit Subject Pivot ---
 const editPivotModal = reactive({
@@ -216,24 +202,6 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
                             </div>
                         </a-tab-pane>
 
-                        <!-- Leaders Tab -->
-                        <a-tab-pane key="leaders">
-                            <template #tab>
-                                 <div class="flex items-center gap-2">
-                                    <StarOutlined />
-                                    <a-typography-text class="!text-[11px]">{{ t('class_leader') }} ({{ curriculum.leaders?.length || 0 }})</a-typography-text>
-                                </div>
-                            </template>
-                            <div class="pt-6">
-                                <LeadersTab 
-                                    :curriculum-id="curriculum.id"
-                                    :leaders="curriculum.leaders" 
-                                    :students="students" 
-                                    @remove="removeLeader"
-                                    @toggle-status="toggleLeaderStatus"
-                                />
-                            </div>
-                        </a-tab-pane>
                     </a-tabs>
                 </a-card>
             </div>

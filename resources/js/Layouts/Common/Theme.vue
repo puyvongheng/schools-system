@@ -5,13 +5,14 @@
     id="toggle-theme"
     class="hidden"
     :checked="isDarkMode"
-    @change="toggleTheme($event.target.checked)"
+    :disabled="isPending"
+    @change="handleThemeChange($event.target.checked)"
   />
 
   <label
     for="toggle-theme"
-    class="relative block w-8 h-8 rounded-full cursor-pointer transition-colors duration-00"
-    :class="{ 'opacity-50 cursor-not-allowed': isMobile }"
+    class="relative block w-8 h-8 rounded-full transition-colors duration-200"
+    :class="{ 'opacity-50 cursor-not-allowed pointer-events-none': isMobile || isPending, 'cursor-pointer': !isMobile && !isPending }"
     :title="isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
   >
     <!-- floating knob -->
@@ -19,10 +20,9 @@
       class="absolute top-[3px] left-[3px]
              w-[26px] h-[26px] rounded-full
              flex items-center justify-center
-             boder-s
              transition-all duration-300 ease-out
-              shadow-md 
-               border  border-solid border-gray-200 dark:border-gray-700   "
+             shadow-md 
+             border border-solid border-gray-200 dark:border-gray-700"
       :class="isDarkMode ? 'translate-x-[0px]' : 'translate-x-0'"
     >
       <!-- SUN -->
@@ -63,21 +63,24 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { isDarkMode } from '../../theme/store/theme'
 
-const toggleTheme = async (checked) => {
-  try{
-  // const d =await  
-   isDarkMode.value = checked 
- 
- 
-  }catch(err){
+const isMobile = false
+const isPending = ref(false)
 
+const handleThemeChange = async (checked) => {
+  if (isPending.value) return
+  isPending.value = true
+  try {
+    isDarkMode.value = checked
+  } catch (err) {
+    console.error(err)
+  } finally {
+    // Throttle theme switching for 600ms to allow DOM transitions and prevent crashes
+    setTimeout(() => {
+      isPending.value = false
+    }, 600)
   }
 }
 </script>
-
-
-
-
-

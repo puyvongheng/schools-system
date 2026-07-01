@@ -28,6 +28,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'csrf_token' => csrf_token(),
+            'app_env' => config('app.env'),
 
             // ព័ត៌មានការចូលប្រើប្រាស់ និងសិទ្ធិ (Authentication & Permissions)
             'auth' => [
@@ -42,8 +43,7 @@ class HandleInertiaRequests extends Middleware
 
                     'student' => $user->student ? Inertia::defer(function () use ($user) {
                         return array_merge($user->student->toArray(), [
-                            'is_leader' => \App\Models\Educational\Curriculum\CurriculumLeader::where('student_id', $user->student->id)
-                                ->exists(),
+                            'is_leader' => false,
                         ]);
                     }) : null,
 

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Educational\Score;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\SendNotification;
-use App\Jobs\SendTelegramNotification;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
 use App\Models\Educational\Curriculum\Curriculum;
@@ -18,7 +17,6 @@ use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Student\StudentEnrollment;
 use App\Models\Educational\Timetable\StudyShift;
 use App\Services\Notification\NotificationService;
-use App\Services\Notification\TelegramFluent;
 use App\Services\PdfService;
 use App\Traits\HasAcademicPeriodFilters;
 use Illuminate\Http\Request;
@@ -269,7 +267,7 @@ class ScoreController extends Controller implements HasMiddleware
             );
 
             // 4. Notify Student (Background Jobs)
-            $enrollment->load(['student.userInformation.user', 'student.userInformation.telegramChat']);
+            $enrollment->load(['student.userInformation.user']);
             $studentUser = $enrollment->student->userInformation->user ?? null;
 
             if ($studentUser) {
@@ -288,21 +286,6 @@ class ScoreController extends Controller implements HasMiddleware
                             ->message("ពិន្ទុសម្រាប់ $typeName ត្រូវបានបញ្ចូល៖ $scoreValue")
                             ->category('score_update')
                             ->url('/myTranscript')
-                    );
-                }
-
-                // Telegram Notification (via Queue)
-                $telegramChat = $enrollment->student->userInformation->telegramChat ?? null;
-                if ($studentUser->notify_telegram && $telegramChat && $telegramChat->chat_id) {
-                    SendTelegramNotification::dispatch(
-                        TelegramFluent::make()
-                            ->chat($telegramChat->chat_id)
-                            ->title("📊 ពិន្ទុថ្មី៖ $subjectName")
-                            ->message(
-                                "<b>ប្រភេទ៖</b> $typeName\n".
-                                "<b>ពិន្ទុ៖</b> $scoreValue\n".
-                                '<a href="'.url('/myTranscript').'">មើលលម្អិត</a>'
-                            )
                     );
                 }
             }

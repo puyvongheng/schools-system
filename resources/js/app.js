@@ -26,7 +26,6 @@ if (typeof window !== 'undefined') {
         document.documentElement.style.colorScheme = 'light';
     }
 }
-import './pwa';
 import { setupLocale } from './utils/i18nSetup';
 const { antdLocale } = setupLocale();
 import AuthenticatedLayout from './Layouts/AuthenticatedLayout.vue';

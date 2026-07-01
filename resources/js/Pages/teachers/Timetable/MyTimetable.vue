@@ -181,9 +181,3 @@ const getRandomColor = (str) => {
     @apply bg-slate-200 dark:bg-slate-800 rounded-full hover:bg-slate-300 dark:hover:bg-slate-700;
 }
 </style>
-
-
-
-
-
-

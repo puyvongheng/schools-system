@@ -235,4 +235,11 @@ export default {
     major_degree: { en: 'Major/Degree', km: 'ជំនាញ/កម្រិត' },
     missing_responses: { en: 'Missing {n} more', km: 'ខ្វះ {n} ទៀត' },
     manage_templates: { en: 'Manage Templates', km: 'គ្រប់គ្រងពុម្ពគំរូ' },
+    manage_groups: { en: 'Manage Groups', km: 'គ្រប់គ្រងក្រុម' },
+    cannot_delete_group: { en: 'Cannot delete group', km: 'មិនអាចលុបក្រុមបានទេ' },
+    management: { en: 'Management', km: 'ថ្នាក់ដឹកនាំ' },
+    select_management_template: { en: 'Select Template for Leaders', km: 'ជ្រើសរើសទម្រង់សម្រាប់ថ្នាក់ដឹកនាំ' },
+    management_participation: { en: 'Management Participation %', km: 'ថ្នាក់ដឹកនាំចូលរួម %' },
+    management_criteria: { en: 'Management Criteria', km: 'លក្ខណៈវិនិច្ឆ័យថ្នាក់ដឹកនាំ' },
+    management_evaluations: { en: 'Management Evaluations', km: 'ការវាយតម្លៃពីថ្នាក់គ្រប់គ្រង' },
 };

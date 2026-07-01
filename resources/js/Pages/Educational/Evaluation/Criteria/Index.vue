@@ -1,10 +1,10 @@
 <template>
     <CollaborationOverlay page-key="evaluation-criteria-index" />
-    <PageHeader :title="t('evaluation_criteria_title')">
+    <PageHeader :title="t('menu.criteria_management')">
       <template #extra>
            <BtnCreate   v-if="hasPermission('evaluations.evaluationcriteria.create')"  @click="openCreateModal"/>
           <BtnCreate :text="t('manage_templates')" v-if="hasPermission('evaluations.evaluationcriteria.edit')" @click="openCategoryModal()"/>
-          <BtnCreate text="គ្រប់គ្រងក្រុម (Manage Groups)" v-if="hasPermission('evaluations.evaluationcriteria.edit')" @click="openGroupModal()"/>
+          <BtnCreate :text="t('manage_groups')" v-if="hasPermission('evaluations.evaluationcriteria.edit')" @click="openGroupModal()"/>
 
           <A_log :activities="activities" />
 
@@ -90,8 +90,8 @@
           </a-select>
         </a-form-item>
 
-        <a-form-item label="ក្រុម (Group)" :validate-status="form.errors.criteria_group_id ? 'error' : ''" :help="form.errors.criteria_group_id">
-          <a-select v-model:value="form.criteria_group_id" placeholder="Select Group" allow-clear>
+        <a-form-item :label="t('group')" :validate-status="form.errors.criteria_group_id ? 'error' : ''" :help="form.errors.criteria_group_id">
+          <a-select v-model:value="form.criteria_group_id" :placeholder="t('ph_select_group')" allow-clear>
             <a-select-option v-for="grp in groups" :key="grp.id" :value="grp.id">
               {{ grp.name }}
             </a-select-option>
@@ -157,7 +157,7 @@
     <!-- Group Modal -->
     <a-modal
       v-model:visible="groupModalVisible"
-      :title="groupForm.id ? 'កែប្រែក្រុម (Edit Group)' : 'បន្ថែមក្រុមថ្មី (Add New Group)'"
+      :title="groupForm.id ? t('edit_group') : t('add_new_group')"
       @ok="submitGroupForm"
       :confirm-loading="groupForm.processing"
     >
@@ -171,7 +171,7 @@
                  :cancel-text="t('cancel')"
                  @confirm="deleteGroup(groupForm.id)"
               >
-                 <a-button type="primary" danger>លុបក្រុម (Delete Group)</a-button>
+                 <a-button type="primary" danger>{{ t('delete_group') }}</a-button>
               </a-popconfirm>
            </div>
            <a-space>
@@ -181,12 +181,12 @@
         </div>
       </template>
       <a-form layout="vertical">
-        <a-form-item label="ឈ្មោះក្រុម (Group Name)" required :validate-status="groupForm.errors.name ? 'error' : ''" :help="groupForm.errors.name">
-          <a-input v-model:value="groupForm.name" placeholder="ឧទាហរណ៍៖ ផ្នែកទី១: គរុកោសល្យ" />
+        <a-form-item :label="t('group_name')" required :validate-status="groupForm.errors.name ? 'error' : ''" :help="groupForm.errors.name">
+          <a-input v-model:value="groupForm.name" :placeholder="t('example_group_name_placeholder')" />
         </a-form-item>
         
         <div class="mt-4" v-if="!groupForm.id">
-          <p class="font-bold mb-2">បញ្ជីក្រុម (Existing Groups):</p>
+          <p class="font-bold mb-2">{{ t('existing_groups') }}៖</p>
           <a-list size="small" :data-source="groups" bordered>
              <template #renderItem="{ item }">
                 <a-list-item class="flex justify-between">
@@ -273,7 +273,7 @@ const columns = computed(() => [
   { title: t('code_label'), dataIndex: 'code', key: 'code' },
   // { title: t('id'), dataIndex: 'id', key: 'id' },
   { title: t('template_label'), dataIndex: ['category', 'name'], key: 'category' },
-  { title: 'ក្រុម (Group)', dataIndex: ['group', 'name'], key: 'group' },
+  { title: t('group'), dataIndex: ['group', 'name'], key: 'group' },
   { title: t('question_label'), dataIndex: 'question', key: 'question' },
   { title: t('actions'), key: 'action' },
 ]);
@@ -446,7 +446,7 @@ const submitGroupForm = () => {
     groupForm.post(route('evaluation.groups.store'), {
       onSuccess: () => {
         groupForm.reset();
-        message.success('Group created successfully');
+        message.success(t('group_created_successfully'));
       }
     });
   }
@@ -458,7 +458,7 @@ const deleteGroup = (id) => {
       groupModalVisible.value = false;
     },
     onError: (errors) => {
-        message.error(errors.error || 'Cannot delete group');
+        message.error(errors.error || t('cannot_delete_group'));
     }
   });
 };

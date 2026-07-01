@@ -11,36 +11,8 @@ use Inertia\Inertia;
 Route::get('/', function () {
     // Guest: render the public Welcome page
     if (! Auth::check()) {
-        return Inertia::render('Public/Welcome/Welcome', [
+        return redirect()->route('login');
 
-            // ទិន្នន័យ static ចេញភ្លាមៗ (ពឹងលើ Route helper ប៉ុណ្ណោះ)
-            'canLogin' => Route::has('login'),
-            'canRegister' => Route::has('register'),
-
-            // ✅ Async: posts ចេញក្រោយ shell render ហើយ (ជួយឱ្យទំព័រលេចចេញភ្លាមៗ)
-            'posts' => Inertia::defer(fn () => Cache::remember(
-                'welcome_posts',
-                now()->addMinutes(10),
-                fn () => \App\Models\cms\CmsPost::query()
-                    ->with('category')
-                    ->where('status', 'published')
-                    ->orderByDesc('is_featured')
-                    ->latest()
-                    ->take(3)
-                    ->get()
-            )
-            ),
-
-            // ✅ Async: slideshows ចេញក្រោយ shell render ហើយ
-            'slideshows' => Inertia::defer(
-                fn () => \App\Models\Content\Slideshow::getPublicSlides()
-            ),
-
-        ])->withViewData([
-            'meta_title' => 'ទំព័រដើម',
-            'meta_description' => 'សាកលវិទ្យាល័យជាតិមានជ័យ (National Meanchey University - NMU) គឺជាគ្រឹះស្ថានឧត្តមសិក្សាសាធារណៈឈានមុខគេនៅខេត្តបន្ទាយមានជ័យ ផ្ដល់ជូនការបណ្ដុះបណ្ដាលកម្រិតបរិញ្ញាបត្ររង បរិញ្ញាបត្រ និងបរិញ្ញាបត្រជាន់ខ្ពស់ ប្រកបដោយគុណភាព និងសមត្ថភាពខ្ពស់។',
-            'seo_body' => '<h1>សាកលវិទ្យាល័យជាតិមានជ័យ (National Meanchey University)</h1><p>ស្វាគមន៍មកកាន់សាកលវិទ្យាល័យជាតិមានជ័យ ដែលជាគ្រឹះស្ថានឧត្តមសិក្សាសាធារណៈឈានមុខគេនៅខេត្តបន្ទាយមានជ័យ។ យើងផ្តល់ជូនការអប់រំប្រកបដោយគុណភាព ដើម្បីអនាគតដ៏ភ្លឺស្វាងរបស់អ្នក។</p>',
-        ]);
     }
 
     // Authenticated: redirect to the role's default_route
@@ -51,26 +23,55 @@ Route::get('/', function () {
     return redirect($defaultRoute ?? '/');
 })->name('welcome');
 
+Route::get('/Welcome', function () {
+
+    return Inertia::render('Public/Welcome/Welcome', [
+
+        // ទិន្នន័យ static ចេញភ្លាមៗ (ពឹងលើ Route helper ប៉ុណ្ណោះ)
+        'canLogin' => Route::has('login'),
+        'canRegister' => Route::has('register'),
+
+        // ✅ Async: posts ចេញក្រោយ shell render ហើយ (ជួយឱ្យទំព័រលេចចេញភ្លាមៗ)
+        'posts' => Inertia::defer(fn () => Cache::remember(
+            'welcome_posts',
+            now()->addMinutes(10),
+            fn () => \App\Models\cms\CmsPost::query()
+                ->with('category')
+                ->where('status', 'published')
+                ->orderByDesc('is_featured')
+                ->latest()
+                ->take(3)
+                ->get()
+        )
+        ),
+
+        // ✅ Async: slideshows ចេញក្រោយ shell render ហើយ
+        'slideshows' => Inertia::defer(
+            fn () => \App\Models\Content\Slideshow::getPublicSlides()
+        ),
+
+    ])->withViewData([
+        'meta_title' => 'ទំព័រដើម',
+        'meta_description' => 'សាកលវិទ្យាល័យជាតិមានជ័យ (National Meanchey University - NMU) គឺជាគ្រឹះស្ថានឧត្តមសិក្សាសាធារណៈឈានមុខគេនៅខេត្តបន្ទាយមានជ័យ ផ្ដល់ជូនការបណ្ដុះបណ្ដាលកម្រិតបរិញ្ញាបត្ររង បរិញ្ញាបត្រ និងបរិញ្ញាបត្រជាន់ខ្ពស់ ប្រកបដោយគុណភាព និងសមត្ថភាពខ្ពស់។',
+        'seo_body' => '<h1>សាកលវិទ្យាល័យជាតិមានជ័យ (National Meanchey University)</h1><p>ស្វាគមន៍មកកាន់សាកលវិទ្យាល័យជាតិមានជ័យ ដែលជាគ្រឹះស្ថានឧត្តមសិក្សាសាធារណៈឈានមុខគេនៅខេត្តបន្ទាយមានជ័យ។ យើងផ្តល់ជូនការអប់រំប្រកបដោយគុណភាព ដើម្បីអនាគតដ៏ភ្លឺស្វាងរបស់អ្នក។</p>',
+    ]);
+
+});
+
 Route::get('/sitemap.xml', [\App\Http\Controllers\Public\SitemapController::class, 'index']);
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard/students', [DashboardStudentController::class, 'index'])->name('dashboard.students');
     Route::get('/dashboard/teachers', [DashboardTeacherController::class, 'index'])->name('dashboard.teachers');
     Route::get('/dashboard/teachers/evaluations', [DashboardTeacherController::class, 'myEvaluation'])->name('dashboard.teachers.evaluation');
     Route::get('/dashboard', [DashboardController::class, 'index'])->middleware(['role:Admin|Accountant|Super-Admin|Department Admin|AcademicManager'])->name('dashboard');
     Route::post('/dashboard/pdf', [DashboardController::class, 'pdf'])->middleware(['role:Admin|Accountant|Super-Admin|Department Admin|AcademicManager'])->name('dashboard.pdf');
-    Route::get('/dashboard/tuition-fee-distribution', [DashboardController::class, 'tuitionFeeDistribution'])->middleware(['role:Admin|Accountant|Super-Admin|Department Admin|AcademicManager'])->name('dashboard.tuition.distribution');
     Route::get('/dashboard/curriculum-distribution', [DashboardController::class, 'curriculumDistribution'])->middleware(['role:Admin|Accountant|Super-Admin|Department Admin|AcademicManager'])->name('dashboard.curriculum.distribution');
     Route::get('/dashboard/curriculum-distribution/timetable', [DashboardController::class, 'curriculumTimetableDistribution'])->middleware(['role:Admin|Accountant|Super-Admin|Department Admin|AcademicManager'])->name('dashboard.curriculum.timetable.distribution');
-    Route::get('/dashboard/financial-distribution', [DashboardController::class, 'financialDistribution'])->middleware(['role:Admin|Accountant|Super-Admin|Department Admin|AcademicManager'])->name('dashboard.financial.distribution');
     Route::get('/portal', [\App\Http\Controllers\Portal\PortalController::class, 'index'])->name('portal');
 });
 
 require __DIR__.'/auth.php';
-Route::any('/telegram/webhook', [\App\Http\Controllers\Notifications\TelegramWebhookController::class, 'handleTelegramWebhook']);
-Route::get('/admin/config-telegram-bot/{domain?}', [\App\Http\Controllers\Notifications\TelegramWebhookController::class, 'setWebhook'])
-    ->middleware(['auth', 'role:Admin|Super-Admin'])
-    ->name('admin.config.telegram');
 foreach (glob(__DIR__.'/Public/*.php') as $routeFile) {
     require $routeFile;
 }

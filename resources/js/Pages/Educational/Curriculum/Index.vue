@@ -32,6 +32,8 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
                         :title="t('curriculum_for')"
                         :subTitle="trashedFilter ? t('trash') : (selectedMajor ? selectedMajor.name : t('all_curriculums'))"
                     >
+
+                    
                         <template #subTitle v-if="!trashedFilter && !selectedMajor">
                             <a-tag color="cyan">{{ t('all') }} ({{ curriculums.length }} {{ t('block') }})</a-tag>
                         </template>

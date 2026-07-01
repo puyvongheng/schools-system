@@ -137,37 +137,7 @@ const requestNotificationPermission = async () => {
     return 'default';
 };
 
-const checkAndPromptPermission = () => {
-    if ('Notification' in window && Notification.permission === 'default') {
-        const key = `notif-prompt-${Date.now()}`;
-        notification.info({
-            message: t('enable_notifications') || 'អនុញ្ញាតការជូនដំណឹង (Enable Notifications)',
-            description: t('enable_notifications_desc') || 'សូមអនុញ្ញាតការជូនដំណឹង ដើម្បីទទួលបានព័ត៌មានថ្មីៗនៅលើទូរស័ព្ទរបស់អ្នក ទោះបីជាអ្នកបិទកម្មវិធីក៏ដោយ។',
-            btn: () => h(
-                'a-button',
-                {
-                    type: 'primary',
-                    size: 'small',
-                    style: { borderRadius: '6px', background: '#3a9bdb', borderColor: '#3a9bdb' },
-                    onClick: () => {
-                        notification.destroy(key);
-                        requestNotificationPermission().then((permission) => {
-                            if (permission === 'granted') {
-                                subscribePush();
-                                message.success(t('msg_notifications_enabled') || 'ការជូនដំណឹងត្រូវបានបើកដោយជោគជ័យ!');
-                            }
-                        });
-                    },
-                },
-                t('enable_btn') || 'យល់ព្រមបើក (Enable Now)'
-            ),
-            key,
-            duration: 0,
-            placement: 'bottomRight',
-            style: { borderRadius: '12px' }
-        });
-    }
-};
+
 
 const showNativeNotification = (payload) => {
     if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
@@ -253,9 +223,7 @@ onMounted(() => {
         loadNotifications();
         subscribeEcho();
         setTimeout(() => {
-            if (Notification.permission === 'default') {
-                checkAndPromptPermission();
-            } else if (Notification.permission === 'granted') {
+            if (Notification.permission === 'granted') {
                 subscribePush();
             }
         }, 2000);

@@ -96,11 +96,20 @@
         </a-col>
 
         <a-col :span="24">
-            <a-tooltip v-if="record.email_verified_at" :title="`Verified at: ${dayjs(record.email_verified_at).format('YYYY-MM-DD HH:mm:ss')}`">
-                <a-tag color="success" class="m-0 px-2 py-0" style="display: inline-flex; align-items: center; font-size: 11px;">
-                    <check-circle-outlined style="margin-right: 4px;" /> Verified
-                </a-tag>
-            </a-tooltip>
+            <a-popconfirm
+                v-slot:default
+                v-if="record.email_verified_at"
+                :title="t('msg_unverify_email_confirm') || 'Are you sure you want to unverify this email?'"
+                @confirm="verifyEmail(record.id)"
+                :ok-text="t('unverify') || 'Unverify'"
+                :cancel-text="t('cancel') || 'Cancel'"
+            >
+                <a-tooltip :title="`Verified at: ${dayjs(record.email_verified_at).format('YYYY-MM-DD HH:mm:ss')}. Click to unverify.`">
+                    <a-tag color="success" class="m-0 px-2 py-0" style="cursor: pointer; display: inline-flex; align-items: center; font-size: 11px;">
+                        <check-circle-outlined style="margin-right: 4px;" /> Verified
+                    </a-tag>
+                </a-tooltip>
+            </a-popconfirm>
 
             <a-popconfirm
                 v-else
@@ -620,6 +629,7 @@
     const showUserInfoDrawer = ref(false);
     const selectedUserInfoId = ref(null);
     const userInfoMode = ref('update');
+    const selectedUser = ref(null);
 
     // ── Real-time Active Users ────────────────────────────────
     const activeUserIds = ref(new Set());
@@ -825,7 +835,7 @@
 
     const openEditModal = (user) => {
         console.log('ddddddddddddddddddddddddddddddddd')
-        // selectedUser.value = user;
+        selectedUser.value = user;
         editForm.email = user.email;
         editForm.password = '';
         editForm.faculty_id = user.faculty_id || null;
@@ -844,10 +854,10 @@
 
     const openRoleModal = async (user) => {
         try{
-        //  console.log('666666666666666666666666666666666')
-        //  selectedUser.value = user;
-        roleForm.roles = user.roles.map(r => r.id);
-        roleModalVisible.value = true;
+         console.log('666666666666666666666666666666666')
+         selectedUser.value = user;
+         roleForm.roles = user.roles.map(r => r.id);
+         roleModalVisible.value = true;
         }catch(e){
             console.log(e)
         }

@@ -24,6 +24,7 @@ export default {
     view_overview: { en: 'View Overview', km: 'មើលទិដ្ឋភាពទូទៅ' },
     verify_email: { en: 'Verify Email', km: 'ផ្ទៀងផ្ទាត់អ៊ីមែល' },
     view_results: { en: 'View Results', km: 'មើលលទ្ធផល' },
-    view_participation_list: { en: 'View Participation List', km: 'មើលបញ្ជីការចូលរួម (View Participation List)' },
+    view_participation_list: { en: 'View Participation List', km: 'មើលបញ្ជីការចូលរួម' },
     view: { en: 'View', km: 'មើល' },
+    view_chart: { en: 'View Chart', km: 'មើលតារាងក្រាហ្វិក' },
 };

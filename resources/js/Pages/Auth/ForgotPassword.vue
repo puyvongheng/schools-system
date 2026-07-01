@@ -51,7 +51,7 @@ const submit = () => {
   <div class="h-screen w-full relative overflow-hidden flex items-center justify-center p-0 md:p-8 bg-slate-50 dark:bg-[#141414]">
     <Head :title="t('forgot_password')" />
 
-    <div class="w-full max-w-md h-full md:h-auto z-10 bg-white bg-slate-50 dark:bg-[#141414] md:border p-8 md:p-12 text-center flex flex-col justify-center">
+    <div class="w-full max-w-md h-full md:h-auto z-10  md:border p-8 md:p-12 text-center flex flex-col justify-center">
       
       <div class="mb-8 flex justify-center">
         <div>

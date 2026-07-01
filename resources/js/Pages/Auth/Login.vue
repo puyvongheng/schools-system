@@ -1,6 +1,6 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
-import { Head, Link, useForm } from '@inertiajs/vue3'
+import {  Link, useForm } from '@inertiajs/vue3'
 import {  theme } from 'ant-design-vue'
 import { 
     UserOutlined, 
@@ -28,20 +28,32 @@ const submit = () => {
     })
 }
 
-// Dynamic brand colors
-const brandPrimary = '#2d9bd9'
-const brandSecondary = '#253982'
 </script>
 
 <template>
+
+  <Head>
+    <meta name="description" content="ចូលប្រើប្រាស់គណនីរបស់អ្នកដើម្បីគ្រប់គ្រងព័ត៌មាន និងប្រព័ន្ធ។" />
+    <meta property="og:title" content="Login " />
+    <meta property="og:description" content="ចូលប្រើប្រាស់គណនីរបស់អ្នកដើម្បីគ្រប់គ្រងព័ត៌មាន និងប្រព័ន្ធ។" />
+
+    <!-- ២. Description: សេចក្ដីពណ៌នាសង្ខេបសម្រាប់ Google បង្ហាញ -->
+    <meta name="description" content="ប្រព័ន្ធគ្រប់គ្រង និងចូលប្រើប្រាស់គណនីសម្រាប់និស្សិត លោកគ្រូ-អ្នកគ្រូ នៃសាកលវិទ្យាល័យជាតិមានជ័យ (NMU)។ Student & Teacher Login Portal." />
+    
+    <!-- ៣. Keywords: ពាក្យគន្លឹះល្អៗបំផុតសម្រាប់សាកលវិទ្យាល័យជាតិមានជ័យ -->
+    <meta name="keywords" content="សាកលវិទ្យាល័យជាតិមានជ័យ, National Meanchey University, NMU, NMU-National, សាកលវិទ្យាល័យមានជ័យ, meanchey university, nmu.edu.kh, nmu login, ប្រព័ន្ធគ្រប់គ្រងសាលា, និស្សិតមានជ័យ" />
+
+    
+    <meta name="robots" content="noindex, follow" /> </Head>
+
+
+
   <div class="h-screen w-full relative overflow-hidden flex items-center justify-center p-0 md:p-8 bg-slate-50 dark:bg-[#141414]">
-    <Head :title="t('login')" />
   
     <div 
         class="w-full max-w-5xl h-full md:max-h-[720px] z-10 flex flex-col md:flex-row md:border md:bg-white/80 dark:bg-slate-900 dark:md:bg-slate-900/80 backdrop-blur-2xl rounded-none md:border border-white/20 dark:md:border-slate-700/50 border-none overflow-hidden"
         :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }"
     >
-      
       <!-- Left Side: Brand & Visuals -->
       <div        
       
@@ -49,8 +61,7 @@ const brandSecondary = '#253982'
 
       class="hidden md:flex md:w-[45%] bg-gradient-to-br from-[#2d9bd9] via-[#2d9bd9] to-[#2d9bd9] p-12 relative overflow-hidden flex-col justify-between text-white">
       
-     
-
+  
         <div class="relative z-10">
           <div class="flex items-center gap-3 mb-8">
             <div 
@@ -72,20 +83,22 @@ const brandSecondary = '#253982'
             
                 <a-typography-title :level="1" class="!text-white">
                 សាកលវិទ្យាល័យ
-                <a-typography-title :level="1" class="!text-[#facc15]">ជាតិមានជ័យ</a-typography-title>
+                <a-typography-title :level="1" class="!text-white">ជាតិមានជ័យ</a-typography-title>
 
               </a-typography-title>
+              
+            <a-typography-paragraph class="!text-lg !opacity-80 !font-light !leading-relaxed !m-0 !text-white/80">
+              National Meanchey University 
+            </a-typography-paragraph>
+            
             
               </div>
           </div>
 
           <div class="space-y-6">
-<!--        
+     
 
-            <a-typography-paragraph class="!text-lg !opacity-80 !font-light !leading-relaxed !m-0 !text-white/80">
-              National Meanchey University — ឆ្ពោះទៅរកឧត្តមភាពក្នុងការអប់រំ និងការស្រាវជ្រាវ។
-            </a-typography-paragraph>
-             -->
+        
           </div>
         </div>
 
@@ -102,7 +115,9 @@ const brandSecondary = '#253982'
               <a-typography-paragraph class="!text-sm !font-medium !m-0 !text-white">www.nmu.edu.kh</a-typography-paragraph>
             </div>
           </div>
+          
         </div>
+        
       </div>
 
 

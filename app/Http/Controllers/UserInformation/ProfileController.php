@@ -25,7 +25,6 @@ class ProfileController extends Controller
             $user->load([
                 'userInformation.birthAddress',
                 'userInformation.currentAddress',
-                'userInformation.telegramChat',
                 'userInformation.mom',
                 'userInformation.dad',
                 'student.academicYear',
@@ -138,53 +137,6 @@ class ProfileController extends Controller
         return back()->with('status', 'Other browser sessions have been logged out.');
     }
 
-    public function Telegram(Request $request): Response
-    {
-        $user = Auth::user();
-        $user->load('userInformation.telegramChat');
-        $botUsername = config('services.telegram.bot_username', 'tscbot_koy_bot');
-        $connectUrl = "https://t.me/{$botUsername}?start=link_".base64_encode($user->id);
-
-        return Inertia::render('Profile/Telegram', [
-            'record' => $user,
-            'bot_username' => $botUsername,
-            'connect_url' => $connectUrl,
-        ]);
-    }
-
-    public function testTelegram(Request $request)
-    {
-        $user = Auth::user();
-        $user->load('userInformation.telegramChat');
-
-        $chatId = $user->userInformation?->telegramChat?->chat_id;
-
-        if (! $chatId) {
-            return back()->with('error', 'No connected Telegram account found.');
-        }
-
-        try {
-            $response = \App\Services\Notification\TelegramFluent::make()
-                ->chat($chatId)
-                ->title('✅ Connection Successful!')
-                ->message('Your Telegram account is correctly linked.')
-                ->footer('Student Portal System')
-                ->send();
-
-            if (isset($response['ok']) && $response['ok'] === false) {
-                $errorMsg = $response['description'] ?? 'Unknown Telegram Error';
-                \Illuminate\Support\Facades\Log::error('Telegram test failed: '.$errorMsg);
-
-                return back()->with('error', 'Failed to send message: '.$errorMsg);
-            }
-
-            return back()->with('success', 'Test message sent successfully! Please check your Telegram.');
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Telegram test failed: '.$e->getMessage());
-
-            return back()->with('error', 'Failed to send test message: '.$e->getMessage());
-        }
-    }
 
     public function updateProfile(Request $request)
     {
@@ -384,17 +336,6 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function apiTelegramStatus(Request $request)
-    {
-        $user = Auth::user()->load('userInformation.telegramChat');
-
-        return response()->json([
-            'is_connected' => $user->userInformation?->telegramChat !== null,
-            'telegram_user' => $user->userInformation?->telegramChat,
-            'bot_username' => config('services.telegram.bot_username', 'StudentPortalBot'),
-            'connect_url' => 'https://t.me/'.config('services.telegram.bot_username', 'StudentPortalBot').'?start=link_'.base64_encode($user->id),
-        ]);
-    }
 
     public function updateAvatar(Request $request)
     {

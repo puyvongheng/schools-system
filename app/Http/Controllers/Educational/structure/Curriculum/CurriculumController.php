@@ -311,7 +311,6 @@ class CurriculumController extends Controller implements HasMiddleware
                 'studyShift',
                 'semester',
                 'generation',
-                'leaders.student.userInformation',
             ]);
 
             // Load teachers assigned to this curriculum's subjects

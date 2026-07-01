@@ -4,11 +4,8 @@
     import { isDarkMode } from '@/theme/store/theme'
     import { router } from '@inertiajs/vue3'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-    import StudentSelfRegistration from './StudentSelfRegistration.vue'
     import DashboardStats from '@/Pages/components/dashboard/DashboardStats.vue'
     import { 
-        HistoryOutlined,
-        ReadOutlined,
         BookOutlined,
         CalendarOutlined,
         IdcardOutlined,
@@ -24,15 +21,6 @@
     })
 
     const studentUser = props.student?.user_information || {}
-
-    // Modal state
-    const showTuitionModal = ref(false)
-    const selectedTab = ref('new')
-
-    const openRegistration = (tab = 'new') => {
-        selectedTab.value = tab
-        showTuitionModal.value = true
-    }
 
     const academicStats = computed(() => [
         {
@@ -67,30 +55,13 @@
         <div class="container-fluid py-4">
             <!-- Header section -->
             <div class="row align-items-center mb-5 g-4">
-                <div class="col-12 col-md-7">
+                <div class="col-12">
                     <h1 class="fw-bold text-dark mb-1">
                         {{ t('hello') }}, {{ studentUser.first_name }}! <SmileOutlined class="text-warning" />
                     </h1>
                     <p class="text-muted text-uppercase fw-bold small tracking-wider mb-0">
                         {{ t('welcome_portal_desc') }}
                     </p>
-                </div>
-                
-                <div class="col-12 col-md-5 d-flex justify-content-md-end">
-                    <div class="d-flex flex-wrap gap-2 justify-content-center">
-                        <Btn @click="openRegistration('new')" 
-                                   gradient="purple"
-                                   class="!h-full !px-4 !fw-bold !shadow-sm !rounded-full !border-none"
-                                   :icon-name="ReadOutlined"
-                                   :text="t('new_enrollment')"
-                        />
-
-                        <Btn @click="openRegistration('history')"
-                                   class="!h-full !px-4 !fw-bold !rounded-full !bg-white !text-slate-600 !border-slate-200"
-                                   :icon-name="HistoryOutlined"
-                                   :text="t('academic_history')"
-                        />
-                    </div>
                 </div>
             </div>
 
@@ -103,17 +74,5 @@
                 <DashboardStats :stats="academicStats" :lg="8" :xl="8" />
             </div>
         </div>
-
-        <!-- Modals & Drawers -->
-        <a-modal v-model:open="showTuitionModal" width="900px" :footer="null" destroy-on-close :closable="true">
-            <template #title>
-                    <a-typography-text strong>{{ t('register_study') }}</a-typography-text>
-            </template>
-            <StudentSelfRegistration 
-                :student-id="student.id" 
-                :initial-tab="selectedTab"
-                @success="showTuitionModal = false" 
-            />
-        </a-modal>
     </AuthenticatedLayout>
 </template>

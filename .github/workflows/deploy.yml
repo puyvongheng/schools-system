@@ -16,8 +16,8 @@ jobs:
     - name: 🛠️ Setup PHP Environment
       uses: shivammathur/setup-php@v2
       with:
-        php-version: '8.2' # កែតម្រូវទៅតាមជំនាន់ PHP នៃគម្រោងរបស់បង (ឧទាហរណ៍៖ 8.1, 8.2, 8.3)
-        extensions: mbstring, xml, ctype, iconv, json # extension ចាំបាច់សម្រាប់ Laravel
+        php-version: '8.2' # កែតម្រូវទៅតាមជំនាន់ PHP នៃគម្រោងរបស់បង
+        extensions: mbstring, xml, ctype, iconv, json
 
     - name: 📦 Install Composer Dependencies
       run: |
@@ -39,5 +39,3 @@ jobs:
         username: ${{ secrets.FTP_USERNAME }}
         password: ${{ secrets.FTP_PASSWORD }}
         server-dir: ${{ secrets.FTP_DIR }}
-        # បើសិនជាបងចង់រុញទៅតែ File ដែល Build រួច (ឧទាហរណ៍ Folder public) បងអាចបើកប្រើ local-dir
-        # local-dir: ./

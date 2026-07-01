@@ -20,3 +20,8 @@ jobs:
         username: ${{ secrets.FTP_USERNAME }}
         password: ${{ secrets.FTP_PASSWORD }}
         server-dir: ${{ secrets.FTP_DIR }}
+
+
+        # -- 🛠️ បន្ថែមការកំណត់ខាងក្រោមនេះដើម្បីការពារ Timeout --
+        timeout: 600000          # បង្កើនម៉ោងរង់ចាំដល់ ១០ នាទី (ការពារការគាំង)
+        state-name: .ftp-deploy-sync-state.json # បង្កើត file ចាំចំណាំរាល់ File ដែលបានរុញរួច

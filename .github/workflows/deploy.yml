@@ -16,7 +16,7 @@ jobs:
     # បើសិនជាគម្រោងរបស់អ្នកជា React/Vue/Next.js ត្រូវ build វាសិន (បើជា HTML/PHP ធម្មតា អាចលុប section នេះបាន)
     - name: Install Dependencies & Build
       run: |
-        npm install
+        npm install --legacy-peer-deps
         npm run build
 
     - name: 📂 Upload files via FTP

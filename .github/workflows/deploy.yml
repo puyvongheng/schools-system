@@ -3,7 +3,7 @@ name: 🚀 Deploy Website to Namecheap
 on:
   push:
     branches:
-      - main # ឬដូរទៅ master អាស្រ័យលើ branch ចម្បងរបស់អ្នក
+      - main # កែទៅជា master បើសិនជាគម្រោងរបស់បងប្រើ master branch
 
 jobs:
   web-deploy:
@@ -13,8 +13,21 @@ jobs:
     - name: 🚚 Get latest code
       uses: actions/checkout@v4
 
-    # បើសិនជាគម្រោងរបស់អ្នកជា React/Vue/Next.js ត្រូវ build វាសិន (បើជា HTML/PHP ធម្មតា អាចលុប section នេះបាន)
-    - name: Install Dependencies & Build
+    - name: 🛠️ Setup PHP Environment
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.2' # កែតម្រូវទៅតាមជំនាន់ PHP នៃគម្រោងរបស់បង (ឧទាហរណ៍៖ 8.1, 8.2, 8.3)
+        extensions: mbstring, xml, ctype, iconv, json # extension ចាំបាច់សម្រាប់ Laravel
+
+    - name: 📦 Install Composer Dependencies
+      run: |
+        composer install --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
+
+    - name: 🗺️ Generate Ziggy Routes
+      run: |
+        php artisan ziggy:generate
+
+    - name: 🏗️ Install NPM Dependencies & Build
       run: |
         npm install --legacy-peer-deps
         npm run build
@@ -26,4 +39,5 @@ jobs:
         username: ${{ secrets.FTP_USERNAME }}
         password: ${{ secrets.FTP_PASSWORD }}
         server-dir: ${{ secrets.FTP_DIR }}
-        local-dir: ./dist/ # បើជា React/Vue ត្រូវរុញតែ target folder ដែល build រួច (បើកូដធម្មតា មិនបាច់ដាក់ទេ)
+        # បើសិនជាបងចង់រុញទៅតែ File ដែល Build រួច (ឧទាហរណ៍ Folder public) បងអាចបើកប្រើ local-dir
+        # local-dir: ./

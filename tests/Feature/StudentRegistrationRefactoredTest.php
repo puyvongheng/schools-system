@@ -25,10 +25,15 @@ class StudentRegistrationRefactoredTest extends TestCase
     use RefreshDatabase;
 
     protected $admin;
+
     protected $academicYear;
+
     protected $semester;
+
     protected $shift;
+
     protected $majorDegreeLevel;
+
     protected $curriculum;
 
     protected function setUp(): void
@@ -42,7 +47,7 @@ class StudentRegistrationRefactoredTest extends TestCase
         Permission::firstOrCreate(['name' => 'academic.registrations.delete']);
         Permission::firstOrCreate(['name' => 'academic.students.edit']);
         Permission::firstOrCreate(['name' => 'academic.students.delete']);
-        
+
         $adminRole = Role::firstOrCreate(['name' => 'Admin']);
         $adminRole->givePermissionTo([
             'academic.registrations.view',
@@ -164,7 +169,7 @@ class StudentRegistrationRefactoredTest extends TestCase
 
         // 2. Call the API to fetch registrations
         $response = $this->actingAs($this->admin)
-            ->getJson('/educational/api/registrations?student_id=' . $student->id);
+            ->getJson('/educational/api/registrations?student_id='.$student->id);
 
         $response->assertOk();
         $data = $response->json('data');
@@ -282,7 +287,7 @@ class StudentRegistrationRefactoredTest extends TestCase
 
         // 3. Fetch eligible students for curriculum 2
         $response = $this->actingAs($this->admin)
-            ->getJson('/educational/batch-enrollment/eligible/' . $curriculum2->id);
+            ->getJson('/educational/batch-enrollment/eligible/'.$curriculum2->id);
 
         $response->assertOk();
         $eligible = $response->json('data');
@@ -340,10 +345,10 @@ class StudentRegistrationRefactoredTest extends TestCase
         // Update status with correct permission
         $response = $this->actingAs($this->admin)
             ->putJson("/student-enrollments/{$enrollment->id}/status", ['status' => 'dropped']);
-        
+
         $response->assertOk();
         $response->assertJsonPath('success', true);
-        
+
         $enrollment->refresh();
         $this->assertEquals('dropped', $enrollment->status->value);
     }
@@ -374,12 +379,11 @@ class StudentRegistrationRefactoredTest extends TestCase
         // Try updating remarks with correct permission
         $response = $this->actingAs($this->admin)
             ->putJson("/student-enrollments/{$enrollment->id}/remarks", ['remarks' => 'Updated remark']);
-        
+
         $response->assertOk();
         $response->assertJsonPath('success', true);
-        
+
         $enrollment->refresh();
         $this->assertEquals('Updated remark', $enrollment->remarks);
     }
 }
-

@@ -221,10 +221,9 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
       },
       {
         key: '/study-shifts', href: '/study-shifts', label: t('menu.study_shifts'),
-        can: ['timetables.studyshifts.view'],
+        can: ['academic.studyshifts.view'],
         icon: 'ClockCircleOutlined', gradient: 'bg-gradient-to-br from-indigo-400 to-indigo-600'
       },
-
     ],
   },
 

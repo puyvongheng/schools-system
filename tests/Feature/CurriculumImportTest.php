@@ -66,19 +66,19 @@ class CurriculumImportTest extends TestCase
         // Create academic structure with proper departments
         $faculty = Faculty::create(['name' => 'Science & Technology']);
         $department = Department::create(['name' => 'Computer Science Dept', 'faculty_id' => $faculty->id]);
-        
+
         $ay = AcademicYear::create(['name' => '2025-2026', 'generations' => '24']);
         $major = Major::create(['name' => 'Computer Science', 'department_id' => $department->id]);
         $degree = DegreeLevel::create(['name' => 'Bachelor']);
         $mdl = MajorDegreeLevel::create(['major_id' => $major->id, 'degree_level_id' => $degree->id]);
         $semester = Semester::create(['name' => 1, 'academic_year_id' => $ay->id]); // name is integer in DB
         $shift = StudyShift::create(['name' => 'Morning']);
-        
+
         $subject = Subject::create([
             'name' => 'Software Engineering',
             'code' => 'CS-302',
             'faculty_id' => $faculty->id,
-            'credit' => 3
+            'credit' => 3,
         ]);
 
         $userInfo = UserInformation::create([
@@ -104,7 +104,7 @@ class CurriculumImportTest extends TestCase
                 'shift_name' => 'Morning',
                 'generation_name' => '24',
                 'max_students' => 45,
-            ]
+            ],
         ];
 
         $subjects = [
@@ -116,19 +116,19 @@ class CurriculumImportTest extends TestCase
                 'teacher_code' => 'TCH-999',
                 'hours' => 45,
                 'sessions' => 15,
-            ]
+            ],
         ];
 
         $response = $this->actingAs($user)->post(route('educational.curriculums.import-check'), [
             'curriculums' => $curriculums,
-            'subjects' => $subjects
+            'subjects' => $subjects,
         ]);
 
         // Dump response to inspect returned data
         $response->dump();
 
         $response->assertOk();
-        
+
         // Assert Curriculum resolved properties
         $response->assertJsonPath('data.curriculums.0.status_code', 'new');
         $response->assertJsonPath('data.curriculums.0.academic_year_id', $ay->id);
@@ -156,12 +156,12 @@ class CurriculumImportTest extends TestCase
         $mdl = MajorDegreeLevel::create(['major_id' => $major->id, 'degree_level_id' => $degree->id]);
         $semester = Semester::create(['name' => 1, 'academic_year_id' => $ay->id]); // name is integer in DB
         $shift = StudyShift::create(['name' => 'Morning']);
-        
+
         $subject = Subject::create([
             'name' => 'Software Engineering',
             'code' => 'CS-302',
             'faculty_id' => $faculty->id,
-            'credit' => 3
+            'credit' => 3,
         ]);
 
         $userInfo = UserInformation::create([
@@ -188,7 +188,7 @@ class CurriculumImportTest extends TestCase
                 'year_level' => 3,
                 'max_students' => 45,
                 'is_active' => true,
-            ]
+            ],
         ];
 
         $subjects = [
@@ -199,12 +199,12 @@ class CurriculumImportTest extends TestCase
                 'credit' => 3,
                 'hours' => 45,
                 'sessions' => 15,
-            ]
+            ],
         ];
 
         $response = $this->actingAs($user)->post(route('educational.curriculums.import-final'), [
             'curriculums' => $curriculums,
-            'subjects' => $subjects
+            'subjects' => $subjects,
         ]);
 
         $response->assertOk();

@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Educational\Student\Registration\Enrollment;
 
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Curriculum\Curriculum;
-use App\Models\Educational\Student\StudentEnrollment;
 use App\Models\Educational\Student\Student;
+use App\Models\Educational\Student\StudentEnrollment;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;

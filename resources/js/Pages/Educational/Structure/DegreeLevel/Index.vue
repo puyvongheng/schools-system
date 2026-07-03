@@ -1,5 +1,4 @@
 <template>
-        <Programs />
         <PageHeader 
             :title="t('degree_levels')"
             :subTitle="trashedFilter ? t('trash') : t('all_academic_degree_levels')"
@@ -161,7 +160,6 @@
     import { router, useForm, Link } from '@inertiajs/vue3'
     import { message, Modal } from 'ant-design-vue'
     import { usePermission } from '@/Pages/Permissions/usePermission'
-    import Programs from '@/Pages/Educational/components/programs.vue'
     import PdfExporter from '@/Pages/components/PdfExporter.vue'
     import { useI18n } from 'vue-i18n'
     import { SearchOutlined, ControlOutlined, DeleteOutlined } from '@ant-design/icons-vue'

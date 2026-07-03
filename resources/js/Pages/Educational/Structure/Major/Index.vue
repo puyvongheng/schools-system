@@ -1,5 +1,4 @@
 <template>
-        <Programs />
         <PageHeader 
             :title="t('majors')"
             :subTitle="trashedFilter ? t('trash') : (currentFacultyName ? t('majors_in') + ' ' + currentFacultyName : (currentDepartmentName ? t('majors_in') + ' ' + currentDepartmentName : t('all_majors')))"
@@ -218,7 +217,6 @@
 </template>
 
 <script setup>
-    import Programs from '@/Pages/Educational/components/programs.vue'
     import PdfExporter from '@/Pages/components/PdfExporter.vue'
     import { ref, computed } from 'vue'
     import { router, useForm, Link } from '@inertiajs/vue3'

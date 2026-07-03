@@ -73,8 +73,6 @@ class Major extends Model
         return $this->hasMany(Subject::class);
     }
 
-
-
     protected static function booted()
     {
         static::addGlobalScope(new \App\Models\Scopes\FacultyScope);

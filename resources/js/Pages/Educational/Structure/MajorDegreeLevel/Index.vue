@@ -4,7 +4,6 @@
 </style>
 
 <template>
-        <Programs />
 
 
 
@@ -297,7 +296,6 @@
 </template>
 
 <script setup>
-    import Programs from '@/Pages/Educational/components/programs.vue'
     import PdfExporter from '@/Pages/components/PdfExporter.vue'
     import { ref, computed } from 'vue'
     import { router, useForm, Link } from '@inertiajs/vue3'

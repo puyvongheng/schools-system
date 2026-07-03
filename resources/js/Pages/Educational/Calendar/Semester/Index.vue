@@ -1,7 +1,4 @@
-
 <template>
-        <Programs/>
-
         <PageHeader 
             :title="t('semester')"
             :subTitle="trashedFilter ? t('trash') : ''"
@@ -267,7 +264,6 @@
 </template>
 
 <script setup>
-    import AcademicYears from '@/Pages/Educational/components/academicyears.vue'
     import { ref, watch, computed } from 'vue'
     import { useForm, router } from '@inertiajs/vue3'
     import { message } from 'ant-design-vue'
@@ -286,7 +282,6 @@
     import PageHeader from '@/Pages/components/PageHeader.vue'
     import PdfExporter from '@/Pages/components/PdfExporter.vue'
     import { usePermission } from '@/Pages/Permissions/usePermission';
-    import Programs from '@/Pages/Educational/components/programs.vue'
 
     const { hasPermission } = usePermission();
 

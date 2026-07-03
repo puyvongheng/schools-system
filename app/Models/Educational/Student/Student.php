@@ -60,8 +60,6 @@ class Student extends Model
             });
     }
 
-
-
     protected $appends = ['is_new'];
 
     public function getIsNewAttribute()
@@ -117,8 +115,6 @@ class Student extends Model
     {
         return $this->hasMany(StudentEnrollment::class, 'student_id');
     }
-
-
 
     public function latestEnrollment()
     {
@@ -238,8 +234,6 @@ class Student extends Model
             if (! empty($filters['verification_status'])) {
                 $q->where('verification_status', $filters['verification_status']);
             }
-
-
 
             // Enrollment Existence (Class)
             if (isset($filters['has_enrollment']) && $filters['has_enrollment'] == 1) {

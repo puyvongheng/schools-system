@@ -151,11 +151,11 @@ class TeacherImportTest extends TestCase
                 'position' => 'teacher',
                 'department_name' => 'Physics',
                 'role' => 'Teacher',
-            ]
+            ],
         ];
 
         $response = $this->actingAs($user)->post(route('teachers.import-check'), [
-            'teachers' => $teachers
+            'teachers' => $teachers,
         ]);
 
         $response->assertOk();
@@ -189,11 +189,11 @@ class TeacherImportTest extends TestCase
                 'departments_id' => $department->id,
                 'department_name' => 'Mathematics',
                 'role' => 'Teacher',
-            ]
+            ],
         ];
 
         $response = $this->actingAs($user)->post(route('teachers.import-final'), [
-            'teachers' => $teachers
+            'teachers' => $teachers,
         ]);
 
         $response->assertOk();

@@ -23,7 +23,6 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
 
 
 <template>
-        <Programs />
 
         <a-row :gutter="[24, 24]">
             <!-- ── Main Content ─────────────────────────────────────── -->
@@ -789,7 +788,6 @@ const { hasPermission } = usePermission()
 
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
-import Programs from '@/Pages/Educational/components/programs.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
 import Collapse from '@/Pages/components/Collapse.vue'
 

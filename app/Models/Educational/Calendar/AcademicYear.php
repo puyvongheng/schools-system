@@ -84,8 +84,6 @@ class AcademicYear extends Model
             ->orderByRaw('end_date IS NULL, end_date DESC, id DESC');
     }
 
-
-
     public function curriculums()
     {
         return $this->hasMany(\App\Models\Educational\Curriculum\Curriculum::class, 'academic_year_id');

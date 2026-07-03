@@ -22,9 +22,12 @@ use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 class CurriculumsImport implements WithMultipleSheets
 {
     private int $importedCurriculums = 0;
-    private int $importedSubjects    = 0;
-    private int $skippedRows         = 0;
-    private array $errors            = [];
+
+    private int $importedSubjects = 0;
+
+    private int $skippedRows = 0;
+
+    private array $errors = [];
 
     public function sheets(): array
     {
@@ -34,15 +37,45 @@ class CurriculumsImport implements WithMultipleSheets
         ];
     }
 
-    public function incrementCurriculums(): void  { $this->importedCurriculums++; }
-    public function incrementSubjects(): void      { $this->importedSubjects++;    }
-    public function incrementSkipped(): void       { $this->skippedRows++;         }
-    public function addError(string $msg): void    { $this->errors[] = $msg;       }
+    public function incrementCurriculums(): void
+    {
+        $this->importedCurriculums++;
+    }
 
-    public function getImportedCurriculums(): int  { return $this->importedCurriculums; }
-    public function getImportedSubjects(): int      { return $this->importedSubjects;    }
-    public function getSkippedRows(): int           { return $this->skippedRows;         }
-    public function getErrors(): array              { return $this->errors;              }
+    public function incrementSubjects(): void
+    {
+        $this->importedSubjects++;
+    }
+
+    public function incrementSkipped(): void
+    {
+        $this->skippedRows++;
+    }
+
+    public function addError(string $msg): void
+    {
+        $this->errors[] = $msg;
+    }
+
+    public function getImportedCurriculums(): int
+    {
+        return $this->importedCurriculums;
+    }
+
+    public function getImportedSubjects(): int
+    {
+        return $this->importedSubjects;
+    }
+
+    public function getSkippedRows(): int
+    {
+        return $this->skippedRows;
+    }
+
+    public function getErrors(): array
+    {
+        return $this->errors;
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -58,17 +91,18 @@ class CurriculumsMainSheet implements SkipsOnError, ToCollection, WithHeadingRow
     {
         foreach ($rows as $row) {
             // Required: class name + academic year name
-            $className    = trim($row['class_name']     ?? '');
-            $ayName       = trim($row['academic_year']  ?? '');
-            $majorName    = trim($row['major']          ?? '');
-            $degreeName   = trim($row['degree_level']   ?? '');
-            $semesterName = trim($row['semester']       ?? '');
-            $shiftName    = trim($row['study_shift']    ?? '');
-            $yearLevel    = (int) ($row['year_level']   ?? 1);
-            $maxStudents  = (int) ($row['max_students'] ?? 50);
+            $className = trim($row['class_name'] ?? '');
+            $ayName = trim($row['academic_year'] ?? '');
+            $majorName = trim($row['major'] ?? '');
+            $degreeName = trim($row['degree_level'] ?? '');
+            $semesterName = trim($row['semester'] ?? '');
+            $shiftName = trim($row['study_shift'] ?? '');
+            $yearLevel = (int) ($row['year_level'] ?? 1);
+            $maxStudents = (int) ($row['max_students'] ?? 50);
 
             if (! $className || ! $ayName) {
                 $this->parent->incrementSkipped();
+
                 continue;
             }
 
@@ -78,6 +112,7 @@ class CurriculumsMainSheet implements SkipsOnError, ToCollection, WithHeadingRow
                 if (! $ay) {
                     $this->parent->addError("Academic year not found: $ayName");
                     $this->parent->incrementSkipped();
+
                     continue;
                 }
 
@@ -109,16 +144,16 @@ class CurriculumsMainSheet implements SkipsOnError, ToCollection, WithHeadingRow
 
                 Curriculum::firstOrCreate(
                     [
-                        'name'                  => $className,
-                        'academic_year_id'      => $ay->id,
+                        'name' => $className,
+                        'academic_year_id' => $ay->id,
                         'major_degree_level_id' => $mdl?->id,
-                        'semester_id'           => $semester?->id,
-                        'shift_id'              => $shift?->id,
-                        'year_level'            => $yearLevel ?: null,
+                        'semester_id' => $semester?->id,
+                        'shift_id' => $shift?->id,
+                        'year_level' => $yearLevel ?: null,
                     ],
                     [
                         'max_students' => $maxStudents ?: 50,
-                        'is_active'    => true,
+                        'is_active' => true,
                     ]
                 );
 
@@ -127,7 +162,7 @@ class CurriculumsMainSheet implements SkipsOnError, ToCollection, WithHeadingRow
 
             } catch (\Exception $e) {
                 DB::rollBack();
-                Log::error('CurriculumsImport sheet1 error: ' . $e->getMessage());
+                Log::error('CurriculumsImport sheet1 error: '.$e->getMessage());
                 $this->parent->addError($e->getMessage());
                 $this->parent->incrementSkipped();
             }
@@ -147,16 +182,17 @@ class CurriculumSubjectsSheetImport implements SkipsOnError, ToCollection, WithH
     public function collection(Collection $rows): void
     {
         foreach ($rows as $row) {
-            $curriculumId  = (int) ($row['curriculum_id']  ?? 0);
-            $subjectCode   = trim($row['subject_code']     ?? '');
-            $subjectName   = trim($row['subject_name']     ?? '');
-            $teacherCode   = trim($row['teacher_code']     ?? '');
-            $hours         = (int) ($row['hours']          ?? 0);
-            $sessions      = (int) ($row['sessions']       ?? 0);
+            $curriculumId = (int) ($row['curriculum_id'] ?? 0);
+            $subjectCode = trim($row['subject_code'] ?? '');
+            $subjectName = trim($row['subject_name'] ?? '');
+            $teacherCode = trim($row['teacher_code'] ?? '');
+            $hours = (int) ($row['hours'] ?? 0);
+            $sessions = (int) ($row['sessions'] ?? 0);
 
             // Need at least curriculum_id and one subject identifier
             if (! $curriculumId || (! $subjectCode && ! $subjectName)) {
                 $this->parent->incrementSkipped();
+
                 continue;
             }
 
@@ -166,6 +202,7 @@ class CurriculumSubjectsSheetImport implements SkipsOnError, ToCollection, WithH
                 if (! $curriculum) {
                     $this->parent->addError("Curriculum ID $curriculumId not found.");
                     $this->parent->incrementSkipped();
+
                     continue;
                 }
 
@@ -180,6 +217,7 @@ class CurriculumSubjectsSheetImport implements SkipsOnError, ToCollection, WithH
                 if (! $subject) {
                     $this->parent->addError("Subject not found: code=$subjectCode name=$subjectName");
                     $this->parent->incrementSkipped();
+
                     continue;
                 }
 
@@ -195,13 +233,13 @@ class CurriculumSubjectsSheetImport implements SkipsOnError, ToCollection, WithH
                 CurriculumSubject::updateOrCreate(
                     [
                         'curriculum_id' => $curriculum->id,
-                        'subject_id'    => $subject->id,
+                        'subject_id' => $subject->id,
                     ],
                     [
                         'teacher_id' => $teacher?->id,
-                        'credit'     => $subject->credit ?? 3,
-                        'hours'      => $hours ?: null,
-                        'sessions'   => $sessions ?: null,
+                        'credit' => $subject->credit ?? 3,
+                        'hours' => $hours ?: null,
+                        'sessions' => $sessions ?: null,
                     ]
                 );
 
@@ -210,7 +248,7 @@ class CurriculumSubjectsSheetImport implements SkipsOnError, ToCollection, WithH
 
             } catch (\Exception $e) {
                 DB::rollBack();
-                Log::error('CurriculumsImport sheet2 error: ' . $e->getMessage());
+                Log::error('CurriculumsImport sheet2 error: '.$e->getMessage());
                 $this->parent->addError($e->getMessage());
                 $this->parent->incrementSkipped();
             }

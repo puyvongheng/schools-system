@@ -417,18 +417,6 @@ class TeacherPortalController extends Controller
                 );
                 $updated = true;
             }
-            if ($updated && $student->userInformation?->telegramChat?->chat_id) {
-                try {
-                    \App\Services\Notification\TelegramFluent::make()
-                        ->chat($student->userInformation->telegramChat->chat_id)
-                        ->title('🎓 Score Update')
-                        ->message("Your scores for '{$cs->subject->name}' have been updated.")
-                        ->footer('Teacher Portal')
-                        ->send();
-                } catch (\Exception $e) {
-                    \Illuminate\Support\Facades\Log::error('Failed to send telegram score notification: '.$e->getMessage());
-                }
-            }
         }
 
         return redirect()->back()->with('success', 'Scores updated successfully.');

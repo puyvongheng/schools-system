@@ -189,11 +189,11 @@ class SubjectImportTest extends TestCase
                 'name' => 'Linear Algebra',
                 'faculty_name' => 'Faculty of Science',
                 'credit' => 3,
-            ]
+            ],
         ];
 
         $response = $this->actingAs($user)->post(route('subjects.import-check'), [
-            'subjects' => $subjects
+            'subjects' => $subjects,
         ]);
 
         $response->assertOk();
@@ -215,11 +215,11 @@ class SubjectImportTest extends TestCase
                 'faculty_id' => $faculty->id,
                 'faculty_name' => 'Faculty of Science',
                 'credit' => 4,
-            ]
+            ],
         ];
 
         $response = $this->actingAs($user)->post(route('subjects.import-final'), [
-            'subjects' => $subjects
+            'subjects' => $subjects,
         ]);
 
         $response->assertOk();
@@ -229,7 +229,7 @@ class SubjectImportTest extends TestCase
             'code' => 'MTH-202',
             'name' => 'Abstract Algebra',
             'faculty_id' => $faculty->id,
-            'credit' => 4
+            'credit' => 4,
         ]);
     }
 }

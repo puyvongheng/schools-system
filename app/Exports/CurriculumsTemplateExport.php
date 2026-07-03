@@ -18,8 +18,8 @@ class CurriculumsTemplateExport implements WithMultipleSheets
     public function sheets(): array
     {
         return [
-            new CurriculumsTemplateMainSheet(),
-            new CurriculumsTemplateSubjectsSheet(),
+            new CurriculumsTemplateMainSheet,
+            new CurriculumsTemplateSubjectsSheet,
         ];
     }
 }

@@ -177,7 +177,6 @@ class UserInformation extends Model
         return $this->hasOne(Teacher::class, 'user_information_id');
     }
 
-
     public static function createForUser(?int $userId, array $data)
     {
         // Prepare initial data

@@ -390,7 +390,7 @@ class SubjectController extends Controller implements HasMiddleware
 
             // Filter out completely empty rows
             $formattedRows = array_values(array_filter($formattedRows, function ($row) {
-                return !empty($row['name']);
+                return ! empty($row['name']);
             }));
 
             $checkedData = $this->checkImportData($formattedRows);
@@ -401,6 +401,7 @@ class SubjectController extends Controller implements HasMiddleware
             ]);
         } catch (\Exception $e) {
             Log::error('Subject import preview failed: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to parse Excel file: '.$e->getMessage(),
@@ -423,6 +424,7 @@ class SubjectController extends Controller implements HasMiddleware
             ]);
         } catch (\Exception $e) {
             Log::error('Subject import check failed: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to validate subjects: '.$e->getMessage(),
@@ -441,8 +443,11 @@ class SubjectController extends Controller implements HasMiddleware
 
             // Clean string helper
             $clean = function (?string $str) {
-                if ($str === null) return '';
+                if ($str === null) {
+                    return '';
+                }
                 $normalized = preg_replace('/[\s\x{200B}\x{200C}\x{200D}\x{FEFF}]+/u', '', $str);
+
                 return mb_strtolower($normalized, 'UTF-8');
             };
 
@@ -452,12 +457,12 @@ class SubjectController extends Controller implements HasMiddleware
             if ($facultyId) {
                 $faculty = $faculties->firstWhere('id', $facultyId);
             }
-            
-            if (!$faculty && auth()->check() && auth()->user()->faculty_id) {
+
+            if (! $faculty && auth()->check() && auth()->user()->faculty_id) {
                 $faculty = $faculties->firstWhere('id', auth()->user()->faculty_id);
-            } elseif (!$faculty && !empty($row['faculty_name'])) {
+            } elseif (! $faculty && ! empty($row['faculty_name'])) {
                 $facName = $clean($row['faculty_name']);
-                $faculty = $faculties->first(fn($f) => $clean($f->name) === $facName);
+                $faculty = $faculties->first(fn ($f) => $clean($f->name) === $facName);
             }
 
             $row['faculty_id'] = $faculty ? $faculty->id : null;
@@ -469,12 +474,12 @@ class SubjectController extends Controller implements HasMiddleware
                 if ($name) {
                     $subject = Subject::where('name', $name)->where('faculty_id', $faculty->id)->first();
                 }
-                if (!$subject && $code) {
+                if (! $subject && $code) {
                     $subject = Subject::where('code', $code)->where('faculty_id', $faculty->id)->first();
                 }
             }
 
-            if (!$subject) {
+            if (! $subject) {
                 $row['status'] = 'មុខវិជ្ជាថ្មី (នឹងត្រូវបង្កើត)';
                 $row['status_color'] = 'success';
                 $row['status_code'] = 'new';
@@ -512,19 +517,21 @@ class SubjectController extends Controller implements HasMiddleware
                     $row['import_status_code'] = 'skipped';
                     $results[] = $row;
                     $skippedCount++;
+
                     continue;
                 }
 
                 $facultyId = $row['faculty_id'] ?? null;
-                if (!$facultyId && auth()->check() && auth()->user()->faculty_id) {
+                if (! $facultyId && auth()->check() && auth()->user()->faculty_id) {
                     $facultyId = auth()->user()->faculty_id;
                 }
 
-                if (!$facultyId) {
+                if (! $facultyId) {
                     $row['import_status'] = 'Failed (បរាជ័យ): Faculty name could not be resolved';
                     $row['import_status_code'] = 'failed';
                     $results[] = $row;
                     $failedCount++;
+
                     continue;
                 }
 
@@ -533,7 +540,7 @@ class SubjectController extends Controller implements HasMiddleware
 
                     // Find duplicate in that faculty
                     $subject = Subject::where('name', $name)->where('faculty_id', $facultyId)->first();
-                    if (!$subject && $code) {
+                    if (! $subject && $code) {
                         $subject = Subject::where('code', $code)->where('faculty_id', $facultyId)->first();
                     }
 
@@ -546,7 +553,7 @@ class SubjectController extends Controller implements HasMiddleware
                     } else {
                         Subject::create([
                             'name' => $name,
-                            'code' => $code ?: 'SUB-' . strtoupper(substr(uniqid(), -6)),
+                            'code' => $code ?: 'SUB-'.strtoupper(substr(uniqid(), -6)),
                             'faculty_id' => $facultyId,
                             'credit' => $credit,
                         ]);

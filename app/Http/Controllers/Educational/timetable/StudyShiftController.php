@@ -16,10 +16,10 @@ class StudyShiftController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:timetables.studyshifts.view', only: ['index', 'show', 'pdf']),
-            new Middleware('permission:timetables.studyshifts.create', only: ['store']),
-            new Middleware('permission:timetables.studyshifts.edit', only: ['update']),
-            new Middleware('permission:timetables.studyshifts.delete', only: ['destroy']),
+            new Middleware('permission:academic.studyshifts.view', only: ['index', 'show', 'pdf']),
+            new Middleware('permission:academic.studyshifts.create', only: ['store']),
+            new Middleware('permission:academic.studyshifts.edit', only: ['update']),
+            new Middleware('permission:academic.studyshifts.delete', only: ['destroy']),
         ];
     }
 

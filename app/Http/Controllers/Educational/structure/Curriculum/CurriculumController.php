@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Educational\structure\Curriculum;
 
+use App\Exports\CurriculumsExport;
+use App\Exports\CurriculumsTemplateExport;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
@@ -11,8 +13,6 @@ use App\Models\Educational\Structure\MajorDegreeLevel;
 use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Timetable\StudyShift;
 use App\Traits\HasAcademicPeriodFilters;
-use App\Exports\CurriculumsExport;
-use App\Exports\CurriculumsTemplateExport;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -444,7 +444,6 @@ class CurriculumController extends Controller implements HasMiddleware
                 'generation_id' => $request->generation_id,
             ];
 
-
             Curriculum::create($data);
 
             return back()->with('success', 'កម្មវិធីសិក្សាត្រូវបានបង្កើតដោយជោគជ័យ ✅');
@@ -469,8 +468,6 @@ class CurriculumController extends Controller implements HasMiddleware
                 'group' => 'nullable|max:255',
                 'generation_id' => 'nullable|exists:academic_years,id',
             ]);
-
-
 
             $curriculum->update($validated);
 
@@ -771,7 +768,7 @@ class CurriculumController extends Controller implements HasMiddleware
             $filename = 'curriculum_import_template_'.now()->format('Ymd').'.xlsx';
 
             return \Maatwebsite\Excel\Facades\Excel::download(
-                new CurriculumsTemplateExport(),
+                new CurriculumsTemplateExport,
                 $filename
             );
         } catch (\Exception $e) {
@@ -1003,7 +1000,7 @@ class CurriculumController extends Controller implements HasMiddleware
 
             $msg = "បាននាំចូលកម្មវិធីសិក្សាចំនួន {$import->getImportedCurriculums()} និងមុខវិជ្ជាចំនួន {$import->getImportedSubjects()} ដោយជោគជ័យ ✅";
             if (count($import->getErrors()) > 0) {
-                $msg .= " មានបញ្ហាមួយចំនួន៖ " . implode(', ', array_slice($import->getErrors(), 0, 3));
+                $msg .= ' មានបញ្ហាមួយចំនួន៖ '.implode(', ', array_slice($import->getErrors(), 0, 3));
             }
 
             return response()->json([
@@ -1053,44 +1050,44 @@ class CurriculumController extends Controller implements HasMiddleware
             // 1. Format curriculums
             $formattedCurriculums = array_map(function ($row) {
                 return [
-                    'id' => isset($row['id']) && trim($row['id']) !== '' ? (int)$row['id'] : null,
+                    'id' => isset($row['id']) && trim($row['id']) !== '' ? (int) $row['id'] : null,
                     'name' => trim($row['class_name'] ?? $row['name'] ?? ''),
                     'academic_year_name' => trim($row['academic_year'] ?? ''),
                     'major_name' => trim($row['major'] ?? ''),
                     'degree_level_name' => trim($row['degree_level'] ?? ''),
-                    'year_level' => isset($row['year_level']) && trim($row['year_level']) !== '' ? (int)$row['year_level'] : 1,
+                    'year_level' => isset($row['year_level']) && trim($row['year_level']) !== '' ? (int) $row['year_level'] : 1,
                     'semester_name' => trim($row['semester'] ?? ''),
                     'shift_name' => trim($row['study_shift'] ?? ''),
                     'generation_name' => trim($row['generation'] ?? ''),
-                    'max_students' => isset($row['max_students']) && trim($row['max_students']) !== '' ? (int)$row['max_students'] : 50,
+                    'max_students' => isset($row['max_students']) && trim($row['max_students']) !== '' ? (int) $row['max_students'] : 50,
                     'is_active' => isset($row['active']) ? (strtolower(trim($row['active'])) === 'yes' || strtolower(trim($row['active'])) === 'true') : true,
                 ];
             }, $curriculumRows);
 
             // Filter out empty rows
             $formattedCurriculums = array_values(array_filter($formattedCurriculums, function ($row) {
-                return !empty($row['name']) || !empty($row['major_name']);
+                return ! empty($row['name']) || ! empty($row['major_name']);
             }));
 
             // 2. Format subjects
             $formattedSubjects = array_map(function ($row) {
                 return [
-                    'curriculum_id' => isset($row['curriculum_id']) && trim($row['curriculum_id']) !== '' ? (int)$row['curriculum_id'] : null,
+                    'curriculum_id' => isset($row['curriculum_id']) && trim($row['curriculum_id']) !== '' ? (int) $row['curriculum_id'] : null,
                     'class_name' => trim($row['class_name'] ?? ''),
                     'academic_year_name' => trim($row['academic_year'] ?? ''),
                     'major_name' => trim($row['major'] ?? ''),
                     'subject_code' => trim($row['subject_code'] ?? ''),
                     'subject_name' => trim($row['subject_name'] ?? ''),
-                    'credit' => isset($row['credit']) && trim($row['credit']) !== '' ? (int)$row['credit'] : 3,
+                    'credit' => isset($row['credit']) && trim($row['credit']) !== '' ? (int) $row['credit'] : 3,
                     'teacher_code' => trim($row['teacher_code'] ?? ''),
                     'teacher_name' => trim($row['teacher_name'] ?? ''),
-                    'hours' => isset($row['hours']) && trim($row['hours']) !== '' ? (int)$row['hours'] : 0,
-                    'sessions' => isset($row['sessions']) && trim($row['sessions']) !== '' ? (int)$row['sessions'] : 0,
+                    'hours' => isset($row['hours']) && trim($row['hours']) !== '' ? (int) $row['hours'] : 0,
+                    'sessions' => isset($row['sessions']) && trim($row['sessions']) !== '' ? (int) $row['sessions'] : 0,
                 ];
             }, $subjectRows);
 
             $formattedSubjects = array_values(array_filter($formattedSubjects, function ($row) {
-                return !empty($row['subject_name']) || !empty($row['subject_code']) || !empty($row['class_name']);
+                return ! empty($row['subject_name']) || ! empty($row['subject_code']) || ! empty($row['class_name']);
             }));
 
             $checkedData = $this->checkImportData($formattedCurriculums, $formattedSubjects);
@@ -1101,6 +1098,7 @@ class CurriculumController extends Controller implements HasMiddleware
             ]);
         } catch (\Exception $e) {
             Log::error('Curriculum import preview failed: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to parse Excel file: '.$e->getMessage(),
@@ -1124,6 +1122,7 @@ class CurriculumController extends Controller implements HasMiddleware
             ]);
         } catch (\Exception $e) {
             Log::error('Curriculum import check failed: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to validate curriculum: '.$e->getMessage(),
@@ -1139,7 +1138,7 @@ class CurriculumController extends Controller implements HasMiddleware
         $academicYears = \App\Models\Educational\Calendar\AcademicYear::all();
         $semesters = \App\Models\Educational\Calendar\Semester::all();
         $studyShifts = \App\Models\Educational\Timetable\StudyShift::all();
-        
+
         $mdlQuery = \App\Models\Educational\Structure\MajorDegreeLevel::with(['major.department', 'degreeLevel']);
         if (auth()->check() && auth()->user()->faculty_id) {
             $userFacultyId = auth()->user()->faculty_id;
@@ -1148,28 +1147,31 @@ class CurriculumController extends Controller implements HasMiddleware
             });
         }
         $majorDegreeLevels = $mdlQuery->get();
-        
+
         $clean = function (?string $str) {
-            if ($str === null) return '';
+            if ($str === null) {
+                return '';
+            }
             $normalized = preg_replace('/[\s\x{200B}\x{200C}\x{200D}\x{FEFF}]+/u', '', $str);
+
             return mb_strtolower($normalized, 'UTF-8');
         };
 
         // 1. Resolve Curriculums
         foreach ($curriculums as $index => $row) {
-            $id = isset($row['id']) && (int)$row['id'] > 0 ? (int)$row['id'] : null;
+            $id = isset($row['id']) && (int) $row['id'] > 0 ? (int) $row['id'] : null;
             $name = trim($row['name'] ?? '');
-            $yearLevel = isset($row['year_level']) && (int)$row['year_level'] > 0 ? (int)$row['year_level'] : 1;
-            $maxStudents = isset($row['max_students']) && (int)$row['max_students'] > 0 ? (int)$row['max_students'] : 50;
+            $yearLevel = isset($row['year_level']) && (int) $row['year_level'] > 0 ? (int) $row['year_level'] : 1;
+            $maxStudents = isset($row['max_students']) && (int) $row['max_students'] > 0 ? (int) $row['max_students'] : 50;
 
             // Resolve Academic Year
             $ayId = $row['academic_year_id'] ?? null;
             $ay = null;
             if ($ayId) {
                 $ay = $academicYears->firstWhere('id', $ayId);
-            } elseif (!empty($row['academic_year_name'])) {
+            } elseif (! empty($row['academic_year_name'])) {
                 $ayName = $clean($row['academic_year_name']);
-                $ay = $academicYears->first(fn($y) => $clean($y->name) === $ayName);
+                $ay = $academicYears->first(fn ($y) => $clean($y->name) === $ayName);
             }
             $row['academic_year_id'] = $ay ? $ay->id : null;
             $row['academic_year_name'] = $ay ? $ay->name : ($row['academic_year_name'] ?? '');
@@ -1183,7 +1185,7 @@ class CurriculumController extends Controller implements HasMiddleware
                 $majorName = $clean($row['major_name'] ?? '');
                 $degreeName = $clean($row['degree_level_name'] ?? '');
                 $mdl = $majorDegreeLevels->first(function ($m) use ($clean, $majorName, $degreeName) {
-                    return $clean($m->major?->name) === $majorName && (!$degreeName || $clean($m->degreeLevel?->name) === $degreeName);
+                    return $clean($m->major?->name) === $majorName && (! $degreeName || $clean($m->degreeLevel?->name) === $degreeName);
                 });
             }
             $row['major_degree_level_id'] = $mdl ? $mdl->id : null;
@@ -1196,18 +1198,19 @@ class CurriculumController extends Controller implements HasMiddleware
             $semester = null;
             if ($semesterId) {
                 $semester = $semesters->firstWhere('id', $semesterId);
-            } elseif (!empty($row['semester_name']) && $ay) {
-                $semNameRaw = (string)($row['semester_name']);
+            } elseif (! empty($row['semester_name']) && $ay) {
+                $semNameRaw = (string) ($row['semester_name']);
                 // Try extracting numeric part: 'Semester 1' → 1, '1' → 1
-                $semNameNumeric = preg_match('/\d+/', $semNameRaw, $m) ? (int)$m[0] : null;
+                $semNameNumeric = preg_match('/\d+/', $semNameRaw, $m) ? (int) $m[0] : null;
                 $semNameClean = $clean($semNameRaw);
                 $semester = $semesters->where('academic_year_id', $ay->id)->first(function ($s) use ($semNameNumeric, $semNameClean, $clean) {
                     // Compare by integer name first (since name column is integer)
-                    if ($semNameNumeric !== null && (int)$s->name === $semNameNumeric) {
+                    if ($semNameNumeric !== null && (int) $s->name === $semNameNumeric) {
                         return true;
                     }
+
                     // Fall back to cleaned string comparison
-                    return $clean((string)$s->name) === $semNameClean;
+                    return $clean((string) $s->name) === $semNameClean;
                 });
             }
             $row['semester_id'] = $semester ? $semester->id : null;
@@ -1218,9 +1221,9 @@ class CurriculumController extends Controller implements HasMiddleware
             $shift = null;
             if ($shiftId) {
                 $shift = $studyShifts->firstWhere('id', $shiftId);
-            } elseif (!empty($row['shift_name'])) {
+            } elseif (! empty($row['shift_name'])) {
                 $shiftName = $clean($row['shift_name']);
-                $shift = $studyShifts->first(fn($s) => $clean($s->name) === $shiftName);
+                $shift = $studyShifts->first(fn ($s) => $clean($s->name) === $shiftName);
             }
             $row['shift_id'] = $shift ? $shift->id : null;
             $row['shift_name'] = $shift ? $shift->name : ($row['shift_name'] ?? '');
@@ -1230,11 +1233,11 @@ class CurriculumController extends Controller implements HasMiddleware
             $gen = null;
             if ($genId) {
                 $gen = $academicYears->firstWhere('id', $genId);
-            } elseif (!empty($row['generation_name'])) {
+            } elseif (! empty($row['generation_name'])) {
                 $genName = $clean($row['generation_name']);
-                $gen = $academicYears->first(fn($y) => $clean($y->name) === $genName || $clean($y->generations) === $genName);
+                $gen = $academicYears->first(fn ($y) => $clean($y->name) === $genName || $clean($y->generations) === $genName);
             }
-            if (!$gen && $ay) {
+            if (! $gen && $ay) {
                 $gen = $ay;
             }
             $row['generation_id'] = $gen ? $gen->id : null;
@@ -1267,7 +1270,7 @@ class CurriculumController extends Controller implements HasMiddleware
                 $row['status_code'] = 'new';
             }
 
-            $row['temp_id'] = $row['temp_id'] ?? 'temp_' . $index;
+            $row['temp_id'] = $row['temp_id'] ?? 'temp_'.$index;
 
             $resolvedCurriculums[] = $row;
         }
@@ -1281,15 +1284,15 @@ class CurriculumController extends Controller implements HasMiddleware
         $allTeachers = \App\Models\Educational\Teacher\Teacher::with('userInformation')->get();
 
         foreach ($subjects as $row) {
-            $curriculumId = isset($row['curriculum_id']) && (int)$row['curriculum_id'] > 0 ? (int)$row['curriculum_id'] : null;
+            $curriculumId = isset($row['curriculum_id']) && (int) $row['curriculum_id'] > 0 ? (int) $row['curriculum_id'] : null;
             $className = trim($row['class_name'] ?? '');
-            
+
             $matchedCurriculum = null;
             if ($curriculumId) {
                 $matchedCurriculum = collect($resolvedCurriculums)->firstWhere('id', $curriculumId);
             }
-            if (!$matchedCurriculum && !empty($className)) {
-                $matchedCurriculum = collect($resolvedCurriculums)->first(function($c) use ($clean, $className) {
+            if (! $matchedCurriculum && ! empty($className)) {
+                $matchedCurriculum = collect($resolvedCurriculums)->first(function ($c) use ($clean, $className) {
                     return $clean($c['name']) === $clean($className);
                 });
             }
@@ -1312,18 +1315,18 @@ class CurriculumController extends Controller implements HasMiddleware
             } else {
                 $subCode = $clean($row['subject_code'] ?? '');
                 $subName = $clean($row['subject_name'] ?? '');
-                
+
                 if ($subCode) {
-                    $subject = $allSubjects->first(fn($s) => $clean($s->code) === $subCode);
+                    $subject = $allSubjects->first(fn ($s) => $clean($s->code) === $subCode);
                 }
-                if (!$subject && $subName) {
-                    $subject = $allSubjects->first(fn($s) => $clean($s->name) === $subName);
+                if (! $subject && $subName) {
+                    $subject = $allSubjects->first(fn ($s) => $clean($s->name) === $subName);
                 }
             }
             $row['subject_id'] = $subject ? $subject->id : null;
             $row['subject_name'] = $subject ? $subject->name : ($row['subject_name'] ?? '');
             $row['subject_code'] = $subject ? $subject->code : ($row['subject_code'] ?? '');
-            $row['credit'] = isset($row['credit']) && (int)$row['credit'] > 0 ? (int)$row['credit'] : ($subject ? $subject->credit : 3);
+            $row['credit'] = isset($row['credit']) && (int) $row['credit'] > 0 ? (int) $row['credit'] : ($subject ? $subject->credit : 3);
 
             // Resolve Teacher
             $teacherId = $row['teacher_id'] ?? null;
@@ -1333,26 +1336,26 @@ class CurriculumController extends Controller implements HasMiddleware
             } else {
                 $teacherCode = $clean($row['teacher_code'] ?? '');
                 if ($teacherCode) {
-                    $teacher = $allTeachers->first(fn($t) => $clean($t->code) === $teacherCode);
+                    $teacher = $allTeachers->first(fn ($t) => $clean($t->code) === $teacherCode);
                 }
             }
             $row['teacher_id'] = $teacher ? $teacher->id : null;
             $row['teacher_code'] = $teacher ? $teacher->code : ($row['teacher_code'] ?? '');
-            
+
             $teacherName = '';
             if ($teacher && $teacher->userInformation) {
-                $teacherName = trim(($teacher->userInformation->first_name ?? '') . ' ' . ($teacher->userInformation->last_name ?? ''));
+                $teacherName = trim(($teacher->userInformation->first_name ?? '').' '.($teacher->userInformation->last_name ?? ''));
             }
             $row['teacher_name'] = $teacherName ?: ($row['teacher_name'] ?? '');
 
-            $row['hours'] = isset($row['hours']) ? (int)$row['hours'] : 0;
-            $row['sessions'] = isset($row['sessions']) ? (int)$row['sessions'] : 0;
+            $row['hours'] = isset($row['hours']) ? (int) $row['hours'] : 0;
+            $row['sessions'] = isset($row['sessions']) ? (int) $row['sessions'] : 0;
 
-            if (!$matchedCurriculum) {
+            if (! $matchedCurriculum) {
                 $row['status'] = 'រកមិនឃើញកម្មវិធីសិក្សា';
                 $row['status_color'] = 'red';
                 $row['status_code'] = 'orphan';
-            } elseif (!$subject) {
+            } elseif (! $subject) {
                 $row['status'] = 'រកមិនឃើញមុខវិជ្ជា';
                 $row['status_color'] = 'red';
                 $row['status_code'] = 'missing_subject';
@@ -1380,7 +1383,7 @@ class CurriculumController extends Controller implements HasMiddleware
 
         return [
             'curriculums' => $resolvedCurriculums,
-            'subjects' => $resolvedSubjects
+            'subjects' => $resolvedSubjects,
         ];
     }
 
@@ -1405,6 +1408,7 @@ class CurriculumController extends Controller implements HasMiddleware
                 $name = trim($row['name'] ?? '');
                 if (empty($name)) {
                     $skippedCount++;
+
                     continue;
                 }
 
@@ -1412,8 +1416,9 @@ class CurriculumController extends Controller implements HasMiddleware
                 $academicYearId = $row['academic_year_id'] ?? null;
                 $semesterId = $row['semester_id'] ?? null;
 
-                if (!$majorDegreeLevelId || !$academicYearId) {
+                if (! $majorDegreeLevelId || ! $academicYearId) {
                     $failedCount++;
+
                     continue;
                 }
 
@@ -1421,7 +1426,7 @@ class CurriculumController extends Controller implements HasMiddleware
                     \Illuminate\Support\Facades\DB::beginTransaction();
 
                     $curriculum = null;
-                    $id = isset($row['id']) && (int)$row['id'] > 0 ? (int)$row['id'] : null;
+                    $id = isset($row['id']) && (int) $row['id'] > 0 ? (int) $row['id'] : null;
 
                     if ($id) {
                         $curriculum = Curriculum::find($id);
@@ -1444,7 +1449,7 @@ class CurriculumController extends Controller implements HasMiddleware
                         'year_level' => $row['year_level'] ?? 1,
                         'generation_id' => $row['generation_id'] ?? $academicYearId,
                         'max_students' => $row['max_students'] ?? 50,
-                        'is_active' => isset($row['is_active']) ? (bool)$row['is_active'] : true,
+                        'is_active' => isset($row['is_active']) ? (bool) $row['is_active'] : true,
                     ];
 
                     if ($curriculum) {
@@ -1460,7 +1465,7 @@ class CurriculumController extends Controller implements HasMiddleware
                     if (isset($row['temp_id'])) {
                         $curriculumIdMap[$row['temp_id']] = $curriculum->id;
                     }
-                    $curriculumIdMap['name_' . mb_strtolower(preg_replace('/\s+/', '', $name), 'UTF-8')] = $curriculum->id;
+                    $curriculumIdMap['name_'.mb_strtolower(preg_replace('/\s+/', '', $name), 'UTF-8')] = $curriculum->id;
 
                 } catch (\Exception $e) {
                     \Illuminate\Support\Facades\DB::rollBack();
@@ -1472,26 +1477,28 @@ class CurriculumController extends Controller implements HasMiddleware
             // 2. Process Subjects & Teachers
             foreach ($request->subjects as $row) {
                 $subjectId = $row['subject_id'] ?? null;
-                if (!$subjectId) {
+                if (! $subjectId) {
                     $skippedCount++;
+
                     continue;
                 }
 
                 $curriculumId = $row['curriculum_id'] ?? null;
-                if (!$curriculumId) {
+                if (! $curriculumId) {
                     if (isset($row['curriculum_temp_id']) && isset($curriculumIdMap[$row['curriculum_temp_id']])) {
                         $curriculumId = $curriculumIdMap[$row['curriculum_temp_id']];
                     }
-                    if (!$curriculumId && !empty($row['class_name'])) {
-                        $cleanClassName = 'name_' . mb_strtolower(preg_replace('/\s+/', '', $row['class_name']), 'UTF-8');
+                    if (! $curriculumId && ! empty($row['class_name'])) {
+                        $cleanClassName = 'name_'.mb_strtolower(preg_replace('/\s+/', '', $row['class_name']), 'UTF-8');
                         if (isset($curriculumIdMap[$cleanClassName])) {
                             $curriculumId = $curriculumIdMap[$cleanClassName];
                         }
                     }
                 }
 
-                if (!$curriculumId) {
+                if (! $curriculumId) {
                     $failedCount++;
+
                     continue;
                 }
 
@@ -1531,11 +1538,11 @@ class CurriculumController extends Controller implements HasMiddleware
 
         } catch (\Exception $e) {
             Log::error('Curriculum final import failed: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to save imported curriculums: '.$e->getMessage(),
             ], 500);
         }
     }
-
 }

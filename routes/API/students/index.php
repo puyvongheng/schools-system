@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Educational\Score\TranscriptController;
-use App\Http\Controllers\Educational\Student\Portal\StudentPortalController;
 use App\Http\Controllers\Educational\Student\Portal\StudentTimetableController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,4 +12,3 @@ Route::get('/myTimetables', [StudentTimetableController::class, 'apiMyTimetables
 
 Route::get('/timetable/pdf', [StudentTimetableController::class, 'apiDownloadPdf'])
     ->name('api.student.timetable.pdf');
-

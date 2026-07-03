@@ -1,8 +1,6 @@
 
 <template>
 
-        <Programs/>
-
         <!-- ── TOOLBAR ── -->
         <PageHeader
             :title="t('academic_years')"
@@ -264,7 +262,6 @@
 
 
 <script setup>
-    import AcademicYears from '@/Pages/Educational/components/academicyears.vue'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import PageHeader from '@/Pages/components/PageHeader.vue'
     import { Head, useForm, router } from '@inertiajs/vue3'
@@ -280,8 +277,6 @@
         DeleteOutlined,
     } from '@ant-design/icons-vue'
     import dayjs from 'dayjs'
-
-    import Programs from '@/Pages/Educational/components/programs.vue'
     import drawerActivity_log from '@/Pages/components/drawerActivity_log.vue'
     import PdfExporter from '@/Pages/components/PdfExporter.vue'
     import { usePermission } from '@/Pages/Permissions/usePermission';

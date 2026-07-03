@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
 use App\Models\Educational\Curriculum\Curriculum;
-use App\Models\Educational\Structure\Major;
 use App\Models\Educational\Structure\MajorDegreeLevel;
 use App\Models\Educational\Student\Student;
 use App\Models\Educational\Student\StudentEnrollment;
@@ -478,12 +477,12 @@ class StudentRegistrationController extends Controller implements HasMiddleware
 
         // Group enrollments to mimic registrations: grouped by student_id, academic_year_id, major_degree_level_id, year_level
         $grouped = $enrollments->groupBy(function ($en) {
-            return $en->student_id . '-' . ($en->curriculum?->academic_year_id ?? $en->academic_year_id) . '-' . ($en->curriculum?->major_degree_level_id) . '-' . ($en->curriculum?->year_level ?? 1);
+            return $en->student_id.'-'.($en->curriculum?->academic_year_id ?? $en->academic_year_id).'-'.($en->curriculum?->major_degree_level_id).'-'.($en->curriculum?->year_level ?? 1);
         });
 
         $registrationRecords = $grouped->map(function ($group, $key) {
             $first = $group->first();
-            
+
             // Build a virtual registration record
             return (object) [
                 'id' => $first->id,

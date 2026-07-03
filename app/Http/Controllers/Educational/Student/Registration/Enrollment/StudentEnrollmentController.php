@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Educational\Student\Registration\Enrollment;
 use App\Http\Controllers\Controller;
 use App\Models\Educational\Curriculum\Curriculum;
 use App\Models\Educational\Student\StudentEnrollment;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -94,7 +93,7 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
             // registration_id maps to an enrollment ID in our virtual registrations logic
             $enrollment = StudentEnrollment::findOrFail($validated['registration_id']);
             $studentId = $enrollment->student_id;
-            
+
             $regMajorDegreeLevelId = $enrollment->curriculum?->major_degree_level_id;
             $regAcademicYearId = $enrollment->curriculum?->academic_year_id ?? $enrollment->academic_year_id;
             $regYearLevel = $enrollment->curriculum?->year_level ?? 1;
@@ -174,11 +173,13 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
             if ($request->wantsJson()) {
                 return response()->json(['success' => true, 'message' => 'បានធ្វើបច្ចុប្បន្នភាពស្ថានភាពជោគជ័យ ✅']);
             }
+
             return back()->with('success', 'Status updated successfully');
         } catch (\Throwable $e) {
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
             }
+
             return back()->with('error', $e->getMessage());
         }
     }
@@ -196,11 +197,13 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
             if ($request->wantsJson()) {
                 return response()->json(['success' => true, 'message' => 'បានធ្វើបច្ចុប្បន្នភាពមតិយោបល់ជោគជ័យ ✅']);
             }
+
             return back()->with('success', 'Remarks updated successfully');
         } catch (\Throwable $e) {
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
             }
+
             return back()->with('error', $e->getMessage());
         }
     }
@@ -213,7 +216,7 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => true,
-                    'message' => 'Enrollment deleted successfully ✅'
+                    'message' => 'Enrollment deleted successfully ✅',
                 ]);
             }
 
@@ -225,7 +228,7 @@ class StudentEnrollmentController extends Controller implements HasMiddleware
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => $e->getMessage()
+                    'message' => $e->getMessage(),
                 ], 500);
             }
 

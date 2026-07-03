@@ -2,8 +2,6 @@
 
 <template>
 
-        <Programs/>
-
         <PageHeader 
             :title="t('rooms')" 
             :subTitle="trashedFilter ? t('trash') : t('manage_rooms')"
@@ -242,7 +240,6 @@
 </template>
 
 <script setup>
-    import Programs from '@/Pages/Educational/components/programs.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
 
 import { reactive, ref, computed } from 'vue'

@@ -619,7 +619,7 @@ class TeacherController extends Controller implements HasMiddleware
 
             // Filter out completely empty rows
             $formattedRows = array_values(array_filter($formattedRows, function ($row) {
-                return !empty($row['first_name_khmer']) || !empty($row['last_name_khmer']) || !empty($row['first_name_latin']) || !empty($row['last_name_latin']);
+                return ! empty($row['first_name_khmer']) || ! empty($row['last_name_khmer']) || ! empty($row['first_name_latin']) || ! empty($row['last_name_latin']);
             }));
 
             $checkedData = $this->checkImportData($formattedRows);
@@ -630,6 +630,7 @@ class TeacherController extends Controller implements HasMiddleware
             ]);
         } catch (\Exception $e) {
             Log::error('Teacher import preview failed: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to parse Excel file: '.$e->getMessage(),
@@ -652,6 +653,7 @@ class TeacherController extends Controller implements HasMiddleware
             ]);
         } catch (\Exception $e) {
             Log::error('Teacher import check failed: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to validate teachers: '.$e->getMessage(),
@@ -670,8 +672,11 @@ class TeacherController extends Controller implements HasMiddleware
 
             // Clean string helper
             $clean = function (?string $str) {
-                if ($str === null) return '';
+                if ($str === null) {
+                    return '';
+                }
                 $normalized = preg_replace('/[\s\x{200B}\x{200C}\x{200D}\x{FEFF}]+/u', '', $str);
+
                 return mb_strtolower($normalized, 'UTF-8');
             };
 
@@ -681,16 +686,16 @@ class TeacherController extends Controller implements HasMiddleware
             if ($departmentId) {
                 $department = $departments->firstWhere('id', $departmentId);
             }
-            if (!$department && !empty($row['department_name'])) {
+            if (! $department && ! empty($row['department_name'])) {
                 $deptName = $clean($row['department_name']);
-                $department = $departments->first(fn($d) => $clean($d->name) === $deptName);
+                $department = $departments->first(fn ($d) => $clean($d->name) === $deptName);
             }
             $row['departments_id'] = $department ? $department->id : null;
             $row['department_name'] = $department ? $department->name : ($row['department_name'] ?? '');
 
             // Normalize Position
             $pos = strtolower(trim($row['position'] ?? 'teacher'));
-            if (!in_array($pos, ['teacher', 'rector', 'dean', 'head_of_department', 'vice_rector', 'principal', 'vice_principal'])) {
+            if (! in_array($pos, ['teacher', 'rector', 'dean', 'head_of_department', 'vice_rector', 'principal', 'vice_principal'])) {
                 $pos = 'teacher';
             }
             $row['position'] = $pos;
@@ -700,19 +705,19 @@ class TeacherController extends Controller implements HasMiddleware
             if ($code) {
                 $teacher = Teacher::where('code', $code)->first();
             }
-            if (!$teacher && $email) {
+            if (! $teacher && $email) {
                 $user = \App\Models\User::where('email', $email)->first();
                 if ($user) {
                     if ($user->userInformation) {
                         $teacher = Teacher::where('user_information_id', $user->userInformation->id)->first();
                     }
-                    if (!$teacher) {
-                        $teacher = Teacher::whereHas('userInformation', fn($u) => $u->where('user_id', $user->id))->first();
+                    if (! $teacher) {
+                        $teacher = Teacher::whereHas('userInformation', fn ($u) => $u->where('user_id', $user->id))->first();
                     }
                 }
             }
 
-            if (!$teacher) {
+            if (! $teacher) {
                 $row['status'] = 'គ្រូបង្រៀនថ្មី (នឹងត្រូវបង្កើត)';
                 $row['status_color'] = 'success';
                 $row['status_code'] = 'new';
@@ -746,6 +751,7 @@ class TeacherController extends Controller implements HasMiddleware
                     $row['import_status_code'] = 'skipped';
                     $results[] = $row;
                     $skippedCount++;
+
                     continue;
                 }
 
@@ -760,14 +766,14 @@ class TeacherController extends Controller implements HasMiddleware
                     if ($code) {
                         $teacher = Teacher::where('code', $code)->first();
                     }
-                    if (!$teacher && $email) {
+                    if (! $teacher && $email) {
                         $user = \App\Models\User::where('email', $email)->first();
                         if ($user) {
                             if ($user->userInformation) {
                                 $teacher = Teacher::where('user_information_id', $user->userInformation->id)->first();
                             }
-                            if (!$teacher) {
-                                $teacher = Teacher::whereHas('userInformation', fn($u) => $u->where('user_id', $user->id))->first();
+                            if (! $teacher) {
+                                $teacher = Teacher::whereHas('userInformation', fn ($u) => $u->where('user_id', $user->id))->first();
                             }
                         }
                     }
@@ -778,18 +784,18 @@ class TeacherController extends Controller implements HasMiddleware
                     }
 
                     if ($email) {
-                        if (!$user) {
+                        if (! $user) {
                             $user = \App\Models\User::where('email', $email)->first();
                         }
-                        if (!$user) {
+                        if (! $user) {
                             $user = \App\Models\User::create([
-                                'name' => trim(($row['first_name_latin'] ?? '') . ' ' . ($row['last_name_latin'] ?? '')) ?: 'Teacher',
+                                'name' => trim(($row['first_name_latin'] ?? '').' '.($row['last_name_latin'] ?? '')) ?: 'Teacher',
                                 'email' => $email,
                                 'password' => \Illuminate\Support\Facades\Hash::make('password123'),
                             ]);
                         } else {
                             // Update name if present
-                            $newName = trim(($row['first_name_latin'] ?? '') . ' ' . ($row['last_name_latin'] ?? ''));
+                            $newName = trim(($row['first_name_latin'] ?? '').' '.($row['last_name_latin'] ?? ''));
                             if ($newName) {
                                 $user->update(['name' => $newName]);
                             }
@@ -804,7 +810,7 @@ class TeacherController extends Controller implements HasMiddleware
                                 $assignedRole = $roleModel->name;
                             }
                         }
-                        if (!$user->hasRole($assignedRole)) {
+                        if (! $user->hasRole($assignedRole)) {
                             $user->assignRole($assignedRole);
                         }
                     }
@@ -818,7 +824,7 @@ class TeacherController extends Controller implements HasMiddleware
                             $facultyId = $dept->faculty_id;
                         }
                     }
-                    if (!$facultyId && auth()->check() && auth()->user()->faculty_id) {
+                    if (! $facultyId && auth()->check() && auth()->user()->faculty_id) {
                         $facultyId = auth()->user()->faculty_id;
                     }
 
@@ -836,7 +842,7 @@ class TeacherController extends Controller implements HasMiddleware
                         'latin_first_name' => trim($row['first_name_latin'] ?? ''),
                         'latin_last_name' => trim($row['last_name_latin'] ?? ''),
                         'gender' => strtolower(trim($row['gender'] ?? 'male')),
-                        'dob' => !empty($row['dob']) ? \Carbon\Carbon::parse($row['dob'])->format('Y-m-d') : null,
+                        'dob' => ! empty($row['dob']) ? \Carbon\Carbon::parse($row['dob'])->format('Y-m-d') : null,
                         'phone' => trim($row['phone'] ?? ''),
                     ];
                     if ($user) {
@@ -844,7 +850,7 @@ class TeacherController extends Controller implements HasMiddleware
                     }
 
                     if ($userInfo) {
-                        $userInfo->update(array_filter($userInfoData, fn($val) => $val !== '' && $val !== null));
+                        $userInfo->update(array_filter($userInfoData, fn ($val) => $val !== '' && $val !== null));
                     } else {
                         $userInfo = \App\Models\UserInformation\UserInformation::create($userInfoData);
                     }
@@ -857,13 +863,13 @@ class TeacherController extends Controller implements HasMiddleware
                         ]);
                         if ($code && $teacher->code !== $code) {
                             $codeExists = Teacher::where('code', $code)->where('id', '!=', $teacher->id)->exists();
-                            if (!$codeExists) {
+                            if (! $codeExists) {
                                 $teacher->update(['code' => $code]);
                             }
                         }
                     } else {
                         $teacher = Teacher::create([
-                            'code' => $code ?: 'TCH-' . strtoupper(substr(uniqid(), -6)),
+                            'code' => $code ?: 'TCH-'.strtoupper(substr(uniqid(), -6)),
                             'user_information_id' => $userInfo->id,
                             'departments_id' => $departments_id,
                             'position' => $row['position'] ?? 'teacher',

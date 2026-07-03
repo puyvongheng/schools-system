@@ -31,13 +31,7 @@ class RolesAndPermissionsSeeder extends Seeder
 
             ],
 
-            // 'finance' => [
-            //     'payments' => ['view', 'create', 'edit', 'delete'],
-            //     'methods' => ['view', 'create', 'edit', 'delete'],
-            //     'studentstatuses' => ['view', 'create', 'edit', 'delete'],
-            //     'studentpayments' => ['view', 'create', 'edit', 'delete'],
-            //     'studentpaymentsverifystatus' => ['view', 'create', 'edit', 'delete'],
-            // ],
+
 
             'academic' => [
                 'students' => ['view', 'create', 'edit', 'delete', 'edit_own', 'bypass_validation'],
@@ -45,14 +39,13 @@ class RolesAndPermissionsSeeder extends Seeder
                 'academic_years' => ['view', 'create', 'edit', 'delete'],
                 'semesters' => ['view', 'create', 'edit', 'delete'],
                 'curriculums' => ['view', 'create', 'edit', 'delete'],
-                // 'tuitionfees' => ['view', 'create', 'edit', 'delete'],
-                // 'scholarships' => ['view', 'create', 'edit', 'delete'],
                 'registrations' => ['view', 'create', 'edit', 'delete'],
                 'faculties' => ['view', 'create', 'edit', 'delete'],
                 'majors' => ['view', 'create', 'edit', 'delete'],
                 'degreelevels' => ['view', 'create', 'edit', 'delete'],
                 'subjects' => ['view', 'create', 'edit', 'delete'],
                 'departments' => ['view', 'create', 'edit', 'delete'],
+                'studyshifts' => ['view', 'create', 'edit', 'delete'],
 
             ],
 
@@ -63,7 +56,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'timetables' => [
                 'timetables' => ['view', 'create', 'edit', 'delete'],
                 'rooms' => ['view', 'create', 'edit', 'delete'],
-                'studyshifts' => ['view', 'create', 'edit', 'delete'],
             ],
 
             'evaluations' => [
@@ -191,10 +183,10 @@ class RolesAndPermissionsSeeder extends Seeder
                             'display_name' => "{$actNameKh} {$modNameKh}",
                         ]
                     )->update([
-                        'module' => $resource,
-                        'action' => $action,
-                        'display_name' => "{$actNameKh} {$modNameKh}",
-                    ]);
+                                'module' => $resource,
+                                'action' => $action,
+                                'display_name' => "{$actNameKh} {$modNameKh}",
+                            ]);
                 }
             }
         }
@@ -224,10 +216,10 @@ class RolesAndPermissionsSeeder extends Seeder
                     }
 
                     // No structural modifications (departments/faculties), no system-wide settings like academic years, etc.
-                    return ! str_starts_with($p, 'system.')
-                        && ! str_starts_with($p, 'academic.structures')
-                        && ! str_starts_with($p, 'academic.academic_years')
-                        && ! str_starts_with($p, 'academic.tuitionfees');
+                    return !str_starts_with($p, 'system.')
+                        && !str_starts_with($p, 'academic.structures')
+                        && !str_starts_with($p, 'academic.academic_years')
+                        && !str_starts_with($p, 'academic.tuitionfees');
                 })),
                 'route' => '/dashboard',
             ],
@@ -300,7 +292,7 @@ class RolesAndPermissionsSeeder extends Seeder
 
         // --- Assign Admin role to specific user ---
         $user = User::where('email', $adminEmail)->first();
-        if (! $user) {
+        if (!$user) {
             $user = User::create([
                 'name' => $adminName,
                 'email' => $adminEmail,

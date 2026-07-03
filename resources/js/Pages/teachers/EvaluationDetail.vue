@@ -8,7 +8,6 @@ import PageHeader from '@/Pages/components/PageHeader.vue'
 import AvatarTable from '@/Pages/components/AvatarTable.vue'
 import CollaborationOverlay from '@/Pages/components/real_time/CollaborationOverlay.vue'
 import Btn from '@/Pages/components/buttons/Btn.vue'
-import AiSummary from '@/Pages/Educational/Evaluation/Ai/AiSummary.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
 import TeacherEvaluationCard from '@/Pages/Educational/Evaluation/components/TeacherEvaluationCard.vue'
 
@@ -822,13 +821,7 @@ const handleMatrixPageChange = (page) => {
             </div>
           </a-card>
 
-          <!-- AI Summary Component -->
-          <AiSummary 
-            :teacher-name="teacher.name || teacher.code"
-            :evaluations="evaluations"
-            :score-summary="scoreSummary"
-            :criteria-breakdown="criteriaBreakdown"
-          />
+
 
           <!-- Qualitative Feedback Tabs -->
           <a-card  >

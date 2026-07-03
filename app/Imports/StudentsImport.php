@@ -95,7 +95,7 @@ class StudentsImport implements SkipsOnError, ToCollection, WithHeadingRow
                     } else {
                         // Create new User
                         $user = User::create([
-                            'name' => trim(($row['first_name_latin'] ?? '') . ' ' . ($row['last_name_latin'] ?? '')) ?: 'Student',
+                            'name' => trim(($row['first_name_latin'] ?? '').' '.($row['last_name_latin'] ?? '')) ?: 'Student',
                             'email' => $email,
                             'password' => Hash::make('password123'), // default password
                         ]);
@@ -181,7 +181,7 @@ class StudentsImport implements SkipsOnError, ToCollection, WithHeadingRow
                                 $classAcademicYear = $this->getAcademicYears()->first(fn ($ay) => $this->normalizeString($ay->name) === $normalizedStudyAcademicYearName);
                             }
 
-                            if (!$classAcademicYear) {
+                            if (! $classAcademicYear) {
                                 $classAcademicYear = $academicYear;
                                 $numericYearLevel = (int) ($yearLevel ?: 1);
                                 if ($numericYearLevel > 1 && $academicYear) {

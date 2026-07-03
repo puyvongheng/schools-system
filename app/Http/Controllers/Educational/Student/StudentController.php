@@ -191,7 +191,7 @@ class StudentController extends Controller implements HasMiddleware
             ->latest()
             ->take(20) // បង្កើនចំនួនបន្តិច ព្រោះពេលយើងកែវាអាចនឹងរួមចូលគ្នាខ្លះ
             ->get()
-         // ងាកមក Group វាបញ្ចូលគ្នាតាម រយៈពេល (នាទី) និង អ្នកធ្វើ (causer_id)
+            // ងាកមក Group វាបញ្ចូលគ្នាតាម រយៈពេល (នាទី) និង អ្នកធ្វើ (causer_id)
             ->groupBy(function ($a) {
                 return $a->created_at?->format('d/m/Y H:i').'-'.$a->causer_id;
             })
@@ -510,7 +510,6 @@ class StudentController extends Controller implements HasMiddleware
             abort(500, 'បរាជ័យក្នុងការទាញយកព័ត៌មានសិស្ស ❌');
         }
     }
-
 
     public function store(Request $request)
     {
@@ -988,7 +987,7 @@ class StudentController extends Controller implements HasMiddleware
 
             // Filter out completely empty rows
             $formattedRows = array_values(array_filter($formattedRows, function ($row) {
-                return !empty($row['first_name_khmer']) || !empty($row['last_name_khmer']) || !empty($row['first_name_latin']) || !empty($row['last_name_latin']);
+                return ! empty($row['first_name_khmer']) || ! empty($row['last_name_khmer']) || ! empty($row['first_name_latin']) || ! empty($row['last_name_latin']);
             }));
 
             // Perform check data logic before returning
@@ -1000,6 +999,7 @@ class StudentController extends Controller implements HasMiddleware
             ]);
         } catch (\Exception $e) {
             Log::error('Import preview failed: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to parse Excel file: '.$e->getMessage(),
@@ -1022,6 +1022,7 @@ class StudentController extends Controller implements HasMiddleware
             ]);
         } catch (\Exception $e) {
             Log::error('Import check failed: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to validate students: '.$e->getMessage(),
@@ -1047,22 +1048,25 @@ class StudentController extends Controller implements HasMiddleware
             if ($code) {
                 $student = Student::where('code', $code)->first();
             }
-            if (!$student && $email) {
+            if (! $student && $email) {
                 $user = \App\Models\User::where('email', $email)->first();
                 if ($user) {
                     if ($user->userInformation) {
                         $student = Student::where('user_information_id', $user->userInformation->id)->first();
                     }
-                    if (!$student) {
-                        $student = Student::whereHas('userInformation', fn($u) => $u->where('user_id', $user->id))->first();
+                    if (! $student) {
+                        $student = Student::whereHas('userInformation', fn ($u) => $u->where('user_id', $user->id))->first();
                     }
                 }
             }
 
             // Clean string helper
             $clean = function (?string $str) {
-                if ($str === null) return '';
+                if ($str === null) {
+                    return '';
+                }
                 $normalized = preg_replace('/[\s\x{200B}\x{200C}\x{200D}\x{FEFF}]+/u', '', $str);
+
                 return mb_strtolower($normalized, 'UTF-8');
             };
 
@@ -1072,11 +1076,11 @@ class StudentController extends Controller implements HasMiddleware
             if ($academicYearId) {
                 $academicYear = $academicYears->firstWhere('id', $academicYearId);
             }
-            if (!$academicYear && !empty($row['academic_year'])) {
+            if (! $academicYear && ! empty($row['academic_year'])) {
                 $ayName = $clean($row['academic_year']);
-                $academicYear = $academicYears->first(fn($ay) => $clean($ay->name) === $ayName);
+                $academicYear = $academicYears->first(fn ($ay) => $clean($ay->name) === $ayName);
             }
-            if (!$academicYear) {
+            if (! $academicYear) {
                 $academicYear = $academicYears->sortByDesc('id')->first();
             }
             $row['academic_year_id'] = $academicYear ? $academicYear->id : null;
@@ -1088,12 +1092,12 @@ class StudentController extends Controller implements HasMiddleware
             if ($classAcademicYearId) {
                 $classAcademicYear = $academicYears->firstWhere('id', $classAcademicYearId);
             }
-            if (!$classAcademicYear && !empty($row['study_academic_year'])) {
+            if (! $classAcademicYear && ! empty($row['study_academic_year'])) {
                 $sayName = $clean($row['study_academic_year']);
-                $classAcademicYear = $academicYears->first(fn($ay) => $clean($ay->name) === $sayName);
+                $classAcademicYear = $academicYears->first(fn ($ay) => $clean($ay->name) === $sayName);
             }
             // Fallback calculation if class academic year is not resolved yet
-            if (!$classAcademicYear && $academicYear) {
+            if (! $classAcademicYear && $academicYear) {
                 $numericYearLevel = (int) ($row['year_level'] ?? 1);
                 if ($numericYearLevel > 1) {
                     if (preg_match('/^(\d{4})/', $academicYear->name, $matches)) {
@@ -1102,11 +1106,11 @@ class StudentController extends Controller implements HasMiddleware
                         $classEndYear = $classStartYear + 1;
                         $classAcademicYearName = "{$classStartYear}-{$classEndYear}";
 
-                        $classAcademicYear = $academicYears->first(fn($ay) => $clean($ay->name) === $clean($classAcademicYearName));
+                        $classAcademicYear = $academicYears->first(fn ($ay) => $clean($ay->name) === $clean($classAcademicYearName));
                     }
                 }
             }
-            if (!$classAcademicYear) {
+            if (! $classAcademicYear) {
                 $classAcademicYear = $academicYear; // default to entry year
             }
             $row['class_academic_year_id'] = $classAcademicYear ? $classAcademicYear->id : null;
@@ -1118,12 +1122,12 @@ class StudentController extends Controller implements HasMiddleware
             if ($semesterId) {
                 $semester = $semesters->firstWhere('id', $semesterId);
             }
-            if (!$semester && !empty($row['semester']) && $classAcademicYear) {
+            if (! $semester && ! empty($row['semester']) && $classAcademicYear) {
                 $semName = $clean($row['semester']);
                 $semester = $semesters->where('academic_year_id', $classAcademicYear->id)
-                    ->first(fn($s) => $clean($s->name) === $semName);
+                    ->first(fn ($s) => $clean($s->name) === $semName);
             }
-            if (!$semester && $classAcademicYear) {
+            if (! $semester && $classAcademicYear) {
                 $semester = $semesters->where('academic_year_id', $classAcademicYear->id)->first();
             }
             $row['semester_id'] = $semester ? $semester->id : null;
@@ -1134,11 +1138,11 @@ class StudentController extends Controller implements HasMiddleware
             if ($shiftId) {
                 $shift = $studyShifts->firstWhere('id', $shiftId);
             }
-            if (!$shift && !empty($row['shift'])) {
+            if (! $shift && ! empty($row['shift'])) {
                 $shName = $clean($row['shift']);
-                $shift = $studyShifts->first(fn($s) => $clean($s->name) === $shName);
+                $shift = $studyShifts->first(fn ($s) => $clean($s->name) === $shName);
             }
-            if (!$shift) {
+            if (! $shift) {
                 $shift = $studyShifts->first();
             }
             $row['shift_id'] = $shift ? $shift->id : null;
@@ -1149,16 +1153,16 @@ class StudentController extends Controller implements HasMiddleware
             if ($majorId) {
                 $major = $majors->firstWhere('id', $majorId);
             }
-            if (!$major && !empty($row['major'])) {
+            if (! $major && ! empty($row['major'])) {
                 $mName = $clean($row['major']);
-                $major = $majors->first(fn($m) => $clean($m->name) === $mName);
+                $major = $majors->first(fn ($m) => $clean($m->name) === $mName);
             }
             $row['major_id'] = $major ? $major->id : null;
 
             // Resolve Degree Level
             $degreeLevelId = $row['degree_level_id'] ?? null;
-            $row['degree_level_id'] = $degreeLevelId ? (int)$degreeLevelId : null;
-            if (!$row['degree_level_id'] && $major) {
+            $row['degree_level_id'] = $degreeLevelId ? (int) $degreeLevelId : null;
+            if (! $row['degree_level_id'] && $major) {
                 $majorDegreeLevel = \App\Models\Educational\Structure\MajorDegreeLevel::where('major_id', $major->id)->first();
                 if ($majorDegreeLevel) {
                     $row['degree_level_id'] = $majorDegreeLevel->degree_level_id;
@@ -1176,12 +1180,12 @@ class StudentController extends Controller implements HasMiddleware
             $curriculum = null;
             if ($majorDegreeLevel && $classAcademicYear) {
                 $generation = null;
-                if (!empty($row['generation'])) {
+                if (! empty($row['generation'])) {
                     $genName = $clean($row['generation']);
                     $generation = $academicYears->whereNotNull('generations')
-                        ->first(fn($ay) => $clean($ay->generations) === $genName);
+                        ->first(fn ($ay) => $clean($ay->generations) === $genName);
                 }
-                if (!$generation) {
+                if (! $generation) {
                     $generation = $academicYears->whereNotNull('generations')->sortByDesc('id')->first();
                 }
 
@@ -1194,7 +1198,7 @@ class StudentController extends Controller implements HasMiddleware
                     ->first();
             }
 
-            if (!$student) {
+            if (! $student) {
                 if ($curriculum) {
                     $row['status'] = 'សិស្សថ្មី (នឹងត្រូវបង្កើត)';
                     $row['status_color'] = 'success';
@@ -1258,6 +1262,7 @@ class StudentController extends Controller implements HasMiddleware
                     $row['import_status_code'] = 'skipped';
                     $results[] = $row;
                     $skippedCount++;
+
                     continue;
                 }
 
@@ -1270,7 +1275,7 @@ class StudentController extends Controller implements HasMiddleware
                     if ($academicYearId) {
                         $academicYear = $academicYears->firstWhere('id', $academicYearId);
                     }
-                    if (!$academicYear) {
+                    if (! $academicYear) {
                         throw new \Exception('មិនអាចកំណត់ឆ្នាំចូលរៀនបានទេ (Could not resolve entry academic year)');
                     }
 
@@ -1280,7 +1285,7 @@ class StudentController extends Controller implements HasMiddleware
                     if ($classAcademicYearId) {
                         $classAcademicYear = $academicYears->firstWhere('id', $classAcademicYearId);
                     }
-                    if (!$classAcademicYear) {
+                    if (! $classAcademicYear) {
                         $classAcademicYear = $academicYear; // default fallback
                     }
 
@@ -1289,14 +1294,14 @@ class StudentController extends Controller implements HasMiddleware
                     if ($code) {
                         $student = Student::where('code', $code)->first();
                     }
-                    if (!$student && $email) {
+                    if (! $student && $email) {
                         $user = \App\Models\User::where('email', $email)->first();
                         if ($user) {
                             if ($user->userInformation) {
                                 $student = Student::where('user_information_id', $user->userInformation->id)->first();
                             }
-                            if (!$student) {
-                                $student = Student::whereHas('userInformation', fn($u) => $u->where('user_id', $user->id))->first();
+                            if (! $student) {
+                                $student = Student::whereHas('userInformation', fn ($u) => $u->where('user_id', $user->id))->first();
                             }
                         }
                     }
@@ -1307,12 +1312,12 @@ class StudentController extends Controller implements HasMiddleware
                     }
 
                     if ($email) {
-                        if (!$user) {
+                        if (! $user) {
                             $user = \App\Models\User::where('email', $email)->first();
                         }
-                        if (!$user) {
+                        if (! $user) {
                             $user = \App\Models\User::create([
-                                'name' => trim(($row['first_name_latin'] ?? '') . ' ' . ($row['last_name_latin'] ?? '')) ?: 'Student',
+                                'name' => trim(($row['first_name_latin'] ?? '').' '.($row['last_name_latin'] ?? '')) ?: 'Student',
                                 'email' => $email,
                                 'password' => \Illuminate\Support\Facades\Hash::make('password123'),
                             ]);
@@ -1330,7 +1335,7 @@ class StudentController extends Controller implements HasMiddleware
                         'latin_first_name' => trim($row['first_name_latin'] ?? ''),
                         'latin_last_name' => trim($row['last_name_latin'] ?? ''),
                         'gender' => strtolower(trim($row['gender'] ?? 'male')),
-                        'dob' => !empty($row['dob']) ? \Carbon\Carbon::parse($row['dob'])->format('Y-m-d') : null,
+                        'dob' => ! empty($row['dob']) ? \Carbon\Carbon::parse($row['dob'])->format('Y-m-d') : null,
                         'phone' => trim($row['phone'] ?? ''),
                     ];
                     if ($user) {
@@ -1338,7 +1343,7 @@ class StudentController extends Controller implements HasMiddleware
                     }
 
                     if ($userInfo) {
-                        $userInfo->update(array_filter($userInfoData, fn($val) => $val !== '' && $val !== null));
+                        $userInfo->update(array_filter($userInfoData, fn ($val) => $val !== '' && $val !== null));
                     } else {
                         $userInfo = UserInformation::create($userInfoData);
                     }
@@ -1350,13 +1355,13 @@ class StudentController extends Controller implements HasMiddleware
                         ]);
                         if ($code && $student->code !== $code) {
                             $codeExists = Student::where('code', $code)->where('id', '!=', $student->id)->exists();
-                            if (!$codeExists) {
+                            if (! $codeExists) {
                                 $student->update(['code' => $code]);
                             }
                         }
                     } else {
                         $student = Student::create([
-                            'code' => $code ?: 'STU-' . strtoupper(substr(uniqid(), -6)),
+                            'code' => $code ?: 'STU-'.strtoupper(substr(uniqid(), -6)),
                             'user_information_id' => $userInfo->id,
                             'academic_year_id' => $academicYear->id,
                             'verification_status' => 'pending',
@@ -1382,12 +1387,12 @@ class StudentController extends Controller implements HasMiddleware
                             }
 
                             $generation = null;
-                            if (!empty($row['generation'])) {
+                            if (! empty($row['generation'])) {
                                 $cleanGen = preg_replace('/[\s\x{200B}\x{200C}\x{200D}\x{FEFF}]+/u', '', $row['generation']);
                                 $generation = $academicYears->whereNotNull('generations')
-                                    ->first(fn($ay) => mb_strtolower(preg_replace('/[\s\x{200B}\x{200C}\x{200D}\x{FEFF}]+/u', '', $ay->generations), 'UTF-8') === mb_strtolower($cleanGen, 'UTF-8'));
+                                    ->first(fn ($ay) => mb_strtolower(preg_replace('/[\s\x{200B}\x{200C}\x{200D}\x{FEFF}]+/u', '', $ay->generations), 'UTF-8') === mb_strtolower($cleanGen, 'UTF-8'));
                             }
-                            if (!$generation) {
+                            if (! $generation) {
                                 $generation = $academicYears->whereNotNull('generations')->sortByDesc('id')->first();
                             }
 
@@ -1399,18 +1404,18 @@ class StudentController extends Controller implements HasMiddleware
                                 ->where('shift_id', $shift ? $shift->id : null)
                                 ->first();
 
-                            if (!$curriculum) {
-                                if (!$autoCreateClasses) {
+                            if (! $curriculum) {
+                                if (! $autoCreateClasses) {
                                     throw new \Exception('ថ្នាក់សិក្សាមិនទាន់បង្កើត (Class curriculum not created)');
                                 }
 
-                                $curriculumName = 'Year ' . ($row['year_level'] ?: 1) . ' - ' . ($semester ? $semester->name : '1');
+                                $curriculumName = 'Year '.($row['year_level'] ?: 1).' - '.($semester ? $semester->name : '1');
                                 $major = $majors->firstWhere('id', $row['major_id']);
                                 if ($major) {
-                                    $curriculumName .= ' - ' . $major->name;
+                                    $curriculumName .= ' - '.$major->name;
                                 }
                                 if ($shift) {
-                                    $curriculumName .= ' (' . $shift->name . ')';
+                                    $curriculumName .= ' ('.$shift->name.')';
                                 }
 
                                 $curriculum = \App\Models\Educational\Curriculum\Curriculum::create([

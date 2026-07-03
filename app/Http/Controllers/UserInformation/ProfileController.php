@@ -137,7 +137,6 @@ class ProfileController extends Controller
         return back()->with('status', 'Other browser sessions have been logged out.');
     }
 
-
     public function updateProfile(Request $request)
     {
         $user = Auth::user();
@@ -335,7 +334,6 @@ class ProfileController extends Controller
             'sessions' => $sessions,
         ]);
     }
-
 
     public function updateAvatar(Request $request)
     {

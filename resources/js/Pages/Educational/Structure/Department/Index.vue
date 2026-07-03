@@ -4,7 +4,6 @@
 </style>
 
 <template>
-        <Programs />
         <Head :title="t('departments')" />
         
         <PageHeader 
@@ -202,7 +201,6 @@
 </template>
 
 <script setup>
-    import Programs from '@/Pages/Educational/components/programs.vue'
     import PdfExporter from '@/Pages/components/PdfExporter.vue'
     import { ref, computed } from 'vue'
     import { router, useForm, Link, Head } from '@inertiajs/vue3'

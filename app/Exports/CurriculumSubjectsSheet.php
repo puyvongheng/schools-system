@@ -63,11 +63,12 @@ class CurriculumSubjectsSheet implements FromArray, WithColumnWidths, WithHeadin
                     '',
                     '',
                 ];
+
                 continue;
             }
 
             foreach ($subjects as $subject) {
-                $pivot   = $subject->pivot;
+                $pivot = $subject->pivot;
                 $teacher = $pivot?->teacher ?? null;
 
                 // Try to resolve teacher via pivot teacher_id
@@ -80,7 +81,7 @@ class CurriculumSubjectsSheet implements FromArray, WithColumnWidths, WithHeadin
                 $teacherName = '';
                 if ($teacher?->userInformation) {
                     $teacherName = trim(
-                        ($teacher->userInformation->first_name ?? '') . ' ' .
+                        ($teacher->userInformation->first_name ?? '').' '.
                         ($teacher->userInformation->last_name ?? '')
                     );
                 }

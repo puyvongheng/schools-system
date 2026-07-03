@@ -6,7 +6,6 @@ use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Curriculum\Curriculum;
 use App\Models\Educational\Student\Student;
 use App\Models\Educational\Student\StudentEnrollment;
-
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

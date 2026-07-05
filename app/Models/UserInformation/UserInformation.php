@@ -87,9 +87,16 @@ class UserInformation extends Model
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName($logName)
-            ->setDescriptionForEvent(fn (string $eventName) => match ($eventName) {
-                'updated' => "student_updated|{\"name\":\"កែប្រែព័ត៌មានផ្ទាល់ខ្លួន៖ {$this->full_name}\"}",
-                default => "student_{$eventName}|{\"name\":\"{$this->full_name}\"}",
+            ->setDescriptionForEvent(function (string $eventName) use ($logName) {
+                $codeName = $this->full_name;
+                if ($logName === 'teacher' && $this->teacher) {
+                    $codeName = "{$this->teacher->code} - {$this->full_name}";
+                } elseif ($logName === 'student' && $this->student) {
+                    $codeName = "{$this->student->code} - {$this->full_name}";
+                }
+                
+                $key = "{$logName}_{$eventName}";
+                return "{$key}|{\"name\":\"{$codeName}\"}";
             });
 
     }

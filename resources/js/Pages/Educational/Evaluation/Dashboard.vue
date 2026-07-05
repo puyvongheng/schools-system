@@ -47,15 +47,14 @@
         </div>
 
         <!-- Shift Distribution -->
-  
+<!--   
    <br>   <br>
-        <!-- Top Evaluated Teachers -->
       គ្រូបង្រៀនឆ្នើម (Top Evaluated)
         <br>
-           <br>
+           <br> -->
         
 
-          <a-row :gutter="[16, 16]">
+          <!-- <a-row :gutter="[16, 16]">
           <a-col v-for="item in stats.teacherStats" :key="item.teacher?.id" :xs="24" :md="8" >
     
         <teacher_card_rank   :avatar="item.teacher?.user_information?.avatar"
@@ -98,7 +97,7 @@
 
 
   
-        </a-row>
+        </a-row> -->
 
 
 

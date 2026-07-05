@@ -161,7 +161,7 @@ class StudentController extends Controller implements HasMiddleware
             'shifts' => StudyShift::getCachedList(),
         ];
 
-        $dropdowns['semesters'] = $request->academic_year_id ? Semester::getCachedList($request->academic_year_id) : [];
+        $dropdowns['semesters'] = Semester::getCachedList();
 
         // $activities = \Spatie\Activitylog\Models\Activity::where('log_name', 'student')
         //     ->when(! auth()->user()->can('system.activitylogs.view'), function ($query) {
@@ -406,6 +406,7 @@ class StudentController extends Controller implements HasMiddleware
 
             $student->load([
                 'academicYear',
+                'userInformation.user',
                 'userInformation.birthAddress',
                 'userInformation.currentAddress',
                 'userInformation.mom.user',
@@ -413,6 +414,14 @@ class StudentController extends Controller implements HasMiddleware
             ]);
 
             $userInfo = $student->userInformation;
+
+            if ($userInfo) {
+                $userId = $userInfo->user_id;
+                $userInfo->setAttribute(
+                    'last_seen_at',
+                    $userId ? \Illuminate\Support\Facades\Cache::get('user-last-seen-'.$userId) : null
+                );
+            }
 
             if (! $userInfo) {
                 // Create empty UserInformation if missing

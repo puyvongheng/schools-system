@@ -5,22 +5,23 @@ import { router, Link } from '@inertiajs/vue3'
 import axios from 'axios'
 import { message, theme } from 'ant-design-vue'
 import {
-
     TableOutlined,
- 
     InfoCircleOutlined,
     PrinterOutlined,
-    FileExcelOutlined
+    FileExcelOutlined,
+    CloudUploadOutlined
 } from '@ant-design/icons-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
 import PdfExporter from '@/Pages/components/PdfExporter.vue'
 import AvatarTable from '@/Pages/components/AvatarTable.vue'
-    import A_log from '@/Pages/components/drawerActivity_log.vue'
+import A_log from '@/Pages/components/drawerActivity_log.vue'
 
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue'
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue'
 import PrintReportLayout from '../Evaluation/Reports/components/PrintReportLayout.vue'
+import { usePermission } from '@/Pages/Permissions/usePermission'
+import ScoreImportModal from './components/ScoreImportModal.vue'
 const { t } = useI18n()
 const { useToken } = theme
 const { token } = useToken()
@@ -37,6 +38,8 @@ const props = defineProps({
 const localStudents = ref([...props.data])
 const isLoading = ref(false)
 const activityVisible = ref(false)
+const importVisible = ref(false)
+const { hasPermission } = usePermission()
 
 // Use a separate ref for table sorting state to avoid re-triggering server requests unnecessarily 
 // if we want to sort locally, but let's stick to consistent table behavior.
@@ -338,6 +341,14 @@ const handlePrint = () => {
 
                  <PdfExporter :pdfUrl="exportExcelUrl" :disabled="!isFilterComplete" :showDrawer="false" />
 
+                 <a-button 
+                     v-if="hasPermission('scores.scores.create') && isFilterComplete"
+                     type="dashed" 
+                     @click="importVisible = true"
+                 >
+                     <CloudUploadOutlined /> {{ t('import') || 'នាំចូលពិន្ទុ (Import)' }}
+                 </a-button>
+
                     
                     <PdfExporter :pdfUrl="exportPdfUrl" :disabled="!isFilterComplete"/>
                     
@@ -576,6 +587,14 @@ const handlePrint = () => {
         >
             <ActivityTimeline :activities="activities" />
         </a-drawer>
+
+        <!-- Score Import Modal -->
+        <ScoreImportModal
+            v-model:open="importVisible"
+            :filters="filters"
+            :exportExcelUrl="exportExcelUrl"
+            @success="reload"
+        />
     </div>
 
     <!-- DEDICATED PRINT LAYOUT (only shows when printing) -->

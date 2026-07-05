@@ -198,16 +198,7 @@
                     
 
                             <div class="section-block">
-                                <!-- <div class="d-flex align-items-center justify-content-between mb-3">
-                                    <h6 class="section-title mb-0"><LockOutlined class="me-2 text-primary"/>{{ t('permissions_assignment') }}</h6>
-                                    <a-input-search 
-                                        v-model:value="permissionSearch" 
-                                        :placeholder="t('search_permissions') || 'Search permissions...'" 
-                                        style="width: 250px" 
-                                        size="small"
-                                        allow-clear
-                                    />
-                                </div> -->
+                               
 
                                 <div class="mb-3 d-flex gap-2 justify-content-between  p-2 rounded border">
                                     <a-space>
@@ -215,9 +206,15 @@
                                         <a-button size="small" @click="form.permissions = []" type="dashed">{{ t('deselect_all') || 'Deselect All' }}</a-button>
                                     </a-space>
                                     <a-radio-group v-model:value="activeModule" size="small" button-style="solid">
-                                        <a-radio-button v-for="module in Object.keys(filteredGroupedPermissions)" :key="module" :value="module">
-                                            {{ module.toUpperCase() }}
-                                        </a-radio-button>
+                                     <!-- ── គន្លឹះដោះស្រាយ៖ Filter លាក់ module 'cms' បើមិនមែនជា Admin ── -->
+        <a-radio-button 
+v-for="module in Object.keys(filteredGroupedPermissions).filter(m => isAdminRole.value || (m !== 'cms' && m !== 'timetables'))"
+            :key="module" 
+            :value="module"
+        >
+            {{ module.toUpperCase() }}
+        </a-radio-button>
+
                                     </a-radio-group>
                                 </div>
 
@@ -240,21 +237,23 @@
                                                   
 
                                                     <template #title>
+
                                                         {{ getLocalizedModule(resource) }}
                                                             <a-switch 
                                                                 size="small" 
                                                                 :checked="isAllSelected(actions)" 
                                                                 @change="(checked) => toggleAllInGroup(checked, actions)"
-                                                                :disabled="isAdminRole && activeModule === 'system'"
+                                                                :disabled="isGroupDisabled(actions)"
                                                             />
                                                       
                                                     </template>
 
                                                   <a-space direction="vertical" class="w-full">
+
                                                    <a-checkbox v-for="perm in actions" :key="perm.name"
                                                         :checked="form.permissions.includes(perm.name)"
                                                         @change="(e) => togglePermission(e.target.checked, perm.name)"
-                                                        :disabled="isAdminRole && activeModule === 'system'">
+                                                        :disabled="isPermissionDisabled(perm.name)">
                                                         <a-tag :color="getActionColor(perm.name)"
                                                             class="pointer-events-none">
                                                             {{ getLocalizedAction(perm) }}
@@ -495,8 +494,40 @@
         });
         return filtered;
     });
+    const isPermissionDisabled = (permName) => {
+
+        if (isAdminRole.value && activeModule.value === 'system') {
+            return true;
+        }
+// បើមិនមែនជា Admin ទេ ហើយ permission ដែលកំពុងរៀបចំនេះ មិនស្ថិតនៅក្នុងបញ្ជីសិទ្ធិរបស់គាត់មានឡើយ
+if (!isAdminRole.value) {
+    const userPermissions = page.props.auth?.permissions || [];
+    
+    // បើគាត់អត់មានសិទ្ធិនឹងទេ គឺមិនអនុញ្ញាតឱ្យគាត់ទៅ Check/Uncheck ឱ្យគេកើតឡើយ
+    if (!userPermissions.includes(permName)) {
+        return true;
+    }
+}
+
+
+        const isMaxRole = form.name === 'Admin' || form.name === 'Administrator' || Number(form.level) >= 100;
+        if (!isMaxRole && permName.startsWith('evaluations.evaluationforms.')) {
+            return true;
+        }
+
+        
+        return false;
+    };
+
+    const isGroupDisabled = (actions) => {
+        if (isAdminRole.value && activeModule.value === 'system') return true;
+        return actions.every(perm => isPermissionDisabled(perm.name));
+    };
+
     const selectAllPermissions = () => {
-        form.permissions = props.allPermissions.map(p => p.name);
+        form.permissions = props.allPermissions
+            .filter(p => !isPermissionDisabled(p.name))
+            .map(p => p.name);
     };
 
     const isAllSelected = (actions) => {
@@ -507,12 +538,13 @@
     const toggleAllInGroup = (checked, actions) => {
         if (checked) {
             actions.forEach(perm => {
+                if (isPermissionDisabled(perm.name)) return;
                 if (!form.permissions.includes(perm.name)) {
                     form.permissions.push(perm.name);
                 }
             });
         } else {
-            const names = actions.map(p => p.name);
+            const names = actions.map(p => p.name).filter(name => !isPermissionDisabled(name));
             form.permissions = form.permissions.filter(p => !names.includes(p));
         }
     };

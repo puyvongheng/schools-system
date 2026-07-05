@@ -158,20 +158,6 @@ const getGradeTag = (color) => {
           <!-- Right Column: Subjects & Actions -->
           <div class="lg:col-span-5 space-y-6">
 
-            <!-- Score Alert -->
-            <a-alert
-              v-if="enr.hide_scores"
-              type="info"
-              show-icon
-              class="!rounded-2xl !text-[11px] !border-0"
-              style="background: rgba(99,102,241,0.06); border-left: 3px solid #6366f1 !important;"
-            >
-              <template #message>
-                <span class="text-indigo-700 dark:text-indigo-300 font-medium">
-                  ចំណាំ៖ លោកអ្នកអាចមើលពិន្ទុបាន លុះត្រាតែពិន្ទុចេញគ្រប់មុខវិជ្ជា និងបានវាយតម្លៃគ្រូរួចរាល់។
-                </span>
-              </template>
-            </a-alert>
 
             <!-- Subjects Card -->
             <div class="bg-white dark:bg-slate-800/60 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
@@ -264,14 +250,30 @@ const getGradeTag = (color) => {
                   class="!rounded-2xl !text-[11px] !border-0"
                 >
                   <template #message>
-                    <span class="font-medium">សូមរងចាំពិន្ទុគ្រូគ្រប់មុខទើបអាចវាយតម្លៃបាន</span>
+                    <div class="space-y-1">
+                   
+                      <span class="text-[10px] text-gray-600 block">
+                        ទទួលបានពិន្ទុ
+                        <strong>{{ enr.scores_received }}</strong>
+                        /
+                        <strong>{{ enr.scores_total }}</strong>
+                        មុខវិជ្ជា
+                      </span>
+                      <a-progress
+                        :percent="enr.scores_total > 0 ? Math.round((enr.scores_received / enr.scores_total) * 100) : 0"
+                        size="small"
+                        :stroke-color="{ '0%': '#facc15', '100%': '#f97316' }"
+                        :show-info="true"
+                      />
+                    </div>
                   </template>
                 </a-alert>
-                <a-button block disabled size="large" class="!rounded-2xl !h-12">
-                  {{ $t('management_evaluation') }}
-                </a-button>
+         
               </div>
-              <Link v-else :href="`/evaluation/f/${enr.evaluation_slug}`">
+
+
+              <br>
+              <Link :href="`/evaluation/f/${enr.evaluation_slug}`">
                 <a-button
                   block
                   size="large"
@@ -279,10 +281,21 @@ const getGradeTag = (color) => {
                   class="!rounded-2xl !h-12 !font-bold !text-sm !border-0"
                   style="background: linear-gradient(135deg, #6366f1, #8b5cf6); box-shadow: 0 4px 20px rgba(99,102,241,0.4);"
                 >
-                  <CheckCircleOutlined class="mr-1" />
-                  {{ $t('management_evaluation') }}
+                 វាយតម្លៃគ្រូ
                 </a-button>
               </Link>
+              
+            </template>
+            <template v-else-if="!enr.no_evaluation_form">
+              <a-button
+                block
+                disabled
+                size="large"
+                class="!rounded-2xl !h-12 !font-bold !text-sm !border-0 !bg-emerald-500 !text-white"
+                style="cursor: not-allowed;"
+              >
+                វាយតម្លៃរួចរាល់
+              </a-button>
             </template>
             <template v-else-if="enr.no_evaluation_form">
               <a-alert
@@ -309,4 +322,3 @@ const getGradeTag = (color) => {
 
 
 
-<!-- ​incontrooler add option enbile or no   option សូមរងចាំពិន្ទុគ្រូគ្រប់មុខទើបអាចវាយតម្លៃបាន -->

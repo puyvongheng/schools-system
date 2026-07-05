@@ -44,7 +44,6 @@ const cleanString = (str) => {
 const bulkFields = ref({
     departments_id: null,
     position: null,
-    role: null,
 })
 
 watch(() => props.open, (val) => {
@@ -57,7 +56,6 @@ watch(() => props.open, (val) => {
         bulkFields.value = {
             departments_id: null,
             position: null,
-            role: null,
         }
     }
 })
@@ -84,6 +82,9 @@ const handleChange = (info) => {
     let resFileList = [...info.fileList]
     resFileList = resFileList.slice(-1) // Keep only the last uploaded file
     fileList.value = resFileList
+    if (resFileList.length > 0) {
+        handlePreview()
+    }
 }
 
 const handleRemove = () => {
@@ -139,23 +140,16 @@ const normalizePreviewData = (data) => {
             row.departments_id = matchedDept ? matchedDept.id : null
         }
 
-        // Normalize Role
-        if (!row.role) {
-            row.role = 'Teacher'
-        } else {
-            const matchedRole = roleList.find(r => cleanString(r.name) === cleanString(row.role))
-            if (matchedRole) {
-                row.role = matchedRole.name
-            }
-        }
+        // Normalize Role to default 'Teacher'
+        row.role = 'Teacher'
 
         // Normalize Position
         let pos = String(row.position || 'teacher').toLowerCase().trim()
-        if (!['teacher', 'rector', 'dean', 'head_of_department', 'vice_rector', 'principal', 'vice_principal'].includes(pos)) {
+        if (pos === 'management' || ['rector', 'dean', 'head_of_department', 'vice_rector', 'principal', 'vice_principal'].includes(pos) || pos.includes('ថ្នាក់ដឹកនាំ')) {
+            pos = 'management'
+        } else {
             pos = 'teacher'
         }
-        if (pos === 'principal') pos = 'rector'
-        if (pos === 'vice_principal') pos = 'vice_rector'
         row.position = pos
 
         return row
@@ -338,16 +332,12 @@ const applyBulkEdit = () => {
         if (bulkFields.value.position) {
             row.position = bulkFields.value.position
         }
-        if (bulkFields.value.role) {
-            row.role = bulkFields.value.role
-        }
     })
 
     // Reset bulk fields
     bulkFields.value = {
         departments_id: null,
         position: null,
-        role: null,
     }
 
     // Clear selection
@@ -368,7 +358,6 @@ const columns = computed(() => {
         { title: 'ទូរស័ព្ទ', key: 'phone', width: 140 },
         { title: 'តួនាទី', key: 'position', width: 180 },
         { title: 'ដេប៉ាតឺម៉ង់', key: 'department', width: 220 },
-        { title: 'តួនាទីគណនី (Role)', key: 'role', width: 160 },
         { title: 'ស្ថានភាព', key: 'status', width: 240 }
     ]
     
@@ -477,11 +466,8 @@ const columns = computed(() => {
                         allow-clear
                         class="rounded"
                     >
-                        <a-select-option value="rector">សាកលវិទ្យាធិការ (Rector)</a-select-option>
-                        <a-select-option value="vice_rector">សាកលវិទ្យាធិការរង (Vice Rector)</a-select-option>
-                        <a-select-option value="dean">ព្រឹទ្ធបុរស (Dean)</a-select-option>
-                        <a-select-option value="head_of_department">ប្រធានដេប៉ាតឺម៉ង់ (Head of Dept)</a-select-option>
                         <a-select-option value="teacher">គ្រូបង្រៀន (Teacher)</a-select-option>
+                        <a-select-option value="management">ថ្នាក់ដឹកនាំ (Management)</a-select-option>
                     </a-select>
 
                     <!-- Department -->
@@ -500,21 +486,7 @@ const columns = computed(() => {
                         </a-select-option>
                     </a-select>
 
-                    <!-- Role -->
-                    <a-select 
-                        v-model:value="bulkFields.role" 
-                        size="small" 
-                        style="width: 150px" 
-                        placeholder="ប្តូរតួនាទីគណនី"
-                        allow-clear
-                        show-search
-                        option-filter-prop="label"
-                        class="rounded"
-                    >
-                        <a-select-option v-for="r in roles" :key="r.id" :value="r.name" :label="r.name">
-                            {{ r.name }}
-                        </a-select-option>
-                    </a-select>
+
 
                     <!-- Apply Button -->
                     <a-button type="primary" size="small" @click="applyBulkEdit" class="bg-indigo-600 border-none font-bold rounded">
@@ -567,11 +539,8 @@ const columns = computed(() => {
                     </template>
                     <template v-if="column.key === 'position'">
                         <a-select v-model:value="record.position" size="small" style="width: 100%" class="rounded">
-                            <a-select-option value="rector">សាកលវិទ្យាធិការ (Rector)</a-select-option>
-                            <a-select-option value="vice_rector">សាកលវិទ្យាធិការរង (Vice Rector)</a-select-option>
-                            <a-select-option value="dean">ព្រឹទ្ធបុរស (Dean)</a-select-option>
-                            <a-select-option value="head_of_department">ប្រធានដេប៉ាតឺម៉ង់ (Head of Dept)</a-select-option>
                             <a-select-option value="teacher">គ្រូបង្រៀន (Teacher)</a-select-option>
+                            <a-select-option value="management">ថ្នាក់ដឹកនាំ (Management)</a-select-option>
                         </a-select>
                     </template>
                     <template v-if="column.key === 'department'">
@@ -592,20 +561,7 @@ const columns = computed(() => {
                             </a-select-option>
                         </a-select>
                     </template>
-                    <template v-if="column.key === 'role'">
-                        <a-select 
-                            v-model:value="record.role" 
-                            size="small" 
-                            style="width: 100%" 
-                            show-search
-                            placeholder="តួនាទីគណនី"
-                            class="rounded"
-                        >
-                            <a-select-option v-for="r in roles" :key="r.id" :value="r.name">
-                                {{ r.name }}
-                            </a-select-option>
-                        </a-select>
-                    </template>
+
                     <template v-if="column.key === 'status'">
                         <a-tag :color="record.status_color || 'default'" class="m-0 font-medium text-xs break-all whitespace-normal">
                             {{ record.status || 'មិនទាន់ផ្ទៀងផ្ទាត់' }}

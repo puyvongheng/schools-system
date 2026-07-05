@@ -113,7 +113,7 @@ class TeacherImportTest extends TestCase
 
         $teacher2 = Teacher::where('code', 'TCH-TEST-2')->first();
         $this->assertNotNull($teacher2);
-        $this->assertEquals('head_of_department', $teacher2->position->value);
+        $this->assertEquals('management', $teacher2->position->value);
     }
 
     public function test_import_preview_requires_auth_and_permission()
@@ -200,6 +200,6 @@ class TeacherImportTest extends TestCase
         $response->assertJsonPath('imported_count', 1);
 
         $this->assertDatabaseHas('users', ['email' => 'lyheng@example.com']);
-        $this->assertDatabaseHas('teachers', ['code' => 'TCH-FINAL-1', 'position' => 'vice_principal']);
+        $this->assertDatabaseHas('teachers', ['code' => 'TCH-FINAL-1', 'position' => 'management']);
     }
 }

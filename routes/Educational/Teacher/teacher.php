@@ -24,6 +24,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/teachers/import-final', [TeacherController::class, 'importFinal'])->name('teachers.import-final')->middleware('permission:academic.teachers.create');
     Route::get('/teachers/subject', [TeacherController::class, 'subjectIndex'])->name('teachers.subject.index');
     Route::post('/teachers/{id}/update-position', [TeacherController::class, 'updatePosition'])->name('teachers.update-position')->middleware('permission:academic.teachers.edit');
+    Route::post('/teachers/{id}/update-faculty', [TeacherController::class, 'updateFaculty'])->name('teachers.update-faculty')->middleware('permission:academic.teachers.edit');
+    Route::post('/teachers/{id}/update-department', [TeacherController::class, 'updateDepartment'])->name('teachers.update-department')->middleware('permission:academic.teachers.edit');
     Route::get('/teachers/TeacherTeachingTime', [TeacherController::class, 'teachingTimeIndex'])->name('teachers.teaching-time.index');
     Route::resource('teachers', TeacherController::class)->middleware('permission:academic.teachers.view');
     Route::get('/teachers/{teacher}/teaching-time', [TeacherTeachingTimeController::class, 'index'])->middleware('permission:academic.teachers.view');

@@ -1,20 +1,9 @@
 <template>
   <div class="review-step">
    
-    <a-card 
-    >
-            ពិនិត្យឡើងវិញ និងបញ្ជូន (Review & Submit)
-
+ 
         <div class="text-center py-4">
-          <div class="flex justify-center mb-6">
-            <div 
-                class="w-20 h-20 bg-primary/10 flex items-center justify-center text-5xl"
-                :style="{ borderRadius: token.borderRadiusLG * 2 + 'px' }"
-            >
-              <RocketTwoTone :two-tone-color="'#2d9bd9'" />
-            </div>
-          </div>
-          <a-typography-title :level="2" class="!text-3xl dark:!text-white !mb-3">រួចរាល់ហើយ!</a-typography-title>
+
           <a-typography-paragraph class="!text-slate-500 dark:!text-slate-400 !text-base">សូមពិនិត្យមើលឡើងវិញនូវអ្វីដែលអ្នកបានបំពេញ រួចចុចប៊ូតុងខាងក្រោមដើម្បីបញ្ជូន។</a-typography-paragraph>
           
           <div 
@@ -31,7 +20,6 @@
              </div>
           </div>
        </div>
-    </a-card>
   </div>
 </template>
 

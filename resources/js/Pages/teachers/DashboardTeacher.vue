@@ -107,18 +107,13 @@ const getGroupColor = (score) => {
       <WelcomeSection :teacher="teacher" />
 
 
-      <div v-if="$props.data.needsEvaluation">
-        sssssss
-      </div>
-   
       <!-- Management Evaluation Banner -->
       <div
-    
-        v-if="$props.data.isManagement && $props.data.managementEvaluationForm "
+        v-if="$props.data.isManagement && $props.data.managementEvaluationForm"
         class="relative overflow-hidden rounded-3xl p-7 shadow-xl"
         style="background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 50%, #2563eb 100%);"
       >
-        <div   class="absolute -top-8 -right-8 w-32 h-32 rounded-full pointer-events-none"
+        <div class="absolute -top-8 -right-8 w-32 h-32 rounded-full pointer-events-none"
           style="background: radial-gradient(circle, rgba(147,197,253,0.15), transparent)"></div>
         <div class="flex items-center justify-between gap-4 flex-wrap">
           <div>
@@ -126,23 +121,21 @@ const getGroupColor = (score) => {
               {{ 'ការវាយតម្លៃដោយថ្នាក់ដឹកនាំ' }}
             </h3>
             <p class="text-sm m-0" style="color: rgba(191,219,254,0.9);">
-              {{  'សូមចូលរួមវាយតម្លៃសាស្ត្រាចារ្យក្នុងមហាវិទ្យាល័យ' }}
+              {{ 'សូមចូលរួមវាយតម្លៃសាស្ត្រាចារ្យក្នុងមហាវិទ្យាល័យ' }}
             </p>
           </div>
 
-
-          <Link v-if="$props.data.needsEvaluation" :href="`/evaluation/f/${$props.data.managementEvaluationForm.slug}`" >
+          <Link v-if="$props.data.needsEvaluation" :href="`/evaluation/f/${$props.data.managementEvaluationForm.slug}`">
             <a-button size="large" class="!border-0 !font-bold !rounded-2xl !px-8"
-            
               style="background: rgba(255,255,255,0.15); color: white; backdrop-filter: blur(8px);">
-              {{ $props.data.needsEvaluation ? 'វាយតម្លៃឥឡូវនេះ' : 'បានវាយតម្លៃហើយ' }}
+              វាយតម្លៃឥឡូវនេះ
             </a-button>
           </Link>
-
-
+          <a-button v-else disabled size="large" class="!border-0 !font-bold !rounded-2xl !px-8 !bg-emerald-500 !text-white"
+            style="cursor: not-allowed;">
+            បានវាយតម្លៃរួចរាល់
+          </a-button>
         </div>
-
-
       </div>
 
 

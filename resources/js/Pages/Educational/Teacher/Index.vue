@@ -199,28 +199,85 @@
                         :loading="updatingPositionId === record.id"
                         @change="val => handlePositionChange(record.id, val)"
                     >
-                        <a-select-option value="rector">{{ t('rector') || 'Rector' }}</a-select-option>
-                        <a-select-option value="vice_rector">{{ t('vice_rector') || 'Vice Rector' }}</a-select-option>
-                        <a-select-option value="dean">{{ t('dean') || 'Dean' }}</a-select-option>
-                        <a-select-option value="head_of_department">{{ t('head_of_department') || 'Head of Dept' }}</a-select-option>
                         <a-select-option value="teacher">{{ t('teacher') || 'Teacher' }}</a-select-option>
-                   
+                        <a-select-option value="management">{{ t('management') || 'Management' }}</a-select-option>
                     </a-select>
                     <span v-else>{{ t(record.position) || record.position }}</span>
                 </template>
                 
                 <!-- Faculty -->
                 <template v-if="column.key === 'faculty'">
-                    <a-tag v-if="record.department && record.department.faculty" color="purple" class="rounded-pill border-0">
-                        {{ record.department.faculty.name }}
-                    </a-tag>
+                    <div v-if="record.user_information?.user">
+                        <div v-if="hasPermission('academic.teachers.edit')">
+                            <span v-if="record.position === 'management'" class="text-xs text-amber-700 font-bold mr-1">
+                                ថ្នាក់ដឹកនាំ :
+                            </span>
+                            <a-select
+                                :value="record.department?.faculty?.id"
+                                style="width: 180px"
+                                size="small"
+                                :loading="updatingFacultyId === record.id"
+                                @change="val => handleFacultyChange(record.id, val)"
+                                placeholder="ជ្រើសរើសមហាវិទ្យាល័យ"
+                                allow-clear
+                            >
+                                <a-select-option v-for="f in faculties" :key="f.id" :value="f.id">
+                                    {{ f.name }}
+                                </a-select-option>
+                            </a-select>
+                        </div>
+                        <div v-else>
+                            <template v-if="record.department?.faculty">
+                                <span v-if="record.position === 'management'" class="text-xs text-amber-700 font-bold mr-1">
+                                    ថ្នាក់ដឹកនាំ :
+                                </span>
+                                <a-tag color="purple" class="rounded-pill border-0">
+                                    {{ record.department.faculty.name }}
+                                </a-tag>
+                            </template>
+                            <span v-else>—</span>
+                        </div>
+                    </div>
+                    <div v-else>
+                        <span class="text-gray-400">—</span>
+                    </div>
                 </template>
                 
                 <!-- Department -->
                 <template v-if="column.key === 'department'">
-                    <a-tag v-if="record.department" color="blue" class="rounded-pill border-0">
-                        {{ record.department.name }}
-                    </a-tag>
+                    <div v-if="hasPermission('academic.teachers.edit')">
+                        <span v-if="record.position === 'management'" class="text-xs text-amber-700 font-bold mr-1">
+                            ថ្នាក់ដឹកនាំ :
+                        </span>
+                        <span v-else>
+                            <span v-if="record.position !== 'management'" class="text-xs  font-bold mr-1">
+                                ដេប៉ាតឺម៉ង់ :
+                            </span>
+                        </span>
+                
+
+                        <a-select
+                            :value="record.departments_id"
+                            style="width: 180px"
+                            size="small"
+                            :loading="updatingDepartmentId === record.id"
+                            @change="val => handleDepartmentChange(record.id, val)"
+                            placeholder="ជ្រើសរើសដេប៉ាតឺម៉ង់"
+                            show-search
+                            option-filter-prop="label"
+                        >
+
+                            <a-select-option v-for="d in filteredDepartmentsForRecord(record)" :key="d.id" :value="d.id" :label="d.name">
+                                {{ d.name }}
+                            </a-select-option>
+                        </a-select>
+                    </div>
+                    <div v-else>
+                        <a-tag v-if="record.department" color="blue" class="rounded-pill border-0">
+                            {{ record.department.name }}
+                        </a-tag>
+                        <span v-else>—</span>
+                    </div>
                 </template>
 
                 <!-- Account / Role -->
@@ -254,14 +311,6 @@
                     <div v-if="record.user_information?.phone">
                         {{ record.user_information.phone }}
                     </div>
-                </template>
-
-                <!-- Profession -->
-                <template v-if="column.key === 'profession'">
-                    <a-tag v-if="record.user_information?.profession" color="cyan" class="rounded-full border-0">
-                        {{ record.user_information.profession }}
-                    </a-tag>
-                    <span v-else class="text-slate-400 italic text-xs">—</span>
                 </template>
 
                 <!-- Actions -->
@@ -479,11 +528,8 @@ const columns = computed(() => [
         key: 'position',
         sorter: true,
         filters: [
-            { text: t('rector') || 'Rector',                 value: 'rector' },
-            { text: t('vice_rector') || 'Vice Rector',       value: 'vice_rector' },
-            { text: t('dean') || 'Dean',                     value: 'dean' },
-            { text: t('head_of_department'),                 value: 'head_of_department' },
-            { text: t('teacher'),                            value: 'teacher' },
+            { text: t('teacher') || 'Teacher',              value: 'teacher' },
+            { text: t('management') || 'Management',        value: 'management' },
         ],
         filteredValue: props.filters.position ? [props.filters.position] : null,
         filterMultiple: false,
@@ -506,7 +552,7 @@ const columns = computed(() => [
     },
     { title: t('account_role'), key: 'role' },
     { title: t('contact'),      key: 'contact' },
-    { title: t('profession') || 'Profession', key: 'profession' },
+
     ...(trashedFilter.value ? [{
         title: t('expires_in'),
         key: 'expiry',
@@ -633,6 +679,34 @@ const handlePositionChange = (id, newPosition) => {
         onError: () => message.error(t('msg_op_failed') || 'Failed to update position'),
         onFinish: () => updatingPositionId.value = null
     });
+};
+
+const updatingFacultyId = ref(null);
+const handleFacultyChange = (id, newFacultyId) => {
+    updatingFacultyId.value = id;
+    router.post(`/teachers/${id}/update-faculty`, { faculty_id: newFacultyId ?? null }, {
+        preserveScroll: true,
+        onSuccess: () => message.success(t('msg_op_success') || 'Faculty updated successfully'),
+        onError: () => message.error(t('msg_op_failed') || 'Failed to update faculty'),
+        onFinish: () => updatingFacultyId.value = null
+    });
+};
+
+const updatingDepartmentId = ref(null);
+const handleDepartmentChange = (id, newDeptId) => {
+    updatingDepartmentId.value = id;
+    router.post(`/teachers/${id}/update-department`, { department_id: newDeptId ?? null }, {
+        preserveScroll: true,
+        onSuccess: () => message.success(t('msg_op_success') || 'Department updated successfully'),
+        onError: () => message.error(t('msg_op_failed') || 'Failed to update department'),
+        onFinish: () => updatingDepartmentId.value = null
+    });
+};
+
+const filteredDepartmentsForRecord = (record) => {
+    const facultyId = record.department?.faculty_id;
+    if (!facultyId) return props.departments;
+    return props.departments.filter(d => d.faculty_id === facultyId);
 };
 
 

@@ -23,7 +23,7 @@
         }
     })
 
-    const { t } = useI18n()
+    const { t, te } = useI18n()
 
     const timelineColor = (event) => {
         const map = {
@@ -73,6 +73,17 @@
         }
 
         return description
+    }
+
+    const getLabelKey = (key) => {
+        const mapping = {
+            departments_id: 'department',
+            academic_year_id: 'academic_year',
+            generation_id: 'generation',
+            birth_address_id: 'birth_address',
+            current_address_id: 'current_address',
+        }
+        return mapping[key] || key
     }
 </script>
 
@@ -156,7 +167,7 @@
                     <a-card v-if="act.properties?.attributes" size="small" class="mt-3">
                         <a-descriptions bordered :column="1" size="small">
                             <a-descriptions-item v-for="(val, key) in act.properties.attributes" :key="key"
-                                :label="key">
+                                :label="(te(getLabelKey(key)) ? t(getLabelKey(key)) : key).trim()">
                                 <a-space wrap>
 
                                     <template v-if="act.properties?.old?.[key] !== undefined">

@@ -8,6 +8,7 @@ import {
   UserOutlined,
   FileTextOutlined
 } from '@ant-design/icons-vue'
+import AvatarTable from '@/Pages/components/AvatarTable.vue'
 
 const props = defineProps({
   teacher: Object
@@ -38,10 +39,12 @@ const departmentName = computed(() =>
 
       <!-- Avatar -->
       <div class="relative shrink-0">
-        <a-avatar
+        <AvatarTable
+          :avatar="teacher?.user_information?.avatar"
+          :name="teacher?.user_information?.full_name"
           :size="120"
           shape="square"
-          :src="avatarSrc"
+          :is-online="true"
           class="!rounded-2xl"
           style="box-shadow: 0 0 0 3px rgba(52,211,153,0.5), 0 16px 32px rgba(0,0,0,0.35);"
         />

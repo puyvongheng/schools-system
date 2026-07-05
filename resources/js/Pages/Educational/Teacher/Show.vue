@@ -91,9 +91,21 @@
                                         <Link v-if="teacher.user_information?.user_id" :href="`/users/${teacher.user_information.user_id}`" class="text-primary hover:underline fw-bold me-2">
                                             <ArrowRightOutlined class="me-1 text-[10px]" /> Profile
                                         </Link>
-                                        <a-typography-text :copyable="{ tooltip: true }">
-                                            {{ teacher.user_information.user.email }}
-                                        </a-typography-text>
+                                        <span v-if="hasPermission('academic.teachers.edit') && teacher.user_information?.user_id">
+                                            <a-typography-text :copyable="{ tooltip: true }">
+                                                {{ teacher.user_information.user.email }}
+                                            </a-typography-text>
+                                            <EmailForm 
+                                                :user-id="teacher.user_information.user_id" 
+                                                :email="teacher.user_information.user.email"
+                                                @success="() => $inertia.reload()" 
+                                            />
+                                        </span>
+                                        <span v-else>
+                                            <a-typography-text :copyable="{ tooltip: true }">
+                                                {{ teacher.user_information.user.email }}
+                                            </a-typography-text>
+                                        </span>
                                     </span>
                                     <span v-else>................</span>
                                 </a-descriptions-item>
@@ -142,86 +154,7 @@
                             <TeacherClasses :teacher-id="teacher.id" />
                         </a-tab-pane>
 
-                        <a-tab-pane key="evaluation" tab="លទ្ធផលវាយតម្លៃ & អនុសាសន៍">
-                            <div v-if="evaluationData.has_evaluations">
-                                <a-row :gutter="[24, 24]">
-                                    <!-- Left Panel: Group Averages -->
-                                    <a-col :xs="24" :lg="14">
-                                        <a-card :bordered="false" class="shadow-sm rounded-lg" style="background: #fafafa">
-                                            <div class="flex justify-between items-center mb-4">
-                                                <h3 class="text-sm font-bold text-slate-700 m-0">
-                                                    មធ្យមភាគពិន្ទុតាមក្រុមលក្ខណៈវិនិច្ឆ័យ (Average Score by Group)
-                                                </h3>
-                                                <a-badge :count="`សរុប៖ ${evaluationData.total_responses} មតិ`" :number-style="{ backgroundColor: '#52c41a' }" />
-                                            </div>
-                                            
-                                            <div class="space-y-4">
-                                                <div v-for="group in evaluationData.groups" :key="group.group_id" class="p-3 bg-white rounded border border-slate-100 shadow-2xs">
-                                                    <div class="flex justify-between items-center mb-1">
-                                                        <span class="font-semibold text-xs text-slate-700">{{ group.name }}</span>
-                                                        <div class="flex items-center gap-2">
-                                                            <a-tag :color="getScoreGrade(group.average_score).color" class="!text-[10px] rounded border-0">
-                                                                {{ getScoreGrade(group.average_score).label }}
-                                                            </a-tag>
-                                                            <span class="font-bold text-xs text-slate-800">{{ parseFloat(group.average_score).toFixed(2) }} / 5.00</span>
-                                                        </div>
-                                                    </div>
-                                                    <a-progress 
-                                                        :percent="parseFloat(group.average_score) * 20" 
-                                                        :show-info="false" 
-                                                        :stroke-color="getProgressColor(group.average_score)"
-                                                        status="active"
-                                                        size="small"
-                                                    />
-                                                </div>
-                                            </div>
-                                        </a-card>
-                                    </a-col>
 
-                                    <!-- Right Panel: Smart Recommendations -->
-                                    <a-col :xs="24" :lg="10">
-                                        <div class="space-y-4">
-                                            <!-- Strengths (ចំណុចខ្លាំង) -->
-                                            <a-card :bordered="false" class="shadow-sm rounded-lg border-l-4 border-emerald-500" style="background: #f6ffed">
-                                                <div class="flex items-center mb-3">
-                                                    <LikeOutlined class="text-emerald-600 text-lg mr-2" />
-                                                    <h3 class="text-sm font-bold text-emerald-800 m-0">ល្អត្រង់ណា (ចំណុចខ្លាំង / Strengths)</h3>
-                                                </div>
-                                                <div class="space-y-2">
-                                                    <div v-for="(item, idx) in evaluationData.strengths" :key="idx" class="flex items-start text-xs text-emerald-900 leading-relaxed">
-                                                        <CheckCircleFilled class="text-emerald-500 mr-2 mt-0.5 shrink-0" />
-                                                        <span>{{ item.feedback }}</span>
-                                                    </div>
-                                                    <div v-if="!evaluationData.strengths.length" class="text-xs text-slate-500 italic">
-                                                        មិនមានចំណុចលេចធ្លោពិន្ទុខ្ពស់ (>= 4.0) នៅឡើយទេ។
-                                                    </div>
-                                                </div>
-                                            </a-card>
-
-                                            <!-- Areas for Improvement (ចំណុចត្រូវកែលម្អ) -->
-                                            <a-card :bordered="false" class="shadow-sm rounded-lg border-l-4 border-amber-500" style="background: #fffbe6">
-                                                <div class="flex items-center mb-3">
-                                                    <BulbOutlined class="text-amber-600 text-lg mr-2" />
-                                                    <h3 class="text-sm font-bold text-amber-800 m-0">ត្រូវកែលម្អត្រង់ណា (Areas for Improvement)</h3>
-                                                </div>
-                                                <div class="space-y-2">
-                                                    <div v-for="(item, idx) in evaluationData.improvements" :key="idx" class="flex items-start text-xs text-amber-900 leading-relaxed">
-                                                        <InfoCircleFilled class="text-amber-500 mr-2 mt-0.5 shrink-0" />
-                                                        <span>{{ item.feedback }}</span>
-                                                    </div>
-                                                    <div v-if="!evaluationData.improvements.length" class="text-xs text-slate-500 italic">
-                                                        គ្រូទទួលបានពិន្ទុខ្ពស់គ្រប់ផ្នែកទាំងអស់! (រក្សាគុណភាពបង្រៀនឱ្យបានល្អបន្តទៀត)
-                                                    </div>
-                                                </div>
-                                            </a-card>
-                                        </div>
-                                    </a-col>
-                                </a-row>
-                            </div>
-                            <div v-else>
-                                <a-empty description="មិនទាន់មានលទ្ធផលវាយតម្លៃសម្រាប់គ្រូបង្រៀននេះនៅឡើយទេ" />
-                            </div>
-                        </a-tab-pane>
                     </a-tabs>
                 </a-col>
             </a-row>
@@ -260,13 +193,14 @@
 import { ref, computed } from 'vue'
 import axios from 'axios'
 import { Link } from '@inertiajs/vue3'
-import { ArrowRightOutlined, BarChartOutlined, CheckCircleFilled, InfoCircleFilled, LikeOutlined, BulbOutlined } from '@ant-design/icons-vue'
+import { ArrowRightOutlined, BarChartOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import { useI18n } from 'vue-i18n'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
 import BtnEdit from '@/Pages/components/buttons/BtnEdit.vue'
 import UserInformationForm from '@/Pages/Educational/UserInformation/Form.vue'
+import EmailForm from '@/Pages/Educational/UserInformation/email.vue'
 import TeacherTeachingForm from '@/Pages/Educational/Teacher/Partials/TeacherTeachingForm.vue'
 import AddressForm from '@/Pages/Educational/UserInformation/AddressForm.vue'
 import SubjectModal from '@/Pages/Educational/Teacher/Partials/SubjectModal.vue'
@@ -297,23 +231,6 @@ const props = defineProps({
     }
 })
 
-const getScoreGrade = (score) => {
-    const val = parseFloat(score);
-    if (val < 3.0) return { label: 'ខ្សោយ', color: 'error' };
-    if (val < 3.6) return { label: 'មធ្យម', color: 'warning' };
-    if (val < 4.2) return { label: 'ល្អបង្គួរ', color: 'processing' };
-    if (val < 4.9) return { label: 'ល្អ', color: 'success' };
-    return { label: 'ល្អណាស់', color: 'success' };
-};
-
-const getProgressColor = (score) => {
-    const val = parseFloat(score);
-    if (val < 3.0) return '#ff4d4f'; // Red
-    if (val < 3.6) return '#faad14'; // Amber
-    if (val < 4.2) return '#1890ff'; // Blue
-    if (val < 4.9) return '#52c41a'; // Green
-    return '#13c2c2'; // Teal
-};
 
 const activityDrawer = ref(false)
 const isModalOpen = ref(false)

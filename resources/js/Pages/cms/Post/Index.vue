@@ -1,5 +1,4 @@
 <template>
-  <AuthenticatedLayout>
         <PageHeader :title="t('cms_posts')" :sub-title="t('manage_news_articles')" >
 
           
@@ -113,11 +112,9 @@
           </template>
         </template>
       </a-table>
-  </AuthenticatedLayout>
 </template>
 
 <script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import { ref, computed } from 'vue';
 import { router } from '@inertiajs/vue3';

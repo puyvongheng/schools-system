@@ -176,21 +176,14 @@
               @click="submit"
               :loading="isSubmitting"
               color="#519B06"
-              text="បញ្ជូន (Submit)"
+              text="បញ្ជូន "
               block
               :iconName="SendOutlined"
             />
           </div>
         </a-form>
 
-           <!-- Success Modal -->
-    <!-- <EvaluationSuccess 
-      v-model:visible="showSuccess"
-      :teachers="d.teachers"
-      :settings="d.settings"
-      :getPersonalAvg="getPersonalAvg"
-      @finish="finishSession"
-    /> -->
+
 
      
       </div>

@@ -4,7 +4,7 @@
         >
             <template #extra>
           
-                <BtnCreate @click="openCreate" v-if="hasPermission('academic.scoressettings.create')" />
+                <BtnCreate @click="openCreate" v-if="hasPermission('scores.scoressettings.create')" />
                       <!-- <PdfExporter :pdfUrl="exportPdfUrl">
                     <template #button-label><span>{{ t('pdf') }}</span></template>
                 </PdfExporter> -->
@@ -32,10 +32,10 @@
 
                         <!-- Action Buttons -->
                         <template v-if="column.dataIndex === 'actions'">
-                           <a-space v-if="hasPermission(['academic.scoressettings.edit', 'academic.scoressettings.delete'])">
-                                <BtnEdit v-if="hasPermission('academic.scoressettings.edit')" @click="openEdit(record)" />
+                           <a-space v-if="hasPermission(['scores.scoressettings.edit', 'scores.scoressettings.delete'])">
+                                <BtnEdit v-if="hasPermission('scores.scoressettings.edit')" @click="openEdit(record)" />
 
-                                <a-popconfirm v-if="hasPermission('academic.scoressettings.delete')" :title="t('msg_confirm_delete_score_type')" :ok-text="t('ok')" :cancel-text="t('cancel')"
+                                <a-popconfirm v-if="hasPermission('scores.scoressettings.delete')" :title="t('msg_confirm_delete_score_type')" :ok-text="t('ok')" :cancel-text="t('cancel')"
                                     @confirm="destroy(record.id)">
                                  
                                      <BtnDelete />
@@ -129,7 +129,7 @@ const columns = computed(() => [
     { title: t('name'), dataIndex: "name" },
     { title: t('max_score'), dataIndex: "max_score", align: 'center' },
     { title: t('min_score') || 'Min Score', dataIndex: "min_score", align: 'center' },
-    ...(hasPermission(['academic.scoressettings.edit', 'academic.scoressettings.delete']) ? [{
+    ...(hasPermission(['scores.scoressettings.edit', 'scores.scoressettings.delete']) ? [{
         title: t('action'),
         dataIndex: "actions",
         align: 'center'

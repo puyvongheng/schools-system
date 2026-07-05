@@ -95,7 +95,7 @@ const gradeCols = computed(() => [
     { title: t('gpa'),          dataIndex: 'grade_point', align: 'center' },
     { title: t('description'),  dataIndex: 'description' },
     { title: t('pass_fail'),  dataIndex: 'is_passing',  align: 'center', width: 110 },
-    ...(hasPermission(['academic.scoressettings.edit', 'academic.scoressettings.delete']) ? [{
+    ...(hasPermission(['scores.scoressettings.edit', 'scores.scoressettings.delete']) ? [{
         title: t('action'),
         dataIndex: 'actions',
         align: 'center',
@@ -111,10 +111,10 @@ const gradeCols = computed(() => [
             :title="t('grade_settings')"
         >
             <template #extra>
-                    <BtnCreate  v-if="hasPermission('academic.scoressettings.create')" :loading="seeding" @click="seedDefaults" type="primary"  class="w-full sm:w-auto transition-transform hover:-translate-y-0.5 text-white" style="background:linear-gradient(135deg,#f59e0b,#d97706);border:none;box-shadow:0 4px 6px -1px rgba(245,158,11,.3);">
+                    <BtnCreate  v-if="hasPermission('scores.scoressettings.create')" :loading="seeding" @click="seedDefaults" type="primary"  class="w-full sm:w-auto transition-transform hover:-translate-y-0.5 text-white" style="background:linear-gradient(135deg,#f59e0b,#d97706);border:none;box-shadow:0 4px 6px -1px rgba(245,158,11,.3);">
                         <ThunderboltOutlined /> {{ t('auto_seed_grades') }}
                     </BtnCreate >
-                      <BtnCreate @click="openCreateGrade" v-if="hasPermission('academic.scoressettings.create')" />
+                      <BtnCreate @click="openCreateGrade" v-if="hasPermission('scores.scoressettings.create')" />
 
                     <!-- <PdfExporter :pdfUrl="exportPdfUrl">
                         <template #button-label><span>{{ t('pdf') }}</span></template>
@@ -141,9 +141,9 @@ const gradeCols = computed(() => [
                         </a-tag>
                     </template>
                     <template v-if="column.dataIndex === 'actions'">
-                        <a-space v-if="hasPermission(['academic.scoressettings.edit', 'academic.scoressettings.delete'])">
-                            <BtnEdit v-if="hasPermission('academic.scoressettings.edit')" @click="openEditGrade(record)" />
-                            <a-popconfirm v-if="hasPermission('academic.scoressettings.delete')" :title="t('msg_confirm_delete_grade')" :ok-text="t('delete')" :cancel-text="t('cancel')" ok-type="danger"
+                        <a-space v-if="hasPermission(['scores.scoressettings.edit', 'scores.scoressettings.delete'])">
+                            <BtnEdit v-if="hasPermission('scores.scoressettings.edit')" @click="openEditGrade(record)" />
+                            <a-popconfirm v-if="hasPermission('scores.scoressettings.delete')" :title="t('msg_confirm_delete_grade')" :ok-text="t('delete')" :cancel-text="t('cancel')" ok-type="danger"
                                 @confirm="destroyGrade(record.id)">
                                 <BtnDelete />
                             </a-popconfirm>

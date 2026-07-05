@@ -27,6 +27,13 @@ class Student extends Model
 {
     use HasFactory, LogsActivity, SoftDeletes;
 
+    protected static function booted()
+    {
+        static::deleting(function ($student) {
+            $student->temp_user_info = $student->userInformation;
+        });
+    }
+
     protected $table = 'students';
 
     protected $fillable = [
@@ -53,11 +60,28 @@ class Student extends Model
             ->dontSubmitEmptyLogs()
             ->useLogName('student')
             ->setDescriptionForEvent(function (string $eventName) {
-                $name = $this->userInformation ? ($this->userInformation->first_name.' '.$this->userInformation->last_name) : 'Unknown';
+                $userInfo = $this->userInformation ?? $this->temp_user_info ?? null;
+                $name = $userInfo ? ($userInfo->first_name.' '.$userInfo->last_name) : 'Unknown';
                 $key = "student_{$eventName}";
 
-                return "{$key}|{\"name\":\"{$this->code} - {$name}\"} - 'id :' {$this->id}";
+                return "{$key}|{\"name\":\"{$this->code} - {$name}\"}";
             });
+    }
+
+    public function tapActivity(\Spatie\Activitylog\Models\Activity $activity, string $eventName)
+    {
+        if ($eventName === 'deleted') {
+            $userInfo = $this->userInformation ?? $this->temp_user_info ?? null;
+            if ($userInfo) {
+                $attributes = $activity->properties->get('attributes') ?? [];
+                $attributes['code'] = $this->code;
+                $attributes['name'] = trim($userInfo->first_name . ' ' . $userInfo->last_name) ?: '—';
+                $attributes['email'] = $userInfo->user?->email ?? $userInfo->email ?? '—';
+                $attributes['gender'] = $userInfo->gender ?? '—';
+                $attributes['dob'] = $userInfo->dob ?? '—';
+                $activity->properties = $activity->properties->put('attributes', $attributes);
+            }
+        }
     }
 
     protected $appends = ['is_new'];
@@ -147,6 +171,8 @@ class Student extends Model
     public function deleteWithUserInformation(): void
     {
         DB::transaction(function () {
+            // Keep user information in memory for the activity log before deleting it
+            $this->temp_user_info = $this->userInformation;
 
             $userInfo = $this->userInformation;
 

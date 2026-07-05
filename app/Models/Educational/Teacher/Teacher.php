@@ -14,14 +14,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 enum TeacherPosition: string
 {
     case Teacher = 'teacher';
-    case Rector = 'rector';
-    case Dean = 'dean';
-    case HeadOfDepartment = 'head_of_department';
-    case ViceRector = 'vice_rector';
-
-    // Keep for compatibility
-    case Principal = 'principal';
-    case VicePrincipal = 'vice_principal';
+    case Management = 'management';
 }
 
 class Teacher extends Model
@@ -31,6 +24,9 @@ class Teacher extends Model
     protected static function booted()
     {
         // static::addGlobalScope(new \App\Models\Scopes\FacultyScope);
+        static::deleting(function ($teacher) {
+            $teacher->temp_user_info = $teacher->userInformation;
+        });
     }
 
     public function getActivitylogOptions(): LogOptions
@@ -41,11 +37,28 @@ class Teacher extends Model
             ->dontSubmitEmptyLogs()
             ->useLogName('teacher')
             ->setDescriptionForEvent(function (string $eventName) {
-                $name = $this->userInformation ? ($this->userInformation->first_name.' '.$this->userInformation->last_name) : 'Unknown';
+                $userInfo = $this->userInformation ?? $this->temp_user_info ?? null;
+                $name = $userInfo ? ($userInfo->first_name.' '.$userInfo->last_name) : 'Unknown';
                 $key = "teacher_{$eventName}";
 
-                return "{$key}|{\"name\":\"{$this->code} - {$name}\"} - 'id :' {$this->id}";
+                return "{$key}|{\"name\":\"{$this->code} - {$name}\"}";
             });
+    }
+
+    public function tapActivity(\Spatie\Activitylog\Models\Activity $activity, string $eventName)
+    {
+        if ($eventName === 'deleted') {
+            $userInfo = $this->userInformation ?? $this->temp_user_info ?? null;
+            if ($userInfo) {
+                $attributes = $activity->properties->get('attributes') ?? [];
+                $attributes['code'] = $this->code;
+                $attributes['name'] = trim($userInfo->first_name . ' ' . $userInfo->last_name) ?: '—';
+                $attributes['email'] = $userInfo->user?->email ?? $userInfo->email ?? '—';
+                $attributes['gender'] = $userInfo->gender ?? '—';
+                $attributes['dob'] = $userInfo->dob ?? '—';
+                $activity->properties = $activity->properties->put('attributes', $attributes);
+            }
+        }
     }
 
     protected $table = 'teachers';

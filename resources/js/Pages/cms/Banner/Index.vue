@@ -1,6 +1,5 @@
 
 <template>
-    <AuthenticatedLayout>
         <div class="banner-manager-container">
 
 
@@ -162,11 +161,9 @@
             </a-modal>
 
         </div>
-    </AuthenticatedLayout>
 </template>
 
 <script setup>
-    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import { ref, onMounted, reactive } from "vue";
     import { useI18n } from 'vue-i18n'
 

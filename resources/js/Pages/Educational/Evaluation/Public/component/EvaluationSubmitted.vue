@@ -1,9 +1,5 @@
 <template>
-  <div class="already-submitted-view">
-    <a-card 
-        class=" text-center" 
-        :bordered="false"
-    >
+<div class="already-submitted-view flex flex-col items-center justify-center min-h-[70vh] p-6 text-center">
       <div class="flex justify-center mb-6">
         <div 
             class="w-24 h-24 bg-emerald-500/10 flex items-center justify-center text-6xl shadow-inner"
@@ -15,16 +11,12 @@
       <a-typography-title :level="2" class="!text-3xl dark:!text-white !mb-4">អ្នកបានវាយតម្លៃរួចរាល់ហើយ!</a-typography-title>
       <a-typography-paragraph class="!text-slate-500 dark:!text-slate-400 !text-lg !mb-8">
         អរគុណសម្រាប់ការចូលរួម! មតិវាយតម្លៃរបស់អ្នកសម្រាប់ទម្រង់នេះត្រូវបានរក្សាទុកដោយជោគជ័យរួចហើយ។ 
-        <br>
-        (You have already submitted this evaluation form successfully.)
       </a-typography-paragraph>
       <Btn 
-        gradient="primary" 
         size="large" 
         @click="goHome" 
         text="ត្រឡប់ទៅទំព័រដើម" 
       />
-    </a-card>
   </div>
 </template>
 

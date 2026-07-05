@@ -1,5 +1,4 @@
 <template>
-  <AuthenticatedLayout :title="item ? t('edit_post') : t('new_post')">
 
        <PageHeader :title="item ? t('edit_post') : t('create_new_post')" >
 
@@ -108,12 +107,10 @@
           </a-col>
         </a-row>
       </a-form>
-  </AuthenticatedLayout>
 </template>
 
 <script setup>
 import { ref } from "vue";
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useForm, router } from '@inertiajs/vue3';
 import { Form, message, Modal, theme } from 'ant-design-vue';
 import { useI18n } from 'vue-i18n';

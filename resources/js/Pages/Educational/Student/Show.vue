@@ -1,15 +1,16 @@
 <script setup>
-    import { ref, computed } from 'vue'
+    import { ref, computed, onMounted, onUnmounted } from 'vue'
     import { router, useForm, Link } from '@inertiajs/vue3'
     import {
         message,
         Divider,
         
     } from 'ant-design-vue'
-    import { BankOutlined, HistoryOutlined, ArrowRightOutlined } from '@ant-design/icons-vue'
+    import { BankOutlined, HistoryOutlined, ArrowRightOutlined, EditOutlined } from '@ant-design/icons-vue'
     import { useI18n } from 'vue-i18n'
     import { usePermission } from '@/Pages/Permissions/usePermission'
     import A_log from '@/Pages/components/drawerActivity_log.vue'
+    import AvatarTable from '@/Pages/components/AvatarTable.vue'
 
     const { t } = useI18n()
     const { hasPermission } = usePermission()
@@ -20,6 +21,7 @@
     import StudentRegistrationForm from './components/Registration/StudentRegistrationForm.vue'
     import StudentForm from './components/Profile/StudentForm.vue'
     import UserInformationForm from '@/Pages/Educational/UserInformation/Form.vue'
+    import EmailForm from '@/Pages/Educational/UserInformation/email.vue'
     import StudentHistory from './components/Profile/StudentHistory.vue'
 
     const selectedUserInfoId = ref(null)
@@ -199,7 +201,6 @@
     const closeAddressForm = () => {
         showAddressForm.value = false
     }
-    
 
 
 
@@ -256,6 +257,29 @@
     }
 
     const showRegistrationDrawer = ref(false)
+
+    const activeUserIds = ref(new Set())
+
+    onMounted(() => {
+        if (window.Echo) {
+            window.Echo.join('presence.online')
+                .here((users) => {
+                    users.forEach(u => activeUserIds.value.add(u.id))
+                })
+                .joining((user) => {
+                    activeUserIds.value.add(user.id)
+                })
+                .leaving((user) => {
+                    activeUserIds.value.delete(user.id)
+                })
+        }
+    })
+
+    onUnmounted(() => {
+        if (window.Echo) {
+            window.Echo.leave('presence.online')
+        }
+    })
 </script>
 
 <template>
@@ -320,13 +344,19 @@
         <!-- ✏️ Edit Drawer -->
         <StudentForm v-model:open="modalVisible" :student="selectedStudent" :id="student.id" :academic-years="academic_years" mode="edit" @saved="onSaved"
             @cancel="closeModal" />
+
          <div v-if="student">
                 <a-row :gutter="[10,10]">
 
                      <a-col :xs="24" :md="6" align="center">
-                        <a-image style="object-fit: cover" :src="profile?.avatar
-                             ? `/storage/${profile.avatar}`
-                             : '/images/default-avatar.png'" />
+                         <AvatarTable
+                              :avatar="profile?.avatar"
+                              :name="profile?.full_name"
+                              :size="150"
+                              shape="circle"
+                              :is-online="profile?.user_id ? activeUserIds.has(profile.user_id) : false"
+                              :last-seen-at="profile?.last_seen_at"
+                         />
                         
                         <div class="mt-4 px-4" v-if="profileCompletion < 100">
                             <a-progress :percent="profileCompletion" size="small" status="active" />
@@ -382,21 +412,29 @@
                                                     {{ t('create_login') }}
                                                 </a-button>
 
-                                                        <span
-                                                        v-if="student?.user_information?.email || student?.user_information?.user?.email">
-                                                        <Link v-if="student?.user_information?.user_id"
-                                                            :href="`/users/${student.user_information.user_id}`"
-                                                            class="text-primary hover:underline fw-bold me-2">
-                                                            <ArrowRightOutlined class="me-1 text-[10px]" /> Profile
-                                                        </Link>
-                                                        <a-typography-text :copyable="{ tooltip: true }">{{
-                                                            student.user_information.email ||
-                                                            student.user_information.user?.email }}</a-typography-text>
+                                                <span v-if="student?.user_information?.email || student?.user_information?.user?.email">
+                                                    <Link v-if="student?.user_information?.user_id"
+                                                        :href="`/users/${student.user_information.user_id}`"
+                                                        class="text-primary hover:underline fw-bold me-2">
+                                                        <ArrowRightOutlined class="me-1 text-[10px]" /> Profile
+                                                    </Link>
+                                                    
+                                                    <span v-if="hasPermission('academic.students.edit') && (student.user_information?.id || student.user_information?.user_id)">
+                                                        <a-typography-text :copyable="{ tooltip: true }">
+                                                            {{ student.user_information.email || student.user_information.user?.email }}
+                                                        </a-typography-text>
+                                                        <EmailForm 
+                                                            :user-id="student.user_information.id || student.user_information.user_id" 
+                                                            :email="student.user_information.email || student.user_information.user?.email"
+                                                            @success="router.reload({ only: ['student', 'profile'] })"
+                                                        />
                                                     </span>
-
-
-
-                                                
+                                                    <span v-else>
+                                                        <a-typography-text :copyable="{ tooltip: true }">
+                                                            {{ student.user_information.email || student.user_information.user?.email }}
+                                                        </a-typography-text>
+                                                    </span>
+                                                </span>
                                             </a-descriptions-item>
 
                                             <a-descriptions-item>

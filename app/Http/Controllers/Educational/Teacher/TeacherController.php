@@ -226,7 +226,7 @@ class TeacherController extends Controller implements HasMiddleware
             'dob' => 'nullable|date',
             'phone' => 'nullable|string|max:50',
             'profession' => 'nullable|string|max:255',
-            'position' => 'required|in:teacher,rector,dean,head_of_department,vice_rector,principal,vice_principal',
+            'position' => 'required|in:teacher,management',
             'code' => ['required', 'string', 'max:50', Rule::unique('teachers')],
         ];
 
@@ -499,7 +499,7 @@ class TeacherController extends Controller implements HasMiddleware
         $teacher = Teacher::findOrFail($id);
 
         $request->validate([
-            'position' => 'required|in:teacher,rector,dean,head_of_department,vice_rector,principal,vice_principal',
+            'position' => 'required|in:teacher,management',
         ]);
 
         try {
@@ -510,6 +510,78 @@ class TeacherController extends Controller implements HasMiddleware
             return redirect()->back()->with('success', 'Position updated successfully.');
         } catch (\Exception $e) {
             return redirect()->back()->withErrors(['error' => 'Failed to update position.']);
+        }
+    }
+
+    public function updateFaculty(Request $request, $id)
+    {
+        $teacher = Teacher::findOrFail($id);
+
+        $request->validate([
+            'faculty_id' => 'nullable|exists:faculties,id',
+        ]);
+
+        try {
+            if (!$request->faculty_id) {
+                $teacher->update([
+                    'departments_id' => null,
+                ]);
+
+                if ($teacher->userInformation && $teacher->userInformation->user) {
+                    $teacher->userInformation->user->update([
+                        'faculty_id' => null,
+                    ]);
+                }
+            } else {
+                $dept = \App\Models\Educational\Structure\Department::where('faculty_id', $request->faculty_id)->first();
+                if (!$dept) {
+                    return redirect()->back()->withErrors(['error' => 'No department found for this faculty.']);
+                }
+
+                $teacher->update([
+                    'departments_id' => $dept->id,
+                ]);
+
+                if ($teacher->userInformation && $teacher->userInformation->user) {
+                    $teacher->userInformation->user->update([
+                        'faculty_id' => $request->faculty_id,
+                    ]);
+                }
+            }
+
+            return redirect()->back()->with('success', 'Faculty updated successfully.');
+        } catch (\Exception $e) {
+            return redirect()->back()->withErrors(['error' => 'Failed to update faculty.']);
+        }
+    }
+
+    public function updateDepartment(Request $request, $id)
+    {
+        $teacher = Teacher::findOrFail($id);
+
+        $request->validate([
+            'department_id' => 'required|exists:departments,id',
+        ]);
+
+        try {
+            $teacher->update([
+                'departments_id' => $request->department_id,
+            ]);
+
+            if ($teacher->userInformation && $teacher->userInformation->user) {
+                $facultyId = null;
+                if ($request->department_id) {
+                    $dept = \App\Models\Educational\Structure\Department::find($request->department_id);
+                    $facultyId = $dept ? $dept->faculty_id : null;
+                }
+                $teacher->userInformation->user->update([
+                    'faculty_id' => $facultyId,
+                ]);
+            }
+
+            return redirect()->back()->with('success', 'Department updated successfully.');
+        } catch (\Exception $e) {
+            return redirect()->back()->withErrors(['error' => 'Failed to update department.']);
         }
     }
 
@@ -695,7 +767,9 @@ class TeacherController extends Controller implements HasMiddleware
 
             // Normalize Position
             $pos = strtolower(trim($row['position'] ?? 'teacher'));
-            if (! in_array($pos, ['teacher', 'rector', 'dean', 'head_of_department', 'vice_rector', 'principal', 'vice_principal'])) {
+            if ($pos === 'management' || in_array($pos, ['rector', 'dean', 'head_of_department', 'vice_rector', 'principal', 'vice_principal']) || str_contains($pos, 'ថ្នាក់ដឹកនាំ')) {
+                $pos = 'management';
+            } else {
                 $pos = 'teacher';
             }
             $row['position'] = $pos;
@@ -757,6 +831,15 @@ class TeacherController extends Controller implements HasMiddleware
 
                 try {
                     DB::beginTransaction();
+
+                    // Normalize Position
+                    $pos = strtolower(trim($row['position'] ?? 'teacher'));
+                    if ($pos === 'management' || in_array($pos, ['rector', 'dean', 'head_of_department', 'vice_rector', 'principal', 'vice_principal']) || str_contains($pos, 'ថ្នាក់ដឹកនាំ')) {
+                        $pos = 'management';
+                    } else {
+                        $pos = 'teacher';
+                    }
+                    $row['position'] = $pos;
 
                     $email = trim($row['email'] ?? '');
                     $code = trim($row['code'] ?? '');

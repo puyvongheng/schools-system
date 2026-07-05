@@ -215,7 +215,7 @@
 @endif
 
 {{-- ─────────────────── SCORE SUMMARY ────────────────────────────── --}}
-<div class="section-title">ពិន្ទុសរុប (Score Summary)</div>
+<div class="section-title">ពិន្ទុសរុប</div>
 <table class="data-table no-break">
     <thead>
         <tr>
@@ -227,13 +227,13 @@
     </thead>
     <tbody>
         <tr>
-            <td class="text-bold">និស្សិត (Student)</td>
+            <td class="text-bold">និស្សិត </td>
             <td class="center">{{ $scoreSummary['student_response_count'] }} / {{ $scoreSummary['student_limit'] }}</td>
             <td class="center">{{ number_format($scoreSummary['student_avg'], 2) }}</td>
             <td class="center">{{ number_format($scoreSummary['student_avg'] * ($multiplication['student_multiplication'] ?? 5), 2) }}</td>
         </tr>
         <tr>
-            <td class="text-bold">ថ្នាក់ដឹកនាំ (Management)</td>
+            <td class="text-bold">ថ្នាក់ដឹកនាំ</td>
             <td class="center">{{ $scoreSummary['management_response_count'] }} / {{ $scoreSummary['management_limit'] }}</td>
             <td class="center">{{ number_format($scoreSummary['management_avg'], 2) }}</td>
             <td class="center">{{ number_format($scoreSummary['management_avg'] * ($multiplication['management_multiplication'] ?? 3), 2) }}</td>
@@ -250,7 +250,7 @@
 
 {{-- ─────────────── CRITERIA GROUP SUMMARY ───────────────────────── --}}
 @if ($groupSummary->count() > 0)
-<div class="section-title">ពិន្ទុតាមក្រុម (Performance by Criteria Group)</div>
+<div class="section-title">ពិន្ទុតាមក្រុម</div>
 <table class="group-table no-break">
     <thead>
         <tr>
@@ -285,8 +285,8 @@
 <table class="comment-table no-break">
     <thead>
         <tr>
-            <th width="50%">ចំណុចល្អ (Good Points)</th>
-            <th width="50%">ចំណុចត្រូវកែ (Improvements)</th>
+            <th width="50%">ចំណុចល្អ </th>
+            <th width="50%">ចំណុចត្រូវកែ </th>
         </tr>
     </thead>
     <tbody>
@@ -326,19 +326,7 @@
 @endif
 
 {{-- ─────────────── SIGNATURE ─────────────────────────────────────── --}}
-<table class="signature-table" style="margin-top: 25px;">
-    <tr>
-        <td width="50%">
-            <div class="sig-label">ព្រមព្រៀង</div>
-            <div style="font-size:9pt; margin-top:4px;">ថ្ងៃទី ......... ខែ ................. ឆ្នាំ ..............</div>
-            <div class="sig-name">នាយកដ្ឋានគ្រប់គ្រងធនធានមនុស្ស</div>
-        </td>
-        <td width="50%">
-            <div class="sig-label">ជូនដំណឹង ({{ $date }})</div>
-            <div class="sig-name">អនុប្រធានទទួលបន្ទុកការិយាល័យ</div>
-        </td>
-    </tr>
-</table>
+
 
 </body>
 </html>

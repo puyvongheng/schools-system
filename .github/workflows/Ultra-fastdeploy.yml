@@ -13,6 +13,12 @@ jobs:
     - name: 🚚 Get latest code
       uses: actions/checkout@v4
 
+# ១. បង្កើត composer.phar នៅក្នុង GitHub Runner មុននឹងរុញទៅ
+    - name: 📦 Generate composer.phar
+      run: |
+        curl -sS https://getcomposer.org/installer | php
+
+
     - name: 📂 Upload files via FTP
       uses: SamKirkland/FTP-Deploy-Action@v4.3.5
       with:
@@ -20,3 +26,20 @@ jobs:
         username: ${{ secrets.FTP_USERNAME }}
         password: ${{ secrets.FTP_PASSWORD }}
         server-dir: ${{ secrets.FTP_DIR }}
+
+        # បន្ថែម Option ខាងក្រោមនេះ ដើម្បីលុបឯកសារនៅលើ Server ណាដែលមិនមានក្នុង GitHub
+        dangerous-clean-slate: true
+
+
+# ៣. ចូលទៅកាន់ Server តាម SSH រួចរត់ Composer Install ផ្ទាល់លើ Server
+    - name: 💻 SSH into Server and Run Composer
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.SSH_HOST }}        # អាចជា IP address ឬ domain របស់ hosting
+        username: ${{ secrets.SSH_USERNAME }}    # username របស់ cPanel
+        key: ${{ secrets.SSH_PRIVATE_KEY }}    # Private key ដែលបានមកពី cPanel
+        port: ${{ secrets.SSH_PORT }}            # ជាទូទៅ Namecheap ប្រើ Port: 21098
+        script: |
+          cd ${{ secrets.FTP_DIR }}
+          # រត់ composer install ដោយប្រើប្រាស់ composer.phar ដែលយើងទើបតែ Upload ទៅ
+          php composer.phar install --no-dev --optimize-autoloader --no-interaction

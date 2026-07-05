@@ -5,6 +5,7 @@ import {
   BookOutlined,
   StarOutlined
 } from '@ant-design/icons-vue'
+import AvatarTable from '@/Pages/components/AvatarTable.vue'
 
 const props = defineProps({
   student: Object,
@@ -46,10 +47,12 @@ const shiftName = computed(() =>
         <div class="absolute inset-0 rounded-2xl" style="background: linear-gradient(135deg, #818cf8, #6366f1); padding: 3px; border-radius: 1rem;">
           <div class="w-full h-full rounded-[calc(1rem-3px)] bg-indigo-900"></div>
         </div>
-        <a-avatar
+        <AvatarTable
+          :avatar="student?.user_information?.avatar"
+          :name="student?.user_information?.full_name"
           :size="130"
           shape="square"
-          :src="avatarSrc"
+          :is-online="true"
           class="!rounded-2xl relative z-10"
           style="box-shadow: 0 0 0 3px rgba(129,140,248,0.5), 0 20px 40px rgba(0,0,0,0.4);"
         />

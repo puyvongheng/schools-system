@@ -41,9 +41,15 @@ class AuthenticatedSessionController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
-        if (! $user || ! \Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
+        if (! $user) {
             throw \Illuminate\Validation\ValidationException::withMessages([
-                'email' => __('auth.failed'),
+                'email' => 'អ៊ីមែលនេះមិនមាននៅក្នុងប្រព័ន្ធទេ។ (Email not found)',
+            ]);
+        }
+
+        if (! \Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'password' => 'លេខសម្ងាត់មិនត្រឹមត្រូវទេ។ (Wrong password)',
             ]);
         }
 

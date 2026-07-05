@@ -45,11 +45,8 @@
                                 <a-col :xs="24" :sm="12" :md="8">
                                     <a-form-item :label="t('position')" required v-bind="validate('position')">
                                         <a-select v-model:value="form.position">
-                                            <a-select-option value="rector">{{ t('rector') || 'Rector' }}</a-select-option>
-                                            <a-select-option value="vice_rector">{{ t('vice_rector') || 'Vice Rector' }}</a-select-option>
-                                            <a-select-option value="dean">{{ t('dean') || 'Dean' }}</a-select-option>
-                                            <a-select-option value="head_of_department">{{ t('head_of_department') }}</a-select-option>
                                             <a-select-option value="teacher">{{ t('teacher') }}</a-select-option>
+                                            <a-select-option value="management">{{ t('management') || 'Management' }}</a-select-option>
                                         </a-select>
                                     </a-form-item>
                                 </a-col>

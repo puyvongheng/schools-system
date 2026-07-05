@@ -340,7 +340,7 @@
                       :show-drawer="true"
                     >
                       <template #button-label>
-                        <FilePdfOutlined /> {{ t('summary_pdf') || 'សង្ខេប (Summary PDF)' }}
+                       {{ 'សង្ខេប PDF' }}
                       </template>
                     </PdfExporter>
 
@@ -350,7 +350,7 @@
                       export-type="word"
                     >
                       <template #button-label>
-                        {{ t('summary_word') || 'សង្ខេប (Summary Word)' }}
+                        {{ 'សង្ខេប Word' }}
                       </template>
                     </PdfExporter>
                   </a-space>

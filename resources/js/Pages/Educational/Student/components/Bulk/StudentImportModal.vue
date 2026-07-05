@@ -94,6 +94,9 @@ const handleChange = (info) => {
     let resFileList = [...info.fileList]
     resFileList = resFileList.slice(-1) // Keep only the last uploaded file
     fileList.value = resFileList
+    if (resFileList.length > 0) {
+        handlePreview()
+    }
 }
 
 const handleRemove = () => {
@@ -376,17 +379,23 @@ const academicYearOptions = computed(() => {
 const getSemestersForRecord = (record) => {
     const ays = props.dropdowns?.academic_years || []
     const ayList = Array.isArray(ays) ? ays : Object.values(ays)
-    const selectedAy = ayList.find(ay => ay.name === record.academic_year)
     
-    if (!selectedAy) {
-        // Fallback to all semesters if no academic year matched yet
+    const targetAyId = record.class_academic_year_id || record.academic_year_id
+    if (targetAyId) {
         const sem = props.dropdowns?.semesters || []
-        return Array.isArray(sem) ? sem : Object.values(sem)
+        const semList = Array.isArray(sem) ? sem : Object.values(sem)
+        return semList.filter(s => s.academic_year_id === targetAyId)
+    }
+    
+    const selectedAy = ayList.find(ay => ay.name === record.academic_year)
+    if (selectedAy) {
+        const sem = props.dropdowns?.semesters || []
+        const semList = Array.isArray(sem) ? sem : Object.values(sem)
+        return semList.filter(s => s.academic_year_id === selectedAy.id)
     }
     
     const sem = props.dropdowns?.semesters || []
-    const semList = Array.isArray(sem) ? sem : Object.values(sem)
-    return semList.filter(s => s.academic_year_id === selectedAy.id)
+    return Array.isArray(sem) ? sem : Object.values(sem)
 }
 
 const majorOptions = computed(() => {
@@ -452,11 +461,28 @@ const handleAcademicYearJoinChange = (record, val) => {
         }
     }
     record.class_academic_year_id = getCalculatedAcademicYearId(record)
+    validateSemester(record)
 }
 
 const handleYearLevelChange = (record, val) => {
     record.year_level = val
     record.class_academic_year_id = getCalculatedAcademicYearId(record)
+    validateSemester(record)
+}
+
+const handleClassAcademicYearChange = (record, val) => {
+    record.class_academic_year_id = val
+    validateSemester(record)
+}
+
+const validateSemester = (record) => {
+    if (record.semester_id) {
+        const semesters = getSemestersForRecord(record)
+        const matched = semesters.find(s => s.id === record.semester_id)
+        if (!matched) {
+            record.semester_id = null
+        }
+    }
 }
 
 const getCalculatedAcademicYearId = (record) => {
@@ -868,7 +894,7 @@ const columns = computed(() => {
                         class="rounded"
                     >
                         <a-select-option v-for="sem in bulkSemesterOptions" :key="sem.id" :value="sem.id">
-                            {{ sem.name }}
+                            ឆមាសទី {{ sem.name }}
                         </a-select-option>
                     </a-select>
 
@@ -1003,6 +1029,7 @@ const columns = computed(() => {
                             show-search
                             placeholder="ឆ្នាំសិក្សា"
                             class="rounded font-bold"
+                            @change="(val) => handleClassAcademicYearChange(record, val)"
                         >
                             <a-select-option v-for="ay in academicYearOptions" :key="ay.id" :value="ay.id">
                                 {{ ay.name }}
@@ -1019,7 +1046,8 @@ const columns = computed(() => {
                             class="rounded"
                         >
                             <a-select-option v-for="sem in getSemestersForRecord(record)" :key="sem.id" :value="sem.id">
-                                {{ sem.name }}
+                           
+                         {{  sem.id   }}  ឆមាសទី {{ sem.name }}
                             </a-select-option>
                         </a-select>
                     </template>
@@ -1108,9 +1136,7 @@ const columns = computed(() => {
         <div class="flex justify-between items-center mt-6">
             <div v-if="previewData.length > 0">
                 <a-checkbox v-model:checked="autoCreateClasses">
-                    <span class="text-slate-600 text-sm font-semibold">
-                        បង្កើតថ្នាក់សិក្សាដែលខ្វះដោយស្វ័យប្រវត្តិ (Auto-create missing classes)
-                    </span>
+                        បង្កើតថ្នាក់សិក្សាដែលខ្វះដោយស្វ័យប្រវត្តិ
                 </a-checkbox>
             </div>
             <div class="flex gap-2" :class="{ 'ml-auto': previewData.length === 0 }">

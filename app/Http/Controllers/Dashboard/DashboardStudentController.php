@@ -31,7 +31,7 @@ class DashboardStudentController extends Controller implements HasMiddleware
         $request = $this->setDefaultAcademicPeriodFilters($request);
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        if (! $user || ! $user->student) {
+        if (!$user || !$user->student) {
             abort(403, 'Student record not found');
         }
         $student = $user->student()->with(['userInformation:id,first_name,last_name,gender,user_id,avatar'])->first();
@@ -39,15 +39,15 @@ class DashboardStudentController extends Controller implements HasMiddleware
             ->whereHas('curriculum')
             ->with(['curriculum.academicYear', 'curriculum.semester'])
             ->get()
-            ->map(fn ($e) => [
+            ->map(fn($e) => [
                 'academic_year_id' => $e->curriculum->academic_year_id ?? null,
                 'academic_year_name' => $e->curriculum->academicYear->name ?? 'N/A',
                 'semester_id' => $e->curriculum->semester_id ?? null,
                 'semester_name' => $e->curriculum->semester->name ?? 'N/A',
                 'year_level' => $e->curriculum->year_level ?? 'N/A',
             ])
-            ->filter(fn ($i) => ! is_null($i['academic_year_id']))
-            ->unique(fn ($i) => $i['academic_year_id'].$i['semester_id'].$i['year_level'])
+            ->filter(fn($i) => !is_null($i['academic_year_id']))
+            ->unique(fn($i) => $i['academic_year_id'] . $i['semester_id'] . $i['year_level'])
             ->values();
         $filters = [
             'academic_year_id' => $request->input('academic_year_id'),
@@ -129,8 +129,8 @@ class DashboardStudentController extends Controller implements HasMiddleware
                             ->pluck('teacher_id')->filter()->unique()->toArray();
                     }
 
-                    if (! empty($teachersInSem)) {
-                        $needsEvaluation = ! $activeForm->isCompletedByStudent($userId, $teachersInSem);
+                    if (!empty($teachersInSem)) {
+                        $needsEvaluation = !$activeForm->isCompletedByStudent($userId, $teachersInSem);
                     } else {
                         $needsEvaluation = true;
                     }
@@ -141,7 +141,7 @@ class DashboardStudentController extends Controller implements HasMiddleware
                     ->where('student_enrollment_id', $selectedEnrollment->id)
                     ->get();
                 $scoresGrouped = $rawScores->groupBy('subject_id');
-                $scores = $scoresGrouped->map(fn ($g) => $g->sum('score'));
+                $scores = $scoresGrouped->map(fn($g) => $g->sum('score'));
 
                 $totalSubjects = $selectedEnrollment->curriculum->subjects->count();
                 $subjectsWithScoresCount = $scores->count();
@@ -150,31 +150,28 @@ class DashboardStudentController extends Controller implements HasMiddleware
                 $hideScores = false;
                 $showEvaluationButton = false;
                 $disableEvaluationButton = false;
-                $noEvaluationForm = ! $activeForm;
+                $noEvaluationForm = !$activeForm;
 
-                if (! $isScoresComplete) {
-                    $hideScores = true;
-                    if ($activeForm && $needsEvaluation) {
-                        $showEvaluationButton = true;
+                // ── គន្លឹះដោះស្រាយ៖ បើគ្មាន Form វាយតម្លៃ ឬ និស្សិតបានវាយតម្លៃរួចរាល់ហើយ ──
+                if ($noEvaluationForm || !$needsEvaluation) {
+                    $hideScores = false;             // បង្ហាញពិន្ទុជានិច្ច មិនខ្វល់ថាចេញគ្រប់ ឬអត់ទេ
+                    $showEvaluationButton = false;   // លាក់ប៊ូតុងវាយតម្លៃចេញ
+                    $disableEvaluationButton = false;
+                } else {
+                    // ករណីនេះមានន័យថា មាន Form ផង និង និស្សិតមិនទាន់បានវាយតម្លៃផង ($needsEvaluation == true)
+                    $hideScores = true;              // ត្រូវលាក់ពិន្ទុទុកសិន
+                    $showEvaluationButton = true;    // បង្ហាញប៊ូតុងឱ្យទៅវាយតម្លៃ
+
+                    if (!$isScoresComplete) {
+                        // បើពិន្ទុមិនទាន់ចេញគ្រប់គ្រាន់ មិនទាន់អនុញ្ញាតឱ្យចុចវាយតម្លៃឡើយ
                         $disableEvaluationButton = true;
                     } else {
-                        $showEvaluationButton = false;
-                    }
-                } else {
-                    if ($noEvaluationForm) {
-                        $hideScores = true;
-                        $showEvaluationButton = false;
-                        $disableEvaluationButton = false;
-                    } elseif ($needsEvaluation) {
-                        $hideScores = true;
-                        $showEvaluationButton = true;
-                        $disableEvaluationButton = false;
-                    } else {
-                        $hideScores = false;
-                        $showEvaluationButton = false;
+                        // បើពិន្ទុចេញគ្រប់អស់ហើយ ទើបបើកឱ្យចុចប៊ូតុងវាយតម្លៃបាន
                         $disableEvaluationButton = false;
                     }
                 }
+
+
 
                 $hasYearSettings = ScoreGradeSetting::exists();
                 $resolverYearId = $hasYearSettings ? $academicYearId : null;
@@ -235,7 +232,7 @@ class DashboardStudentController extends Controller implements HasMiddleware
 
                 // Ranking
                 $rankingData = null;
-                if (! $hideScores) {
+                if (!$hideScores) {
                     $curriculumId = $selectedEnrollment->curriculum_id;
                     $rankings = \App\Models\Educational\Student\StudentEnrollment::where('curriculum_id', $curriculumId)
                         ->leftJoin('scores', 'student_enrollments.id', '=', 'scores.student_enrollment_id')
@@ -245,10 +242,10 @@ class DashboardStudentController extends Controller implements HasMiddleware
                         ->get();
 
                     $totalStudents = $rankings->count();
-                    $studentRank = $rankings->search(fn ($i) => (int) $i->student_id === (int) $student->id);
+                    $studentRank = $rankings->search(fn($i) => (int) $i->student_id === (int) $student->id);
 
-                    $subjectsWithScores = $all_subjects->filter(fn ($s) => $s['score'] !== null);
-                    $scoreValues = $subjectsWithScores->pluck('score')->map(fn ($s) => (float) $s);
+                    $subjectsWithScores = $all_subjects->filter(fn($s) => $s['score'] !== null);
+                    $scoreValues = $subjectsWithScores->pluck('score')->map(fn($s) => (float) $s);
                     $averageScore = $scoreValues->count() > 0 ? $scoreValues->average() : 0.0;
                     $overallGradeInfo = ($averageScore > 0 && $resolverYearId !== null) ? ScoreGradeSetting::resolveGrade($averageScore, (int) $resolverYearId) : null;
 
@@ -272,6 +269,8 @@ class DashboardStudentController extends Controller implements HasMiddleware
                     'no_evaluation_form' => $noEvaluationForm,
                     'evaluation_slug' => $evaluationSlug,
                     'hide_scores' => $hideScores,
+                    'scores_received' => (int) $subjectsWithScoresCount,
+                    'scores_total' => (int) $totalSubjects,
                 ];
             }
 

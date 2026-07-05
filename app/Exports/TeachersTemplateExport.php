@@ -30,7 +30,7 @@ class TeachersTemplateExport implements FromArray, WithColumnWidths, WithHeading
             'Date of Birth (YYYY-MM-DD)',
             'Phone',
             'Email',
-            'Position (teacher/rector/dean/head_of_department/vice_rector)',
+            'Position (teacher/management)',
             'Department Name',
             'Role (optional)',
         ];

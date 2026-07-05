@@ -53,7 +53,9 @@ class TeachersImport implements SkipsOnError, ToCollection, WithHeadingRow
 
             // ── Resolve Position ─────────────────────────────────────────────
             $pos = strtolower(trim($row['position_teacherprincipalhead_of_departmentvice_principal'] ?? 'teacher'));
-            if (! in_array($pos, ['teacher', 'rector', 'dean', 'head_of_department', 'vice_rector', 'principal', 'vice_principal'])) {
+            if ($pos === 'management' || in_array($pos, ['rector', 'dean', 'head_of_department', 'vice_rector', 'principal', 'vice_principal']) || str_contains($pos, 'ថ្នាក់ដឹកនាំ')) {
+                $pos = 'management';
+            } else {
                 $pos = 'teacher';
             }
 

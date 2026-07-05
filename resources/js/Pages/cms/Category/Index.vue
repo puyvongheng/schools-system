@@ -1,5 +1,4 @@
 <template>
-  <AuthenticatedLayout >
           <PageHeader title="Categories">
             <template #extra>
               <BtnCreate v-if="hasPermission('cms.posts.create')" @click="showModal()" 
@@ -54,11 +53,10 @@
             </a-form>
         </div>
       </a-modal>
-  </AuthenticatedLayout>
+  
 </template>
 
 <script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import { reactive } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';

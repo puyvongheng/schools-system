@@ -14,6 +14,7 @@ use App\Traits\HasAcademicPeriodFilters;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
@@ -31,32 +32,38 @@ class EvaluationDashboardController extends Controller implements HasMiddleware
     public function dashboard(Request $request)
     {
         $request = $this->setDefaultAcademicPeriodFilters($request);
+        $academicYearId = $request->academic_year_id ? (int) $request->academic_year_id : null;
+        $semesterId = $request->semester_id ? (int) $request->semester_id : null;
 
-        $query = Evaluation::query()->join('evaluation_forms', 'evaluations.form_id', '=', 'evaluation_forms.id');
-        if ($request->academic_year_id) {
-            $query->where('academic_year_id', $request->academic_year_id);
-        }
-        if ($request->semester_id) {
-            $query->where('semester_id', $request->semester_id);
-        }
+        $cacheKey = 'evaluation_dashboard_data_'.($academicYearId ?? 'all').'_'.($semesterId ?? 'all');
 
-        $query_EvaluationForm = EvaluationForm::where('academic_year_id', $request->academic_year_id)->where('semester_id', $request->semester_id);
+        \App\Services\CacheHelper::registerKey('evaluation_dashboard_keys', $cacheKey);
 
-        // ✅ total all  limit response
-        $total_students_form = (clone $query_EvaluationForm)->sum('response_limit');
+        $evaluationData = Cache::remember($cacheKey, 3600, function () use ($academicYearId, $semesterId) {
 
-        // ✅ teachers count per teacher
-        $total_teachers_have_form = (clone $query_EvaluationForm)
-            ->join('evaluation_form_teachers', 'evaluation_forms.id', '=', 'evaluation_form_teachers.form_id')
-            ->select('evaluation_form_teachers.teacher_id')->groupBy('evaluation_form_teachers.teacher_id')->get()->count();
+            $query = Evaluation::query()->join('evaluation_forms', 'evaluations.form_id', '=', 'evaluation_forms.id');
+            if ($academicYearId) {
+                $query->where('academic_year_id', $academicYearId);
+            }
+            if ($semesterId) {
+                $query->where('semester_id', $semesterId);
+            }
 
-        // total all teacher in db in scholl     total_teachers_have_form / total_teachers_form
-        $total_teachers = Teacher::count();
+            $query_EvaluationForm = EvaluationForm::where('academic_year_id', $academicYearId)->where('semester_id', $semesterId);
 
-        $management_stats = (clone $query_EvaluationForm)->where('evaluator_type', EvaluatorType::MANAGEMENT)->sum('response_limit');
-        $student_stats = (clone $query_EvaluationForm)->where('evaluator_type', EvaluatorType::STUDENT)->sum('response_limit');
+            // ✅ total all  limit response
+            $total_students_form = (clone $query_EvaluationForm)->sum('response_limit');
 
-        $getStats = function () use ($query) {
+            // ✅ teachers count per teacher
+            $total_teachers_have_form = (clone $query_EvaluationForm)
+                ->join('evaluation_form_teachers', 'evaluation_forms.id', '=', 'evaluation_form_teachers.form_id')
+                ->select('evaluation_form_teachers.teacher_id')->groupBy('evaluation_form_teachers.teacher_id')->get()->count();
+
+            // total all teacher in db in school
+            $total_teachers = Teacher::count();
+
+            $management_stats = (clone $query_EvaluationForm)->where('evaluator_type', EvaluatorType::MANAGEMENT)->sum('response_limit');
+            $student_stats = (clone $query_EvaluationForm)->where('evaluator_type', EvaluatorType::STUDENT)->sum('response_limit');
 
             $managementEvaluations = (clone $query)->where('evaluation_forms.evaluator_type', EvaluatorType::MANAGEMENT)->get();
 
@@ -139,36 +146,6 @@ class EvaluationDashboardController extends Controller implements HasMiddleware
             // Top 3 (តម្រៀបពីធំទៅតូច រួចយក ៣ នាក់)
             $teacherStats = $validEvaluations->sortByDesc('avg_score')->take(3)->values();
 
-            // ── ១. ទាញយកគ្រូទាំងអស់ដែលត្រូវបានវាយតម្លៃមកគណនាពិន្ទុ Weighted ──────
-            $evaluatedTeachers = (clone $query)
-                ->select('evaluations.teacher_id', DB::raw('count(DISTINCT evaluations.id) as total_evaluations'))
-                ->with('teacher.userInformation:id,first_name,last_name,latin_first_name,latin_last_name,avatar')
-                ->groupBy('evaluations.teacher_id')
-                ->get()
-                ->map(function ($item) use ($studentAvgs, $managementAvgs) {
-                    $studentAvg = (float) ($studentAvgs[$item->teacher_id] ?? 0);
-                    $managementAvg = (float) ($managementAvgs[$item->teacher_id] ?? 0);
-
-                    // គណនាពិន្ទុ Weighted Average ពិតប្រាកដ
-                    $item->avg_score = round(
-                        EvaluationScore::calculateWeightedAverage($studentAvg, $managementAvg),
-                        2
-                    );
-
-                    $item->grade = EvaluationScore::getScoreTeacher($item->avg_score);
-                    $item->grade_color = EvaluationScore::getGradeColor($item->avg_score);
-
-                    return $item;
-                });
-
-            // ស្វែករកតែគ្រូដែលមានពិន្ទុធំជាង ០ ដើម្បីកុំឱ្យជាប់គ្រូដែលមិនទាន់មានការវាយតម្លៃ
-            $validEvaluations = $evaluatedTeachers->filter(fn ($t) => $t->avg_score > 0);
-
-            // ── ២. ធ្វើការ Sort និងទាញយក Top 3 / Bottom 3 ពី PHP Collection ──────
-
-            // Top 3 — គ្រូដែលមានពិន្ទុ Weighted ខ្ពស់ជាងគេ (Sort ពីធំទៅតូច)
-            $teacherStats = $validEvaluations->sortByDesc('avg_score')->take(3)->values();
-
             // Bottom 3 — គ្រូដែលមានពិន្ទុ Weighted ទាបជាងគេ (Sort ពីតូចទៅធំ)
             $teacherStatsUn = $validEvaluations->sortBy('avg_score')->take(3)->values();
 
@@ -182,66 +159,69 @@ class EvaluationDashboardController extends Controller implements HasMiddleware
                 ->groupBy('departments.id', 'departments.name')
                 ->get();
 
-            return [
-                // count អ្នវាយតម្លែ
-                'totalEvaluationsManagement' => $totalEvaluationsManagement,
-                'totalEvaluationsStudent' => $totalEvaluationsStudent,
+            // ទាញទិន្នន័យសង្ខេបតាម year_level (ឆ្នាំទី១ ដល់ ឆ្នាំទី៤)
+            $dbData = DB::table('evaluation_forms')
+                ->where('evaluation_forms.academic_year_id', $academicYearId)
+                ->where('evaluation_forms.semester_id', $semesterId)
+                ->where('evaluation_forms.evaluator_type', EvaluatorType::STUDENT)
+                ->select(
+                    'evaluation_forms.year_level',
+                    DB::raw('SUM(DISTINCT evaluation_forms.response_limit) as total_student'),
+                    DB::raw('COUNT(evaluations.id) as joined_student')
+                )
+                ->leftJoin('evaluations', 'evaluations.form_id', '=', 'evaluation_forms.id')
+                ->whereIn('evaluation_forms.year_level', [1, 2, 3, 4])
+                ->groupBy('evaluation_forms.year_level')
+                ->get()
+                ->keyBy('year_level');
 
-                //
-                'shiftStats' => $shiftStats,
-                'teacherStats' => $teacherStats,
-                'teacherStatsUn' => $teacherStatsUn,
-                'departmentStats' => $departmentStats,
-            ];
-        };
+            // ២. បង្កើត Loop ឆ្នាំទី ១ ដល់ ៤ ជានិច្ច
+            $years = [1, 2, 3, 4];
+            $yearSummary = collect($years)->map(function ($year) use ($dbData) {
+                $dataForYear = $dbData->get($year);
 
-        $academicYears = AcademicYear::getCachedList();
-        $semesters = $request->academic_year_id ? Semester::getCachedList($request->academic_year_id) : [];
-
-        // ទាញទិន្នន័យសង្ខេបតាម year_level (ឆ្នាំទី១ ដល់ ឆ្នាំទី៤)
-        // ១. ទាញទិន្នន័យពី Database ធម្មតា (រក្សាទុកកូដចាស់របស់បង)
-        $dbData = DB::table('evaluation_forms')
-            ->where('evaluation_forms.academic_year_id', $request->academic_year_id)
-            ->where('evaluation_forms.semester_id', $request->semester_id)
-            ->where('evaluation_forms.evaluator_type', EvaluatorType::STUDENT) // ថែមត្រង់កន្លែងនេះបង
-
-            ->select(
-                'evaluation_forms.year_level',
-                DB::raw('SUM(DISTINCT evaluation_forms.response_limit) as total_student'),
-                DB::raw('COUNT(evaluations.id) as joined_student')
-            )
-            ->leftJoin('evaluations', 'evaluations.form_id', '=', 'evaluation_forms.id')
-            ->whereIn('evaluation_forms.year_level', [1, 2, 3, 4])
-            ->groupBy('evaluation_forms.year_level')
-            ->get()
-            ->keyBy('year_level');
-
-        // ២. បង្កើត Loop ឆ្នាំទី ១ ដល់ ៤ ជានិច្ច
-        $years = [1, 2, 3, 4];
-        $yearSummary = collect($years)->map(function ($year) use ($dbData) {
-            $dataForYear = $dbData->get($year);
+                return [
+                    'year' => $year,
+                    'total_student' => $dataForYear ? (int) $dataForYear->total_student : 0,
+                    'joined_student' => $dataForYear ? (int) $dataForYear->joined_student : 0,
+                ];
+            })->values()->toArray();
 
             return [
-                'year' => $year,
-                'total_student' => $dataForYear ? (int) $dataForYear->total_student : 0,
-                'joined_student' => $dataForYear ? (int) $dataForYear->joined_student : 0,
+                'stats' => [
+                    'totalEvaluationsManagement' => $totalEvaluationsManagement,
+                    'totalEvaluationsStudent' => $totalEvaluationsStudent,
+                    'shiftStats' => $shiftStats,
+                    'teacherStats' => $teacherStats,
+                    'teacherStatsUn' => $teacherStatsUn,
+                    'departmentStats' => $departmentStats,
+                ],
+                'limit' => $total_students_form,
+                'total_teachers' => $total_teachers,
+                'total_teachers_have_form' => $total_teachers_have_form,
+                'management_limit' => $management_stats,
+                'student_limit' => $student_stats,
+                'yearSummary' => $yearSummary,
             ];
         });
 
+        $academicYears = AcademicYear::getCachedList();
+        $semesters = $academicYearId ? Semester::getCachedList($academicYearId) : [];
+
         return Inertia::render('Educational/Evaluation/Dashboard', [
-            'stats' => Inertia::defer($getStats),
+            'stats' => Inertia::defer(fn () => $evaluationData['stats']),
             'filters' => [
-                'academic_year_id' => $request->academic_year_id ? (int) $request->academic_year_id : null,
-                'semester_id' => $request->semester_id ? (int) $request->semester_id : null,
+                'academic_year_id' => $academicYearId,
+                'semester_id' => $semesterId,
             ],
-            'limit' => $total_students_form,
-            'total_teachers' => $total_teachers,
-            'total_teachers_have_form' => $total_teachers_have_form,
-            'management_limit' => $management_stats,
-            'student_limit' => $student_stats,
+            'limit' => $evaluationData['limit'],
+            'total_teachers' => $evaluationData['total_teachers'],
+            'total_teachers_have_form' => $evaluationData['total_teachers_have_form'],
+            'management_limit' => $evaluationData['management_limit'],
+            'student_limit' => $evaluationData['student_limit'],
             'academicYears' => $academicYears,
             'semesters' => $semesters,
-            'yearSummary' => $yearSummary,
+            'yearSummary' => Inertia::defer(fn () => $evaluationData['yearSummary']),
         ]);
     }
 

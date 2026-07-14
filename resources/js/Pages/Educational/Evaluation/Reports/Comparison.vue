@@ -56,15 +56,15 @@ const filterData = reactive({
 // CHART DATA
 const barSeries = computed(() => [
   {
-    name: 'ពិន្ទុមធ្យម (Avg Score)',
+    name: t('avg_score'),
     data: (props.comparisonData || []).map(item => parseFloat(item.avg_score).toFixed(2))
   },
   {
-    name: 'និស្សិតចូលរួម % (Student Participation %)',
+    name: t('student_participation_percent'),
     data: (props.comparisonData || []).map(item => item.student_limit > 0 ? Math.round((item.student_response_count / item.student_limit) * 100) : 0)
   },
   {
-    name: 'ថ្នាក់ដឹកនាំចូលរួម % (Mgt Participation %)',
+    name: t('management_participation_percent'),
     data: (props.comparisonData || []).map(item => item.management_limit > 0 ? Math.round((item.management_response_count / item.management_limit) * 100) : 0)
   }
 ])
@@ -136,7 +136,7 @@ const barOptions = computed(() => {
 
        // ថែម Title នៅត្រង់នេះ
   title: {
-    text: 'Faculty Quality Benchmark', // ឈ្មោះ Title
+    text: t('faculty_quality_benchmark'), // ឈ្មោះ Title
     align: 'left', // អាចដូរជា 'center' ឬ 'right'
     offsetX: 0,
     offsetY: 0,
@@ -184,7 +184,7 @@ const barOptions = computed(() => {
         max: 5,
         tickAmount: 5,
         title: {
-          text: 'ពិន្ទុមធ្យម (Avg Score / 5)',
+          text: t('avg_score_out_of_5'),
           style: { color: isDark ? '#93c5fd' : '#4f46e5', fontWeight: 700 }
         },
         labels: { style: { colors: textColor, fontWeight: 600 } }
@@ -232,7 +232,7 @@ const barOptions = computed(() => {
         formatter: function (y, { seriesIndex }) {
           if (typeof y !== "undefined") {
             if (seriesIndex === 0) {
-              return y.toFixed(2) + " ពិន្ទុ/5";
+              return y.toFixed(2) + " ពិន្ទុ/៥";
             } else {
               return y.toFixed(0) + "%";
             }
@@ -270,6 +270,37 @@ const globalAvgScore = computed(() => {
   if (data.length === 0) return '0.00'
   const sum = data.reduce((acc, item) => acc + parseFloat(item.avg_score), 0)
   return (sum / data.length).toFixed(2)
+})
+
+const summaryData = computed(() => {
+  const data = props.comparisonData || [];
+  if (data.length === 0) return null;
+  
+  const totalFaculties = data.length;
+  const studentResponse = data.reduce((sum, item) => sum + (item.student_response_count || 0), 0);
+  const studentLimit = data.reduce((sum, item) => sum + (item.student_limit || 0), 0);
+  const studentPercent = studentLimit > 0 ? Math.round((studentResponse / studentLimit) * 100) + '%' : '0%';
+  
+  const managementResponse = data.reduce((sum, item) => sum + (item.management_response_count || 0), 0);
+  const managementLimit = data.reduce((sum, item) => sum + (item.management_limit || 0), 0);
+  const managementPercent = managementLimit > 0 ? Math.round((managementResponse / managementLimit) * 100) + '%' : '0%';
+  
+  const totalPoints = data.reduce((sum, item) => sum + (item.total_points || 0), 0);
+  const avgScore = globalAvgScore.value;
+  const grade = getGrade(avgScore);
+  
+  return {
+    totalFaculties,
+    studentResponse,
+    studentLimit,
+    studentPercent,
+    managementResponse,
+    managementLimit,
+    managementPercent,
+    totalPoints,
+    avgScore,
+    grade
+  };
 })
 
 // HANDLERS
@@ -339,7 +370,7 @@ const handlePrint = () => {
       <PageHeader
         :title="t('faculty_comparison_title')" >
         <template #extra>
-            <a-space v-if="hasPermission('evaluations.evaluationreports.export')">
+            <!-- <a-space v-if="hasPermission('evaluations.evaluationreports.export')">
               <PdfExporter 
                 :pdf-url="route('evaluation.reports.exportComparison', { ...filterData, format: 'xlsx' })" 
                 :show-drawer="false"
@@ -355,7 +386,7 @@ const handlePrint = () => {
               </PdfExporter>
             </a-space>
 
-      
+       -->
 
      
         </template>
@@ -473,10 +504,10 @@ const handlePrint = () => {
           <tr>
             <th style="width: 80px;">{{ t('rank_label') }}</th>
             <th>{{ t('faculty') }}</th>
-            <th style="width: 130px;">និស្សិតចូលរួម</th>
-            <th style="width: 100px;">ស្ថានភាព</th>
-            <th style="width: 130px;">ថ្នាក់ដឹកនាំចូលរួម</th>
-            <th style="width: 100px;">ស្ថានភាព</th>
+            <th style="width: 130px;">{{ t('student_participation') }}</th>
+            <th style="width: 100px;">{{ t('status') }}</th>
+            <th style="width: 130px;">{{ t('management_participation_label') }}</th>
+            <th style="width: 100px;">{{ t('status') }}</th>
             <th style="width: 150px;">{{ t('points_earned') }}</th>
             <th style="width: 150px;">{{ t('average_label') }}</th>
             <th style="width: 150px;">{{ t('grade_label') }}</th>
@@ -491,14 +522,14 @@ const handlePrint = () => {
             <td class="text-center" style="font-size: 11px;">{{ item.student_response_count }} / {{ item.student_limit || 0 }}</td>
             <td class="text-center">
               <span v-if="item.student_limit > 0" :class="['print-badge', (item.student_response_count / item.student_limit) >= 0.5 ? 'gold-badge' : 'red-badge']" style="font-size: 10px;">
-                 {{ (item.student_response_count / item.student_limit) >= 0.5 ? 'គួរឲ្យទុកចិត្ត' : ((item.student_response_count / item.student_limit) >= 0.3 ? 'អាចប្រើបាន' : 'មិនគ្រប់គ្រាន់') }}
+                 {{ (item.student_response_count / item.student_limit) >= 0.5 ? t('reliable') : ((item.student_response_count / item.student_limit) >= 0.3 ? t('usable') : t('insufficient')) }}
               </span>
               <span v-else class="print-badge" style="background:#f1f5f9; color:#94a3b8; font-size: 10px;">N/A</span>
             </td>
             <td class="text-center" style="font-size: 11px;">{{ item.management_response_count }} / {{ item.management_limit || 0 }}</td>
             <td class="text-center">
               <span v-if="item.management_limit > 0" :class="['print-badge', (item.management_response_count / item.management_limit) >= 0.5 ? 'gold-badge' : 'red-badge']" style="font-size: 10px;">
-                 {{ (item.management_response_count / item.management_limit) >= 0.5 ? 'គួរឲ្យទុកចិត្ត' : ((item.management_response_count / item.management_limit) >= 0.3 ? 'អាចប្រើបាន' : 'មិនគ្រប់គ្រាន់') }}
+                 {{ (item.management_response_count / item.management_limit) >= 0.5 ? t('reliable') : ((item.management_response_count / item.management_limit) >= 0.3 ? t('usable') : t('insufficient')) }}
               </span>
               <span v-else class="print-badge" style="background:#f1f5f9; color:#94a3b8; font-size: 10px;">N/A</span>
             </td>
@@ -515,7 +546,7 @@ const handlePrint = () => {
           </tr>
           <tr v-if="summaryData" style="background-color: #f8fafc; border-top: 2px solid #cbd5e1;">
             <td colspan="2" class="text-right font-bold" style="padding-right: 16px;">
-              សរុប (មហាវិទ្យាល័យ: {{ summaryData.totalFaculties }})
+              {{ t('total') }} ({{ t('faculties') }}: {{ summaryData.totalFaculties }})
             </td>
             <td class="text-center font-bold" style="font-size: 11px;">
               {{ summaryData.studentResponse }} / {{ summaryData.studentLimit }}

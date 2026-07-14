@@ -31,8 +31,8 @@ const departmentName = computed(() =>
 
 <template>
   <!-- Teacher Hero Banner — works in both light & dark mode -->
-  <div class="relative overflow-hidden rounded-3xl shadow-2xl"
-    style="background: linear-gradient(135deg, #042f2e 0%, #065f46 40%, #047857 70%, #059669 100%);">
+  <div class="relative overflow-hidden rounded-3xl "
+    style="background-color: #3ea3dc";>
 
     <!-- Main content row -->
     <div class="relative z-10 p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6">
@@ -45,12 +45,12 @@ const departmentName = computed(() =>
           :size="120"
           shape="square"
           :is-online="true"
-          class="!rounded-2xl"
-          style="box-shadow: 0 0 0 3px rgba(52,211,153,0.5), 0 16px 32px rgba(0,0,0,0.35);"
         />
        
       </div>
 
+    
+    
       <!-- Teacher Info -->
       <div class="flex-1 text-center sm:text-left min-w-0">
         <!-- Code badge -->

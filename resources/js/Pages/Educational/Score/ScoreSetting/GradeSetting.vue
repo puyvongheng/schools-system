@@ -91,10 +91,8 @@ const seedDefaults = () => {
 const gradeCols = computed(() => [
     { title: t('grade'),       dataIndex: 'grade',       align: 'center', width: 80 },
     { title: t('min_score'),   dataIndex: 'min_score',   align: 'center' },
-    { title: t('max_score'), dataIndex: 'max_score',   align: 'center' },
-    { title: t('gpa'),          dataIndex: 'grade_point', align: 'center' },
-    { title: t('description'),  dataIndex: 'description' },
-    { title: t('pass_fail'),  dataIndex: 'is_passing',  align: 'center', width: 110 },
+    { title: t('max_score'),   dataIndex: 'max_score',   align: 'center' },
+    { title: t('pass_fail'),   dataIndex: 'is_passing',  align: 'center', width: 110 },
     ...(hasPermission(['scores.scoressettings.edit', 'scores.scoressettings.delete']) ? [{
         title: t('action'),
         dataIndex: 'actions',
@@ -158,21 +156,17 @@ const gradeCols = computed(() => [
             @ok="submitGrade" :ok-text="t('save')" :cancel-text="t('cancel')" centered width="520px">
             <a-form layout="vertical" class="mt-4">
                 <a-row :gutter="16">
-                    <a-col :xs="24" :sm="8">
+                    <a-col :xs="24" :sm="12">
                         <a-form-item :label="t('grade_label')">
                             <a-input v-model:value="gradeForm.grade"
                                 placeholder="A, B+, B, C..." size="large"
                                 style="font-weight:800; font-size:18px; text-align:center" />
                         </a-form-item>
                     </a-col>
-                    <a-col :xs="24" :sm="8">
-                        <a-form-item :label="t('gpa_label')">
-                            <a-input-number v-model:value="gradeForm.grade_point"
-                                :min="0" :max="4" :step="0.5" :precision="2"
-                                class="w-full" size="large" />
-                        </a-form-item>
-                    </a-col>
-                    <a-col :xs="24" :sm="8">
+                    
+                    <a-input-number v-show="false" v-model:value="gradeForm.grade_point" />
+
+                    <a-col :xs="24" :sm="12">
                         <a-form-item :label="t('is_passing_label')">
                             <a-switch v-model:checked="gradeForm.is_passing"
                                 :checked-children="t('passed')" :un-checked-children="t('failed')" />
@@ -195,12 +189,6 @@ const gradeCols = computed(() => [
                     </a-col>
                 </a-row>
 
-
-
-                <a-form-item :label="t('description')">
-                    <a-input v-model:value="gradeForm.description" :placeholder="t('ph_grade_description_example')" />
-                </a-form-item>
-
                 <!-- Preview chip -->
                 <div class="grade-preview" :style="{ borderColor: gradeColor(gradeForm.grade) }">
                     <span class="gp-letter" :style="{ color: gradeColor(gradeForm.grade) }">
@@ -208,7 +196,6 @@ const gradeCols = computed(() => [
                     </span>
                     <div class="gp-info">
                         <div>{{ gradeForm.min_score }} – {{ gradeForm.max_score }}%</div>
-                        <div>GPA {{ gradeForm.grade_point }}</div>
                         <a-tag size="small" :color="gradeForm.is_passing ? 'success' : 'error'">
                             {{ gradeForm.is_passing ? t('passed') : t('failed') }}
                         </a-tag>

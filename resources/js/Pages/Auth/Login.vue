@@ -154,7 +154,7 @@ const submit = () => {
               class="mb-4"
             >
               <template #label>
-            អ៊ីមែល (Email)
+            អ៊ីមែល 
               </template>
               <a-input 
                 v-model:value="form.email" 
@@ -173,7 +173,7 @@ const submit = () => {
               class="mb-6"
             >
               <template #label>
-      លេខសម្ងាត់ (Password)
+      លេខសម្ងាត់ 
               </template>
               <a-input-password 
                 v-model:value="form.password" 

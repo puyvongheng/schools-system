@@ -404,7 +404,7 @@ const columns = computed(() => {
         <!-- Preview Toggle -->
         <div v-if="previewData.length > 0" class="flex justify-between items-center my-4 p-3 rounded-xl">
             <div class="flex items-center gap-2">
-                បង្ហាញការពិនិត្យមើលទិន្នន័យ (Show Preview Table)
+                បង្ហាញការពិនិត្យមើលទិន្នន័យ
             </div>
             <a-switch v-model:checked="showPreview" checked-children="បើក" un-checked-children="បិទ" />
         </div>
@@ -424,7 +424,7 @@ const columns = computed(() => {
                         @click="addNewRow" 
                         class="rounded font-bold bg-emerald-600 border-none hover:bg-emerald-500 text-white"
                     >
-                        ➕ បន្ថែមជួរដេក (Add Row)
+                        ➕ បន្ថែមជួរដេក
                     </a-button>
                     <a-button 
                         type="dashed" 
@@ -433,7 +433,7 @@ const columns = computed(() => {
                         @click="handleCheckData" 
                         class="rounded font-bold"
                     >
-                        ផ្ទៀងផ្ទាត់ទិន្នន័យឡើងវិញ (Re-verify Data)
+                        ផ្ទៀងផ្ទាត់ទិន្នន័យឡើងវិញ 
                     </a-button>
                     <a-button 
                         v-if="hasImported" 
@@ -466,8 +466,8 @@ const columns = computed(() => {
                         allow-clear
                         class="rounded"
                     >
-                        <a-select-option value="teacher">គ្រូបង្រៀន (Teacher)</a-select-option>
-                        <a-select-option value="management">ថ្នាក់ដឹកនាំ (Management)</a-select-option>
+                        <a-select-option value="teacher">គ្រូបង្រៀន </a-select-option>
+                        <a-select-option value="management">ថ្នាក់ដឹកនាំ </a-select-option>
                     </a-select>
 
                     <!-- Department -->
@@ -518,8 +518,8 @@ const columns = computed(() => {
                     </template>
                     <template v-if="column.key === 'name_en'">
                         <div class="flex gap-1">
-                            <a-input v-model:value="record.latin_last_name" size="small" placeholder="Last" class="rounded" />
-                            <a-input v-model:value="record.latin_first_name" size="small" placeholder="First" class="rounded font-bold uppercase" />
+                            <a-input v-model:value="record.last_name_latin" size="small" placeholder="Last" class="rounded" />
+                            <a-input v-model:value="record.first_name_latin" size="small" placeholder="First" class="rounded font-bold uppercase" />
                         </div>
                     </template>
                     <template v-if="column.key === 'email'">
@@ -532,15 +532,22 @@ const columns = computed(() => {
                         </a-select>
                     </template>
                     <template v-if="column.key === 'dob'">
-                        <a-input v-model:value="record.dob" size="small" placeholder="YYYY-MM-DD" class="rounded" />
+                        <a-date-picker 
+                            v-model:value="record.dob" 
+                            size="small" 
+                            value-format="YYYY-MM-DD" 
+                            placeholder="YYYY-MM-DD" 
+                            style="width: 100%" 
+                            class="rounded" 
+                        />
                     </template>
                     <template v-if="column.key === 'phone'">
                         <a-input v-model:value="record.phone" size="small" class="rounded" />
                     </template>
                     <template v-if="column.key === 'position'">
                         <a-select v-model:value="record.position" size="small" style="width: 100%" class="rounded">
-                            <a-select-option value="teacher">គ្រូបង្រៀន (Teacher)</a-select-option>
-                            <a-select-option value="management">ថ្នាក់ដឹកនាំ (Management)</a-select-option>
+                            <a-select-option value="teacher">គ្រូបង្រៀន </a-select-option>
+                            <a-select-option value="management">ថ្នាក់ដឹកនាំ </a-select-option>
                         </a-select>
                     </template>
                     <template v-if="column.key === 'department'">
@@ -593,7 +600,7 @@ const columns = computed(() => {
                 @click="handlePreview" 
                 class="rounded-lg bg-indigo-600 border-none hover:bg-indigo-500"
             >
-                👁️ ពិនិត្យទិន្នន័យជាមុន (Preview)
+               ពិនិត្យទិន្នន័យជាមុន 
             </a-button>
 
             <!-- Button to Save/Import -->
@@ -604,7 +611,7 @@ const columns = computed(() => {
                 @click="handleFinalImport" 
                 class="rounded-lg bg-green-600 border-none hover:bg-green-500"
             >
-                <CloudUploadOutlined /> យល់ព្រមនាំចូល (Import Now)
+                <CloudUploadOutlined /> យល់ព្រមនាំចូល
             </a-button>
         </div>
     </a-modal>

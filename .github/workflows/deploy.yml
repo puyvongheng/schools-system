@@ -1,44 +1,44 @@
-name: 🚀 Deploy Website to Namecheap
+# name: 🚀 Deploy Website to Namecheap
 
-on:
-  push:
-    branches:
-      - main # កែទៅជា master បើសិនជាគម្រោងរបស់បងប្រើ master branch
+# on:
+#   push:
+#     branches:
+#       - main # កែទៅជា master បើសិនជាគម្រោងរបស់បងប្រើ master branch
 
-jobs:
-  web-deploy:
-    name: 🎉 Deploying latest code
-    runs-on: ubuntu-latest
-    steps:
-    - name: 🚚 Get latest code
-      uses: actions/checkout@v4
+# jobs:
+#   web-deploy:
+#     name: 🎉 Deploying latest code
+#     runs-on: ubuntu-latest
+#     steps:
+#     - name: 🚚 Get latest code
+#       uses: actions/checkout@v4
 
-    - name: 🛠️ Setup PHP Environment
-      uses: shivammathur/setup-php@v2
-      with:
-        php-version: '8.2' # កែតម្រូវទៅតាមជំនាន់ PHP នៃគម្រោងរបស់បង
-        extensions: mbstring, xml, ctype, iconv, json
+#     - name: 🛠️ Setup PHP Environment
+#       uses: shivammathur/setup-php@v2
+#       with:
+#         php-version: '8.2' # កែតម្រូវទៅតាមជំនាន់ PHP នៃគម្រោងរបស់បង
+#         extensions: mbstring, xml, ctype, iconv, json
 
-    - name: 📦 Install Composer Dependencies
-      run: |
-        composer install --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
+#     - name: 📦 Install Composer Dependencies
+#       run: |
+#         composer install --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
 
-    - name: 🗺️ Generate Ziggy Routes
-      run: |
-        php artisan ziggy:generate
+#     - name: 🗺️ Generate Ziggy Routes
+#       run: |
+#         php artisan ziggy:generate
 
-    - name: 🏗️ Install NPM Dependencies & Build
-      run: |
-        npm install --legacy-peer-deps
-        npm run build
+#     - name: 🏗️ Install NPM Dependencies & Build
+#       run: |
+#         npm install --legacy-peer-deps
+#         npm run build
 
-    - name: 📂 Upload files via FTP
-      uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-      with:
-        server: ${{ secrets.FTP_SERVER }}
-        username: ${{ secrets.FTP_USERNAME }}
-        password: ${{ secrets.FTP_PASSWORD }}
-        server-dir: ${{ secrets.FTP_DIR }}
+#     - name: 📂 Upload files via FTP
+#       uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+#       with:
+#         server: ${{ secrets.FTP_SERVER }}
+#         username: ${{ secrets.FTP_USERNAME }}
+#         password: ${{ secrets.FTP_PASSWORD }}
+#         server-dir: ${{ secrets.FTP_DIR }}
 
 
         

@@ -52,13 +52,13 @@ const refresh = () => {
 
 const clearLogs = () => {
     Modal.confirm({
-        title: 'Delete all system logs?',
-        content: 'This will clear the laravel.log file.',
-        okText: 'Yes, clear logs',
+        title: t('system_delete_logs_confirm_title') || 'Delete all system logs?',
+        content: t('system_delete_logs_confirm_content') || 'This will clear the laravel.log file.',
+        okText: t('system_delete_logs_confirm_ok') || 'Yes, clear logs',
         okType: 'danger',
         onOk() {
             router.delete(route('system.logs.clear'), {
-                onSuccess: () => message.success('Logs cleared')
+                onSuccess: () => message.success(t('system_logs_cleared') || 'Logs cleared')
             });
         }
     });
@@ -68,14 +68,34 @@ const executeCommand = (cmd) => {
     runningCommand.value = cmd;
     router.post(route('system.command.run'), { command: cmd }, {
         onSuccess: () => {
-            message.success(`Command ${cmd} successful`);
+            message.success(t('system_command_success', { cmd }) || `Command ${cmd} successful`);
             runningCommand.value = null;
         },
         onError: (err) => {
-            message.error(`Failed: ${Object.values(err)[0]}`);
+            message.error(t('system_command_failed', { err: Object.values(err)[0] }) || `Failed: ${Object.values(err)[0]}`);
             runningCommand.value = null;
         }
     });
+};
+
+const translateErrorType = (type) => {
+    switch (type) {
+        case 'ERROR': return t('system_level_error') || 'កំហុស (ERROR)';
+        case 'WARNING': return t('system_level_warning') || 'ការព្រមាន (WARNING)';
+        case 'INFO': return t('system_level_info') || 'ព័ត៌មាន (INFO)';
+        case 'DEBUG': return t('system_level_debug') || 'សាកល្បង (DEBUG)';
+        default: return type;
+    }
+};
+
+const translateTableName = (table) => {
+    switch (table) {
+        case 'users': return t('system_table_users') || 'អ្នកប្រើប្រាស់ (Users)';
+        case 'sessions': return t('system_table_sessions') || 'វគ្គសកម្ម (Sessions)';
+        case 'tbl_teachers': return t('system_table_teachers') || 'សាស្រ្តាចារ្យ (Teachers)';
+        case 'tbl_students': return t('system_table_students') || 'និស្សិត (Students)';
+        default: return table;
+    }
 };
 
 // --- Charts Logic ---
@@ -86,10 +106,10 @@ const activityOptions = computed(() => ({
     colors: ['#1890ff'],
     fill: { type: 'gradient', gradient: { opacityFrom: 0.6, opacityTo: 0.1 } }
 }));
-const activitySeries = computed(() => [{ name: 'Growth', data: Array.isArray(props.charts?.activity) ? props.charts.activity.map(i => i.users) : [] }]);
+const activitySeries = computed(() => [{ name: t('system_user_growth'), data: Array.isArray(props.charts?.activity) ? props.charts.activity.map(i => i.users) : [] }]);
 
 const errorOptions = computed(() => ({
-    labels: Array.isArray(props.charts?.errors) ? props.charts.errors.map(i => i.type) : [],
+    labels: Array.isArray(props.charts?.errors) ? props.charts.errors.map(i => translateErrorType(i.type)) : [],
     colors: ['#ff4d4f', '#faad14', '#1890ff', '#8c8c8c'],
     legend: { position: 'bottom' }
 }));
@@ -97,11 +117,11 @@ const errorSeries = computed(() => Array.isArray(props.charts?.errors) ? props.c
 
 const dbOptions = computed(() => ({
     chart: { toolbar: { show: false } },
-    xaxis: { categories: Array.isArray(props.charts?.db_stats) ? props.charts.db_stats.map(i => i.table) : [] },
+    xaxis: { categories: Array.isArray(props.charts?.db_stats) ? props.charts.db_stats.map(i => translateTableName(i.table)) : [] },
     colors: ['#52c41a'],
     plotOptions: { bar: { borderRadius: 4, horizontal: true } }
 }));
-const dbSeries = computed(() => [{ name: 'Rows', data: Array.isArray(props.charts?.db_stats) ? props.charts.db_stats.map(i => i.count) : [] }]);
+const dbSeries = computed(() => [{ name: t('system_db_rows'), data: Array.isArray(props.charts?.db_stats) ? props.charts.db_stats.map(i => i.count) : [] }]);
 
 const getLevelColor = (level) => {
     switch (level) {
@@ -123,11 +143,11 @@ const getLevelColor = (level) => {
                 <a-space>
                     <a-button @click="refresh" :loading="refreshing" type="primary" shape="round">
                         <template #icon><SyncOutlined /></template>
-                        Refresh Intelligence
+                        {{ t('refresh_intelligence') }}
                     </a-button>
                     <a-button danger @click="clearLogs" shape="round">
                         <template #icon><DeleteOutlined /></template>
-                        Flush Logs
+                        {{ t('flush_logs') }}
                     </a-button>
                 </a-space>
             </template>
@@ -159,14 +179,14 @@ const getLevelColor = (level) => {
             <a-row :gutter="[24, 24]" style="margin-bottom: 24px">
                 <a-col :xs="24" :md="6">
                     <a-card hoverable>
-                        <a-statistic title="Total Users" :value="stats.total_users">
+                        <a-statistic :title="t('system_total_users')" :value="stats.total_users">
                             <template #prefix><TeamOutlined style="color: #1890ff" /></template>
                         </a-statistic>
                     </a-card>
                 </a-col>
                 <a-col :xs="24" :md="6">
                     <a-card hoverable>
-                        <a-statistic title="Queue Pending" :value="queue_stats.pending">
+                        <a-statistic :title="t('system_queue_pending')" :value="queue_stats.pending">
                             <template #prefix><RocketOutlined style="color: #faad14" /></template>
                         </a-statistic>
                     </a-card>
@@ -174,7 +194,7 @@ const getLevelColor = (level) => {
                 <a-col :xs="24" :md="6">
                     <Link :href="route('system.failed-jobs')">
                         <a-card hoverable>
-                            <a-statistic title="Failed Jobs" :value="queue_stats.failed">
+                            <a-statistic :title="t('system_failed_jobs')" :value="queue_stats.failed">
                                 <template #prefix><BugOutlined style="color: #f5222d;" /></template>
                             </a-statistic>
                         </a-card>
@@ -182,9 +202,9 @@ const getLevelColor = (level) => {
                 </a-col>
                  <a-col :xs="24" :md="6">
                     <a-card hoverable>
-                        <a-typography-text type="secondary">Storage Usage</a-typography-text>
+                        <a-typography-text type="secondary">{{ t('system_storage_usage') }}</a-typography-text>
                         <a-progress :percent="stats.disk_used_percent" status="active" />
-                        <div style="font-size: 11px; color: #8c8c8c">{{ stats.disk_free }} Available</div>
+                        <div style="font-size: 11px; color: #8c8c8c">{{ stats.disk_free }} {{ t('system_available') }}</div>
                     </a-card>
                 </a-col>
             </a-row>
@@ -194,11 +214,11 @@ const getLevelColor = (level) => {
                 <a-col :xs="24" :lg="16">
                     <a-space direction="vertical" style="width: 100%" size="large">
                         
-                        <a-card title="Logs Activity (Who did what)">
+                        <a-card :title="t('system_logs_activity')">
                             <template #extra>
                                 <a-space>
                                     <HistoryOutlined />
-                                    <a-button type="link" size="small" @click="$inertia.visit(route('system.activities.index'))">View All</a-button>
+                                    <a-button type="link" size="small" @click="$inertia.visit(route('system.activities.index'))">{{ t('system_view_all') }}</a-button>
   
                                 </a-space>
                             </template>
@@ -225,18 +245,18 @@ const getLevelColor = (level) => {
                     m Charts -->
                         <a-row :gutter="[24, 24]">
                             <a-col :span="12">
-                                <a-card title="Error Intelligence">
+                                <a-card :title="t('system_error_intelligence')">
                                     <template #extra>
                                         <a-space>
                                             <WarningOutlined />
-                                            <a-button type="link" size="small" @click="$inertia.visit(route('system.errors'))">View Details</a-button>
+                                            <a-button type="link" size="small" @click="$inertia.visit(route('system.errors'))">{{ t('system_view_details') }}</a-button>
                                         </a-space>
                                     </template>
                                     <VueApexCharts height="200" type="donut" :options="errorOptions" :series="errorSeries" />
                                 </a-card>
                             </a-col>
                             <a-col :span="12">
-                                <a-card title="Database Health">
+                                <a-card :title="t('system_database_health')">
                                     <template #extra><DatabaseOutlined /></template>
                                     <VueApexCharts height="200" type="bar" :options="dbOptions" :series="dbSeries" />
                                 </a-card>
@@ -244,7 +264,7 @@ const getLevelColor = (level) => {
                         </a-row>
 
                         <!-- Event Logs -->
-                        <a-card title="Recent System Events">
+                        <a-card :title="t('system_recent_events')">
                             <a-list size="small" :data-source="logs" :pagination="{ pageSize: 5 }">
                                 <template #renderItem="{ item }">
                                     <a-list-item>
@@ -272,33 +292,33 @@ const getLevelColor = (level) => {
                     <a-space direction="vertical" style="width: 100%" size="large">
                         
                       
-
+ 
                         <!-- Artisan Commands -->
-                        <a-card title="Maintenance Commands">
+                        <a-card :title="t('system_maintenance_commands')">
                             <template #extra><RocketOutlined /></template>
                             <a-space direction="vertical" style="width: 100%">
-                                <a-button block @click="executeCommand('cache:clear')" :loading="runningCommand === 'cache:clear'">Clear All Cache</a-button>
-                                <a-button block @click="executeCommand('optimize')" :loading="runningCommand === 'optimize'">Optimize System</a-button>
-                                <a-button block @click="executeCommand('route:clear')" :loading="runningCommand === 'route:clear'">Clear Routes</a-button>
-                                <a-button block @click="executeCommand('view:clear')" :loading="runningCommand === 'view:clear'">Clear View Cache</a-button>
+                                <a-button block @click="executeCommand('cache:clear')" :loading="runningCommand === 'cache:clear'">{{ t('system_clear_all_cache') }}</a-button>
+                                <a-button block @click="executeCommand('optimize')" :loading="runningCommand === 'optimize'">{{ t('system_optimize') }}</a-button>
+                                <a-button block @click="executeCommand('route:clear')" :loading="runningCommand === 'route:clear'">{{ t('system_clear_routes') }}</a-button>
+                                <a-button block @click="executeCommand('view:clear')" :loading="runningCommand === 'view:clear'">{{ t('system_clear_view_cache') }}</a-button>
                             </a-space>
                         </a-card>
 
                         <!-- System Snapshot -->
-                        <a-card title="Application Environment">
+                        <a-card :title="t('system_app_environment')">
                             <template #extra>
                                 <a-space>
                                     <SettingOutlined />
-                                    <a-button type="link" size="small" @click="$inertia.visit(route('system.env'))">View Overview</a-button>
+                                    <a-button type="link" size="small" @click="$inertia.visit(route('system.env'))">{{ t('system_view_overview') }}</a-button>
                                 </a-space>
                             </template>
                             <a-descriptions :column="1" size="small" bordered>
-                                <a-descriptions-item label="Environment"><a-tag color="blue">{{ stats.environment }}</a-tag></a-descriptions-item>
-                                <a-descriptions-item label="Debug Mode">
-                                    <a-tag :color="stats.debug_mode ? 'orange' : 'green'">{{ stats.debug_mode ? 'Enabled' : 'Disabled' }}</a-tag>
+                                <a-descriptions-item :label="t('system_environment')"><a-tag color="blue">{{ stats.environment }}</a-tag></a-descriptions-item>
+                                <a-descriptions-item :label="t('system_debug_mode')">
+                                    <a-tag :color="stats.debug_mode ? 'orange' : 'green'">{{ stats.debug_mode ? t('system_enabled') : t('system_disabled') }}</a-tag>
                                 </a-descriptions-item>
-                                <a-descriptions-item label="PHP">{{ stats.php_version }}</a-descriptions-item>
-                                <a-descriptions-item label="Laravel">{{ stats.laravel_version }}</a-descriptions-item>
+                                <a-descriptions-item :label="t('system_php_version')">{{ stats.php_version }}</a-descriptions-item>
+                                <a-descriptions-item :label="t('system_laravel_version')">{{ stats.laravel_version }}</a-descriptions-item>
                             </a-descriptions>
                         </a-card>
 

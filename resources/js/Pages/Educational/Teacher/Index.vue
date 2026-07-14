@@ -2,10 +2,8 @@
             <!-- ── Compact Toolbar ── -->
             <PageHeader 
                 :title="t('teachers')" 
-                :subTitle="trashedFilter ? t('trash') : t('manage_teacher_staff')"
             >
                 <template #extra>
-                    <a-space wrap class="mb-3 md:mb-0">
                         <a-select 
                             :value="filters.faculty_id ? Number(filters.faculty_id) : undefined" 
                             :placeholder="t('faculty') || 'Select Faculty'" 
@@ -33,7 +31,6 @@
      
                     <A_log :activities="activities" />
 
-                </a-space>
                 </template>
             </PageHeader>
 
@@ -213,7 +210,7 @@
                                 ថ្នាក់ដឹកនាំ :
                             </span>
                             <a-select
-                                :value="record.department?.faculty?.id"
+                                :value="record.user_information?.user?.faculty_id"
                                 style="width: 180px"
                                 size="small"
                                 :loading="updatingFacultyId === record.id"
@@ -225,17 +222,19 @@
                                     {{ f.name }}
                                 </a-select-option>
                             </a-select>
+
                         </div>
+
+
                         <div v-else>
-                            <template v-if="record.department?.faculty">
-                                <span v-if="record.position === 'management'" class="text-xs text-amber-700 font-bold mr-1">
-                                    ថ្នាក់ដឹកនាំ :
-                                </span>
-                                <a-tag color="purple" class="rounded-pill border-0">
-                                    {{ record.department.faculty.name }}
-                                </a-tag>
-                            </template>
-                            <span v-else>—</span>
+
+                            <span v-if="record.position === 'management'" class="text-xs text-amber-700 font-bold mr-1">
+                                ថ្នាក់ដឹកនាំ :
+                            </span>
+                            <a-tag v-if="record.user_information?.user?.faculty_id" color="purple" class="rounded-pill border-0">
+                                {{ faculties.find(f => f.id === record.user_information.user.faculty_id)?.name }}
+                            </a-tag>
+                            <span v-else>—nouser</span>
                         </div>
                     </div>
                     <div v-else>
@@ -351,25 +350,7 @@
                             
                 </template>
             </template>
-            <template #summary>
-                <a-table-summary fixed>
-                    <a-table-summary-row class="bg-slate-50 dark:bg-slate-800/50">
-                        <a-table-summary-cell :index="0" :col-span="3" class="text-right">
-                            <a-typography-text strong>{{ t('summary') || 'Summary' }}:</a-typography-text>
-                        </a-table-summary-cell>
-                        <a-table-summary-cell :index="1" :col-span="4">
-                            <a-space size="large">
-                                <a-typography-text strong class="text-indigo-600">{{ t('total_teachers') || 'Total Teachers' }}: {{ stats.total }}</a-typography-text>
-                                <a-typography-text class="text-blue-600">({{ t('male') || 'M' }}: {{ stats.male }}</a-typography-text>
-                                <a-typography-text class="text-pink-600">{{ t('female') || 'F' }}: {{ stats.female }})</a-typography-text>
-                            </a-space>
-                        </a-table-summary-cell>
-                        <a-table-summary-cell :index="2" :col-span="5">
-                            <a-typography-text strong class="text-emerald-600">{{ t('total_departments') || 'Total Departments' }}: {{ departments.length }}</a-typography-text>
-                        </a-table-summary-cell>
-                    </a-table-summary-row>
-                </a-table-summary>
-            </template>
+          
         </a-table>
 
         <!-- ── Modals & Drawers ── -->

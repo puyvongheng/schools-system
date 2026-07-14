@@ -36,7 +36,7 @@ class TeacherController extends Controller implements HasMiddleware
         $query = Teacher::filter($request->all())
             ->with([
                 'userInformation:id,user_id,first_name,last_name,latin_first_name,latin_last_name,gender,dob,phone,avatar,profession,birth_address_id,current_address_id',
-                'userInformation.user:id,email',
+                'userInformation.user:id,email,faculty_id',
                 'userInformation.user.roles:id,name',
                 'userInformation.birthAddress',
                 'userInformation.currentAddress',
@@ -522,11 +522,7 @@ class TeacherController extends Controller implements HasMiddleware
         ]);
 
         try {
-            if (!$request->faculty_id) {
-                $teacher->update([
-                    'departments_id' => null,
-                ]);
-
+            if (! $request->faculty_id) {
                 if ($teacher->userInformation && $teacher->userInformation->user) {
                     $teacher->userInformation->user->update([
                         'faculty_id' => null,
@@ -534,7 +530,7 @@ class TeacherController extends Controller implements HasMiddleware
                 }
             } else {
                 $dept = \App\Models\Educational\Structure\Department::where('faculty_id', $request->faculty_id)->first();
-                if (!$dept) {
+                if (! $dept) {
                     return redirect()->back()->withErrors(['error' => 'No department found for this faculty.']);
                 }
 
@@ -568,16 +564,16 @@ class TeacherController extends Controller implements HasMiddleware
                 'departments_id' => $request->department_id,
             ]);
 
-            if ($teacher->userInformation && $teacher->userInformation->user) {
-                $facultyId = null;
-                if ($request->department_id) {
-                    $dept = \App\Models\Educational\Structure\Department::find($request->department_id);
-                    $facultyId = $dept ? $dept->faculty_id : null;
-                }
-                $teacher->userInformation->user->update([
-                    'faculty_id' => $facultyId,
-                ]);
-            }
+            // if ($teacher->userInformation && $teacher->userInformation->user) {
+            //     $facultyId = null;
+            //     if ($request->department_id) {
+            //         $dept = \App\Models\Educational\Structure\Department::find($request->department_id);
+            //         $facultyId = $dept ? $dept->faculty_id : null;
+            //     }
+            //     $teacher->userInformation->user->update([
+            //         'faculty_id' => $facultyId,
+            //     ]);
+            // }
 
             return redirect()->back()->with('success', 'Department updated successfully.');
         } catch (\Exception $e) {
@@ -673,6 +669,21 @@ class TeacherController extends Controller implements HasMiddleware
             $rows = $array[0] ?? [];
 
             $formattedRows = array_map(function ($row) {
+                $dob = trim($row['date_of_birth_yyyy_mm_dd'] ?? $row['dob'] ?? '');
+                if (! empty($dob)) {
+                    try {
+                        if (is_numeric($dob)) {
+                            $dob = \Carbon\Carbon::instance(\PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($dob))->format('Y-m-d');
+                        } else {
+                            $dob = \Carbon\Carbon::parse($dob)->format('Y-m-d');
+                        }
+                    } catch (\Exception $e) {
+                        $dob = null;
+                    }
+                } else {
+                    $dob = null;
+                }
+
                 return [
                     'code' => trim($row['code_optional'] ?? $row['code'] ?? ''),
                     'first_name_khmer' => trim($row['first_name_khmer'] ?? $row['first_name'] ?? ''),
@@ -680,7 +691,7 @@ class TeacherController extends Controller implements HasMiddleware
                     'first_name_latin' => trim($row['first_name_latin'] ?? ''),
                     'last_name_latin' => trim($row['last_name_latin'] ?? ''),
                     'gender' => trim($row['gender_malefemale'] ?? $row['gender'] ?? 'male'),
-                    'dob' => trim($row['date_of_birth_yyyy_mm_dd'] ?? $row['dob'] ?? ''),
+                    'dob' => $dob,
                     'phone' => trim($row['phone'] ?? ''),
                     'email' => trim($row['email'] ?? ''),
                     'position' => trim($row['position_teacherprincipalhead_of_departmentvice_principal'] ?? $row['position'] ?? 'teacher'),
@@ -919,13 +930,22 @@ class TeacherController extends Controller implements HasMiddleware
                     if ($teacher) {
                         $userInfo = $teacher->userInformation;
                     }
+                    $dob = null;
+                    if (! empty($row['dob']) && trim($row['dob']) !== 'Invalid Date') {
+                        try {
+                            $dob = \Carbon\Carbon::parse($row['dob'])->format('Y-m-d');
+                        } catch (\Exception $e) {
+                            $dob = null;
+                        }
+                    }
+
                     $userInfoData = [
                         'first_name' => trim($row['first_name_khmer'] ?? ''),
                         'last_name' => trim($row['last_name_khmer'] ?? ''),
                         'latin_first_name' => trim($row['first_name_latin'] ?? ''),
                         'latin_last_name' => trim($row['last_name_latin'] ?? ''),
                         'gender' => strtolower(trim($row['gender'] ?? 'male')),
-                        'dob' => ! empty($row['dob']) ? \Carbon\Carbon::parse($row['dob'])->format('Y-m-d') : null,
+                        'dob' => $dob,
                         'phone' => trim($row['phone'] ?? ''),
                     ];
                     if ($user) {

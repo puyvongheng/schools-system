@@ -94,8 +94,9 @@ class UserInformation extends Model
                 } elseif ($logName === 'student' && $this->student) {
                     $codeName = "{$this->student->code} - {$this->full_name}";
                 }
-                
+
                 $key = "{$logName}_{$eventName}";
+
                 return "{$key}|{\"name\":\"{$codeName}\"}";
             });
 

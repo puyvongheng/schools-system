@@ -221,8 +221,17 @@
 
       <!-- Pagination -->
         <div class="flex justify-end mt-4" v-if="data.links.length > 3">
-            <a-pagination v-model:current="data.current_page" :total="data.total" :pageSize="data.per_page"
-                show-less-items @change="handlePageChange" />
+            <a-pagination 
+                v-model:current="data.current_page" 
+                :total="data.total" 
+                :pageSize="data.per_page"
+                show-less-items 
+                show-size-changer
+                :page-size-options="['10', '20', '50', '100']"
+                :show-total="(total, range) => `${range[0]}-${range[1]} / ${total}`"
+                @change="handlePageChange"
+                @showSizeChange="handleSizeChange"
+            />
         </div>
         <!-- Modal -->
        <a-modal v-model:open="modalVisible" :title="form.id ? t('edit_major_degree_level') : t('add_major_degree_level')"
@@ -578,29 +587,39 @@
         router.get(
             route('major-degree-levels.index'),
             {
+                ...props.filters,
                 faculty_id: tableFilters.faculty_name ? tableFilters.faculty_name[0] : props.filters?.faculty_id,
                 department_id: tableFilters.department_name ? tableFilters.department_name[0] : props.filters?.department_id,
                 degree_level_id: tableFilters.degree_level_id ? tableFilters.degree_level_id[0] : props.filters?.degree_level_id,
                 search: props.filters?.search,
                 sort_field: sorter.field,
                 sort_order: sorter.order,
+                page: 1,
+                per_page: props.data.per_page,
             },
             { preserveState: true, preserveScroll: true }
         )
     }
 
-    const handlePageChange = (page) => {
+    const handlePageChange = (page, pageSize) => {
         router.get(
             route('major-degree-levels.index'),
             {
+                ...props.filters,
                 page,
-                faculty_id: props.filters?.faculty_id,
-                department_id: props.filters?.department_id,
-                major_id: props.filters?.major_id,
-                degree_level_id: props.filters?.degree_level_id,
-                search: props.filters?.search,
-                sort_field: props.filters?.sort_field,
-                sort_order: props.filters?.sort_order,
+                per_page: pageSize,
+            },
+            { preserveState: true, preserveScroll: true }
+        )
+    }
+
+    const handleSizeChange = (current, size) => {
+        router.get(
+            route('major-degree-levels.index'),
+            {
+                ...props.filters,
+                page: 1,
+                per_page: size,
             },
             { preserveState: true, preserveScroll: true }
         )

@@ -8,26 +8,26 @@ use App\Models\Educational\Evaluation\EvaluationScore;
 use App\Models\Educational\Structure\Faculty; // បន្ថែមការ Use Model នេះ
 use App\Services\PdfService;
 use App\Traits\HasAcademicPeriodFilters;
+use App\Traits\HasFacultyFilters;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class ComparisonReportController extends BaseReportController
 {
-    use HasAcademicPeriodFilters;
+    use HasAcademicPeriodFilters, HasFacultyFilters;
 
     public function comparison(Request $request)
     {
+        $request = $this->setDefaultFacultyFilter($request);
         $request = $this->setDefaultAcademicPeriodFilters($request);
 
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
 
-        // Fetch ALL faculties (so even those with no evaluations are shown)
-        $authorizedFacultyId = $this->getAuthorizedFacultyId(null);
-        $faculties = Faculty::when($authorizedFacultyId, function ($q) use ($authorizedFacultyId) {
-            return $q->where('id', $authorizedFacultyId);
-        })->get();
+        // Fetch authorized faculties (so even those with no evaluations are shown)
+        $faculties = $this->getAuthorizedFaculties();
+        $authorizedFacultyIds = $faculties->pluck('id')->toArray();
 
         // Calculate Average Scores per Faculty (only those that have evaluations)
         $facultyStats = DB::table('evaluation_scores')
@@ -47,8 +47,8 @@ class ComparisonReportController extends BaseReportController
                 DB::raw('SUM(evaluation_scores.score) as total_points')
             );
 
-        if ($authorizedFacultyId) {
-            $facultyStats->where('faculties.id', $authorizedFacultyId);
+        if (! empty($authorizedFacultyIds)) {
+            $facultyStats->whereIn('faculties.id', $authorizedFacultyIds);
         }
         if ($academicYearId) {
             $facultyStats->where('evaluation_forms.academic_year_id', $academicYearId);
@@ -72,8 +72,8 @@ class ComparisonReportController extends BaseReportController
                 DB::raw("SUM(CASE WHEN evaluation_forms.evaluator_type = 'student' OR evaluation_forms.evaluator_type IS NULL THEN evaluation_forms.response_limit ELSE 0 END) as student_limit")
             );
 
-        if ($authorizedFacultyId) {
-            $facultyLimitsQuery->where('faculties.id', $authorizedFacultyId);
+        if (! empty($authorizedFacultyIds)) {
+            $facultyLimitsQuery->whereIn('faculties.id', $authorizedFacultyIds);
         }
         if ($academicYearId) {
             $facultyLimitsQuery->where('evaluation_forms.academic_year_id', $academicYearId);
@@ -140,11 +140,16 @@ class ComparisonReportController extends BaseReportController
 
     public function exportComparison(Request $request)
     {
+        $request = $this->setDefaultFacultyFilter($request);
+        $request = $this->setDefaultAcademicPeriodFilters($request);
         $format = $request->format ?? 'xlsx';
         $filename = 'faculty_comparison_'.date('Y-m-d_His');
 
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
+
+        $faculties = $this->getAuthorizedFaculties();
+        $authorizedFacultyIds = $faculties->pluck('id')->toArray();
 
         $facultyStats = DB::table('evaluation_scores')
             ->join('evaluations', 'evaluation_scores.evaluation_id', '=', 'evaluations.id')
@@ -153,6 +158,7 @@ class ComparisonReportController extends BaseReportController
             ->join('departments', 'teachers.departments_id', '=', 'departments.id')
             ->join('faculties', 'departments.faculty_id', '=', 'faculties.id')
             ->select(
+                'faculties.id', // added faculties.id so $item->id works in map below
                 'faculties.name',
                 DB::raw('AVG(evaluation_scores.score) as avg_score'),
                 DB::raw('COUNT(DISTINCT evaluations.id) as response_count'),
@@ -161,6 +167,9 @@ class ComparisonReportController extends BaseReportController
                 DB::raw('SUM(evaluation_scores.score) as total_points')
             );
 
+        if (! empty($authorizedFacultyIds)) {
+            $facultyStats->whereIn('faculties.id', $authorizedFacultyIds);
+        }
         if ($academicYearId) {
             $facultyStats->where('evaluation_forms.academic_year_id', $academicYearId);
         }
@@ -185,6 +194,9 @@ class ComparisonReportController extends BaseReportController
                 DB::raw("SUM(CASE WHEN evaluation_forms.evaluator_type = 'student' OR evaluation_forms.evaluator_type IS NULL THEN evaluation_forms.response_limit ELSE 0 END) as student_limit")
             );
 
+        if (! empty($authorizedFacultyIds)) {
+            $facultyLimitsQuery->whereIn('faculties.id', $authorizedFacultyIds);
+        }
         if ($academicYearId) {
             $facultyLimitsQuery->where('evaluation_forms.academic_year_id', $academicYearId);
         }

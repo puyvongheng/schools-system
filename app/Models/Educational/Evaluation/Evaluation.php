@@ -41,6 +41,17 @@ class Evaluation extends Model
         });
 
         static::addGlobalScope(new \App\Models\Scopes\FacultyScope);
+
+        $clearCache = function () {
+            \App\Services\CacheHelper::clearKeys('evaluation_dashboard_keys');
+            $userId = auth()->id();
+            if ($userId) {
+                \App\Services\CacheHelper::clearKeys("student_dashboard_{$userId}_keys");
+            }
+        };
+
+        static::saved($clearCache);
+        static::deleted($clearCache);
     }
 
     public function form()

@@ -973,6 +973,21 @@ class StudentController extends Controller implements HasMiddleware
             $rows = $array[0] ?? [];
 
             $formattedRows = array_map(function ($row) {
+                $dob = trim($row['date_of_birth_yyyy_mm_dd'] ?? $row['dob'] ?? '');
+                if (! empty($dob)) {
+                    try {
+                        if (is_numeric($dob)) {
+                            $dob = \Carbon\Carbon::instance(\PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($dob))->format('Y-m-d');
+                        } else {
+                            $dob = \Carbon\Carbon::parse($dob)->format('Y-m-d');
+                        }
+                    } catch (\Exception $e) {
+                        $dob = null;
+                    }
+                } else {
+                    $dob = null;
+                }
+
                 return [
                     'code' => trim($row['code_optional'] ?? $row['code'] ?? ''),
                     'email' => trim($row['email'] ?? ''),
@@ -981,7 +996,7 @@ class StudentController extends Controller implements HasMiddleware
                     'first_name_latin' => trim($row['first_name_latin'] ?? ''),
                     'last_name_latin' => trim($row['last_name_latin'] ?? ''),
                     'gender' => trim($row['gender_malefemale'] ?? $row['gender'] ?? 'male'),
-                    'dob' => trim($row['date_of_birth_yyyy_mm_dd'] ?? $row['dob'] ?? ''),
+                    'dob' => $dob,
                     'phone' => trim($row['phone'] ?? ''),
                     'major' => trim($row['major_name'] ?? $row['major'] ?? ''),
                     'degree_level' => trim($row['degree_level'] ?? ''),
@@ -1338,13 +1353,22 @@ class StudentController extends Controller implements HasMiddleware
                     if ($student) {
                         $userInfo = $student->userInformation;
                     }
+                    $dob = null;
+                    if (! empty($row['dob']) && trim($row['dob']) !== 'Invalid Date') {
+                        try {
+                            $dob = \Carbon\Carbon::parse($row['dob'])->format('Y-m-d');
+                        } catch (\Exception $e) {
+                            $dob = null;
+                        }
+                    }
+
                     $userInfoData = [
                         'first_name' => trim($row['first_name_khmer'] ?? ''),
                         'last_name' => trim($row['last_name_khmer'] ?? ''),
                         'latin_first_name' => trim($row['first_name_latin'] ?? ''),
                         'latin_last_name' => trim($row['last_name_latin'] ?? ''),
                         'gender' => strtolower(trim($row['gender'] ?? 'male')),
-                        'dob' => ! empty($row['dob']) ? \Carbon\Carbon::parse($row['dob'])->format('Y-m-d') : null,
+                        'dob' => $dob,
                         'phone' => trim($row['phone'] ?? ''),
                     ];
                     if ($user) {

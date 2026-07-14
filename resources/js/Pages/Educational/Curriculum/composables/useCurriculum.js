@@ -27,6 +27,8 @@ export const filterForm = reactive({
     enrollment_show_details: 0,
     scholarship_show_details: 0,
     timetable_show_details: 0,
+    page: 1,
+    per_page: 20,
 })
 
 export function initFilters(filters, selectedMajorId, academicYears) {
@@ -43,6 +45,8 @@ export function initFilters(filters, selectedMajorId, academicYears) {
     filterForm.enrollment_show_details = filters?.enrollment_show_details ? Number(filters.enrollment_show_details) : 0
     filterForm.scholarship_show_details = filters?.scholarship_show_details ? Number(filters.scholarship_show_details) : 0
     filterForm.timetable_show_details = filters?.timetable_show_details ? Number(filters.timetable_show_details) : 0
+    filterForm.page = filters?.page ? parseInt(filters.page) : 1
+    filterForm.per_page = filters?.per_page ? parseInt(filters.per_page) : 20
 }
 
 export function applyFilters() {
@@ -70,6 +74,8 @@ export function resetFilters() {
     filterForm.enrollment_show_details = 0
     filterForm.scholarship_show_details = 0
     filterForm.timetable_show_details = 0
+    filterForm.page = 1
+    filterForm.per_page = 20
     applyFilters()
 }
 
@@ -78,6 +84,7 @@ export function selectMajor(id) {
     router.get(route('educational.curriculums.index'), {
         major_id: id,
         ...filterForm,
+        page: 1,
     }, { onFinish: () => { loadingTable.value = false } })
 }
 

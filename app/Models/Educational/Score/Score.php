@@ -17,6 +17,23 @@ class Score extends Model
 {
     use HasFactory, LogsActivity;
 
+    protected static function booted()
+    {
+        $clearCache = function ($score) {
+            \App\Services\CacheHelper::clearKeys('dashboard_data_keys');
+            $enrollment = $score->studentEnrollment;
+            if ($enrollment && $enrollment->student) {
+                $userId = $enrollment->student->user_id;
+                if ($userId) {
+                    \App\Services\CacheHelper::clearKeys("student_dashboard_{$userId}_keys");
+                }
+            }
+        };
+
+        static::saved($clearCache);
+        static::deleted($clearCache);
+    }
+
     protected $table = 'scores';
 
     protected $fillable = [
@@ -45,7 +62,7 @@ class Score extends Model
             ->dontSubmitEmptyLogs()
             ->useLogName('score')
             ->setDescriptionForEvent(function (string $eventName) {
-                $studentName = $this->studentEnrollment?->student?->userInformation ? ($this->studentEnrollment->student->userInformation->first_name . ' ' . $this->studentEnrollment->student->userInformation->last_name) : 'Unknown';
+                $studentName = $this->studentEnrollment?->student?->userInformation ? ($this->studentEnrollment->student->userInformation->first_name.' '.$this->studentEnrollment->student->userInformation->last_name) : 'Unknown';
                 $subjectName = $this->subject?->name ?? 'Unknown';
 
                 return "score_{$eventName}|{\"name\":\"{$studentName}\", \"subject\":\"{$subjectName}\", \"score\":\"{$this->score}\"}";
@@ -100,7 +117,7 @@ class Score extends Model
             return 0.0;
         }
 
-        $hasWeights = $scores->contains(fn($s) => ($s->scoreType->weight ?? 0) > 0);
+        $hasWeights = $scores->contains(fn ($s) => ($s->scoreType->weight ?? 0) > 0);
 
         if ($hasWeights) {
             $total = 0;
@@ -239,13 +256,13 @@ class Score extends Model
             ->join('curriculums as c', 'c.id', '=', 'se.curriculum_id')
             ->where('c.academic_year_id', $filters['academic_year_id'])
             ->where('c.major_degree_level_id', $filters['major_degree_level_id'])
-            ->when($filters['generation_id'] ?? null, fn($q, $id) => $q->where('c.generation_id', $id))
-            ->when($filters['semester_id'] ?? null, fn($q, $id) => $q->where('c.semester_id', $id))
-            ->when($filters['year_level'] ?? null, fn($q, $lvl) => $q->where('c.year_level', $lvl))
-            ->when($filters['shift_id'] ?? null, fn($q, $id) => $q->where('c.shift_id', $id))
+            ->when($filters['generation_id'] ?? null, fn ($q, $id) => $q->where('c.generation_id', $id))
+            ->when($filters['semester_id'] ?? null, fn ($q, $id) => $q->where('c.semester_id', $id))
+            ->when($filters['year_level'] ?? null, fn ($q, $lvl) => $q->where('c.year_level', $lvl))
+            ->when($filters['shift_id'] ?? null, fn ($q, $id) => $q->where('c.shift_id', $id))
             ->when($filters['search'] ?? null, function ($q, $search) {
                 $q->where(
-                    fn($sub) => $sub->where('s.code', 'like', "%{$search}%")
+                    fn ($sub) => $sub->where('s.code', 'like', "%{$search}%")
                         ->orWhere('ui.latin_first_name', 'like', "%{$search}%")
                         ->orWhere('ui.latin_last_name', 'like', "%{$search}%")
                         ->orWhere('ui.first_name', 'like', "%{$search}%")

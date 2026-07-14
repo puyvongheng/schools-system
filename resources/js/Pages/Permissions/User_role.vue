@@ -765,7 +765,8 @@
         total: props.users.total,
         current: props.users.current_page,
         pageSize: props.users.per_page,
-        showSizeChanger: false,
+        showSizeChanger: true,
+        pageSizeOptions: ['10', '20', '50', '100'],
         showTotal: (total) => t('total_users', { total }),
     }));
 
@@ -775,7 +776,8 @@
         router.get(route('users.index'), { 
             ...props.filters, 
             search: selectedKeys[0] ?? null,
-            page: 1 
+            page: 1,
+            per_page: props.users.per_page,
         }, { preserveState: true, replace: true });
     };
 
@@ -785,7 +787,8 @@
         router.get(route('users.index'), { 
             ...props.filters, 
             search: null,
-            page: 1 
+            page: 1,
+            per_page: props.users.per_page,
         }, { preserveState: true, replace: true });
     };
 
@@ -793,6 +796,7 @@
     const handleTableChange = (pagination, tableFilters, sorter) => {
         router.get(route('users.index'), {
             page: pagination.current,
+            per_page: pagination.pageSize,
             search: props.filters.search,
             role_filter: tableFilters.roles ?? null,
             sort_field: sorter.field ?? null,

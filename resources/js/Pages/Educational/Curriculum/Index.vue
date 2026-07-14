@@ -34,7 +34,7 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
 
                     
                         <template #subTitle v-if="!trashedFilter && !selectedMajor">
-                            <a-tag color="cyan">{{ t('all') }} ({{ curriculums.length }} {{ t('block') }})</a-tag>
+                            <a-tag color="cyan">{{ t('all') }} ({{ curriculums.total || 0 }} {{ t('block') }})</a-tag>
                         </template>
 
                                      <template #extra>
@@ -148,8 +148,7 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
                                                 : majorDegreeLevels)"
                                             :key="mdl.id" :value="mdl.id"
                                         >
-                                             {{ mdl.degree_level?.name }}  
-                                             <!-- {{ mdl.major?.name }} - -->
+                                             {{ mdl.major?.name }} - {{ mdl.degree_level?.name }}
                                         </a-select-option>
                                     </a-select>
                                 </a-form-item>
@@ -272,13 +271,14 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
                     <!-- Curriculum Table -->
                     <a-table
                         :data-source="sortedCurriculums"
-                        :pagination="{ pageSize: 20 }"
+                        :pagination="paginationConfig"
                         :row-key="record => record.id"
                         :loading="loadingTable"
                         size="small"
                         bordered
                         :scroll="{ x: 'max-content' }"
                         :row-selection="rowSelection"
+                        @change="handleTableChange"
                     >
                         <!-- 1. ឆ្នាំសិក្សា -->
                         <a-table-column key="academic_year" :title="t('academic_year')"
@@ -665,6 +665,19 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
                                 </a-card>
                             </a-col>
                         </a-row>
+                        <div class="flex justify-end mt-4" v-if="viewMode === 'card'">
+                            <a-pagination
+                                v-model:current="curriculums.current_page"
+                                :total="curriculums.total"
+                                :pageSize="curriculums.per_page"
+                                show-less-items
+                                show-size-changer
+                                :page-size-options="['10', '20', '50', '100']"
+                                :show-total="(total, range) => `${range[0]}-${range[1]} / ${total}`"
+                                @change="handlePageChangeOnly"
+                                @showSizeChange="handleSizeChangeOnly"
+                            />
+                        </div>
                     </div>
             </a-col>
         </a-row>
@@ -810,7 +823,7 @@ const { t } = useI18n()
 
 // ─── Props from Inertia ───────────────────────────────────────
 const props = defineProps({
-    curriculums:       { type: Array,  default: () => [] },
+    curriculums:       { type: Object,  default: () => ({}) },
     subjects:          { type: Array,  default: () => [] },
     majors:            { type: Array,  default: () => [] },
     academicYears:     { type: Array,  default: () => [] },
@@ -948,7 +961,8 @@ const GROUP_KEYS = ['academic_year_id', 'generation_id', 'year_level', 'major_de
 
 // Sort curricula by the group keys so equal values are adjacent
 const sortedCurriculums = computed(() => {
-    return [...props.curriculums].sort((a, b) => {
+    const list = props.curriculums?.data || []
+    return [...list].sort((a, b) => {
         for (const k of GROUP_KEYS) {
             const av = a[k] ?? 0
             const bv = b[k] ?? 0
@@ -957,6 +971,33 @@ const sortedCurriculums = computed(() => {
         return 0
     })
 })
+
+const paginationConfig = computed(() => ({
+    total:           props.curriculums?.total || 0,
+    current:         props.curriculums?.current_page || 1,
+    pageSize:        props.curriculums?.per_page || 20,
+    showSizeChanger: true,
+    pageSizeOptions: ['10', '20', '50', '100'],
+    showTotal: (total, range) => `${range[0]}-${range[1]} / ${total}`,
+}))
+
+const handleTableChange = (pagination) => {
+    filterForm.page = pagination.current
+    filterForm.per_page = pagination.pageSize
+    applyFilters()
+}
+
+const handlePageChangeOnly = (page, pageSize) => {
+    filterForm.page = page
+    filterForm.per_page = pageSize
+    applyFilters()
+}
+
+const handleSizeChangeOnly = (current, size) => {
+    filterForm.page = 1
+    filterForm.per_page = size
+    applyFilters()
+}
 
 /**
  * For each row index, compute rowSpan for every GROUP_KEY.

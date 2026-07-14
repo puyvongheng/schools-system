@@ -22,47 +22,35 @@ import {
 const { useToken } = theme
 const { token } = useToken()
 
+import { reactive } from 'vue'
+
 const props = defineProps({
   data: Object,
   options: Object,
   filters: Object
 })
 
-const selectedYearId = ref(props.filters.academic_year_id)
-const selectedSemesterId = ref(props.filters.semester_id)
-
-const availableYears = computed(() => {
-  const years = props.options.history.map(h => ({
-    id: h.academic_year_id,
-    name: h.academic_year_name
-  }))
-  return Array.from(new Set(years.map(y => y.id))).map(id => years.find(y => y.id === id))
-})
-
-const availableSemesters = computed(() => {
-  if (!selectedYearId.value) return []
-  return props.options.history
-    .filter(h => h.academic_year_id === selectedYearId.value)
-    .map(h => ({ id: h.semester_id, name: h.semester_name, year_level: h.year_level }))
+const filterData = reactive({
+  academic_year_id: props.filters?.academic_year_id ? Number(props.filters.academic_year_id) : null,
+  semester_id: props.filters?.semester_id ? Number(props.filters.semester_id) : null
 })
 
 const handleYearChange = (val) => {
-  selectedYearId.value = val
-  selectedSemesterId.value = null
+  filterData.academic_year_id = val ? Number(val) : null
+  filterData.semester_id = null
+  router.get(route('dashboard.students'), {
+    academic_year_id: filterData.academic_year_id
+  }, { preserveState: true, preserveScroll: true })
 }
 
 const handleSemesterChange = (val) => {
-  selectedSemesterId.value = val
-  const historyItem = props.options.history.find(h =>
-    h.academic_year_id === selectedYearId.value && h.semester_id === val
-  )
-  if (historyItem) {
-    router.get(route('dashboard.students'), {
-      academic_year_id: selectedYearId.value,
-      semester_id: val,
-      year_level: historyItem.year_level
-    }, { preserveState: true, preserveScroll: true })
-  }
+  const parsedVal = val ? Number(val) : null
+  filterData.semester_id = parsedVal
+  
+  router.get(route('dashboard.students'), {
+    academic_year_id: filterData.academic_year_id,
+    semester_id: parsedVal
+  }, { preserveState: true, preserveScroll: true })
 }
 
 const student = computed(() => props.data?.student)
@@ -87,26 +75,25 @@ const getGradeTag = (color) => {
     <template #extra>
       <a-space :size="8">
         <a-select
-          v-model:value="selectedYearId"
+          v-model:value="filterData.academic_year_id"
           style="min-width: 170px;"
           placeholder="ឆ្នាំសិក្សា"
           allow-clear
           @change="handleYearChange"
         >
-          <a-select-option v-for="y in availableYears" :key="y.id" :value="y.id">
+          <a-select-option v-for="y in options.academicYears" :key="y.id" :value="y.id">
             {{ y.name }}
           </a-select-option>
         </a-select>
 
         <a-select
-          v-model:value="selectedSemesterId"
+          v-model:value="filterData.semester_id"
           style="min-width: 140px;"
           placeholder="ឆមាស"
-          :disabled="!selectedYearId"
           allow-clear
           @change="handleSemesterChange"
         >
-          <a-select-option v-for="s in availableSemesters" :key="s.id" :value="s.id">
+          <a-select-option v-for="s in options.semesters" :key="s.id" :value="s.id">
             {{ s.name }}
           </a-select-option>
         </a-select>
@@ -148,9 +135,6 @@ const getGradeTag = (color) => {
               :options="options"
             />
 
-               <!-- <pre>
-            {{ enr }}
-          </pre> -->
           </div>
 
        

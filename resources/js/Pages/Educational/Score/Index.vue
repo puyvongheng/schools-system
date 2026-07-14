@@ -9,7 +9,8 @@ import {
     InfoCircleOutlined,
     PrinterOutlined,
     FileExcelOutlined,
-    CloudUploadOutlined
+    CloudUploadOutlined,
+    LinkOutlined
 } from '@ant-design/icons-vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PageHeader from '@/Pages/components/PageHeader.vue'
@@ -32,7 +33,8 @@ const props = defineProps({
     filters: Object,
     score_types: Array,
     grade_settings: Array,
-    activities: { type: Array, default: () => [] }
+    activities: { type: Array, default: () => [] },
+    curriculum_id: [Number, String]
 })
 
 const localStudents = ref([...props.data])
@@ -63,6 +65,19 @@ const filters = reactive({
     year_level: props.filters.year_level !== undefined ? String(props.filters.year_level) : '',
     search: props.filters.search ?? '',
 })
+
+// Watch subjects dropdown list to automatically select the first subject when subjects list changes
+watch(() => props.dropdowns.subjects, (newSubjects) => {
+    if (newSubjects && newSubjects.length > 0) {
+        const hasActiveSubject = newSubjects.some(s => Number(s.id) === Number(filters.subject_id))
+        if (!hasActiveSubject) {
+            filters.subject_id = newSubjects[0].id
+            reload()
+        }
+    } else {
+        filters.subject_id = null
+    }
+}, { immediate: true })
 
 const isFilterComplete = computed(() => {
     return filters.academic_year_id &&
@@ -367,7 +382,7 @@ const handlePrint = () => {
         <!-- ── Filter Bar ── -->
             <a-form layout="vertical">
                 <a-row :gutter="[12, 0]">
-                    <a-col :xs="24" :sm="12" :md="3">
+                    <a-col :xs="24" :sm="12" :md="4">
                         <a-form-item :label="t('academic_year')">
                             <a-select v-model:value="filters.academic_year_id" :placeholder="t('academic_year')" class="w-full" @change="filters.semester_id = null; reload()">
                                 <a-select-option v-for="y in dropdowns.academicYears" :key="y.id" :value="y.id">{{ y.name }}</a-select-option>
@@ -375,7 +390,7 @@ const handlePrint = () => {
                         </a-form-item>
                     </a-col>
                     
-                    <a-col :xs="24" :sm="12" :md="2">
+                    <a-col :xs="24" :sm="12" :md="3">
                         <a-form-item :label="t('semester')">
                             <a-select v-model:value="filters.semester_id" :placeholder="t('semester')" allow-clear class="w-full" @change="reload">
                                 <a-select-option v-for="s in dropdowns.semesters" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
@@ -383,7 +398,7 @@ const handlePrint = () => {
                         </a-form-item>
                     </a-col>
 
-                    <a-col :xs="24" :sm="12" :md="2">
+                    <a-col :xs="24" :sm="12" :md="3">
                         <a-form-item :label="t('generation')">
                             <a-select v-model:value="filters.generation_id" :placeholder="t('generation')" allow-clear class="w-full" @change="reload">
                                 <a-select-option v-for="g in dropdowns.generations" :key="g.id" :value="g.id">{{ g.generations }}</a-select-option>
@@ -392,7 +407,7 @@ const handlePrint = () => {
                     </a-col>
 
 
-                    <a-col :xs="24" :md="6">
+                    <a-col :xs="24" :md="8">
                         <a-form-item :label="t('major')">
                             <a-select v-model:value="filters.major_degree_level_id" show-search :placeholder="t('major')" allow-clear class="w-full" @change="reload">
                                 <a-select-option v-for="m in dropdowns.majors" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
@@ -410,26 +425,46 @@ const handlePrint = () => {
                         </a-form-item>
                     </a-col>
 
-                    <a-col :xs="12" :md="2">
+                    <a-col :xs="12" :md="3">
                         <a-form-item :label="t('year_level')">
                             <a-select v-model:value="filters.year_level" :placeholder="t('year_level')" allow-clear class="w-full" @change="reload">
                                 <a-select-option v-for="n in 4" :key="n" :value="String(n)">{{ n }}</a-select-option>
                             </a-select>
                         </a-form-item>
                     </a-col>
-
-
-                             <a-col :xs="24" :md="6">
-                        <a-form-item :label="t('subject')">
-                            <a-select v-model:value="filters.subject_id" show-search :placeholder="t('subject')" allow-clear class="w-full" @change="reload">
-                                <a-select-option v-for="s in dropdowns.subjects" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
-                            </a-select>
-                        </a-form-item>
-                    </a-col>
-
-                    
                 </a-row>
             </a-form>
+
+            <!-- ── Subject Tabs ── -->
+            <div class="mb-4  p-3 rounded-lg border border-slate-100 shadow-sm" v-if="props.curriculum_id">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-xs text-slate-400 font-medium">មុខវិជ្ជាថ្នាក់សិក្សា</span>
+                    <Link 
+                        :href="route('educational.curriculums.show', props.curriculum_id)"
+                        class="text-xs text-blue-500 hover:text-blue-700 font-medium flex items-center gap-1 transition-all"
+                    >
+                        <LinkOutlined /> កម្មវិធីសិក្សា #{{ props.curriculum_id }}
+                    </Link>
+                </div>
+                <a-tabs 
+                    v-if="dropdowns.subjects && dropdowns.subjects.length > 0"
+                    v-model:activeKey="filters.subject_id" 
+                    type="card" 
+                    class="w-full"
+                    @change="reload"
+                >
+                    <a-tab-pane 
+                        v-for="s in dropdowns.subjects" 
+                        :key="s.id" 
+                        :tab="s.name"
+                    />
+                </a-tabs>
+                <div v-else class="text-center py-4">
+                    <a-typography-text type="secondary" class="text-xs block">
+                        គ្មានមុខវិជ្ជាត្រូវបានកំណត់នៅក្នុងកម្មវិធីសិក្សានេះទេ (No subjects defined in this curriculum)
+                    </a-typography-text>
+                </div>
+            </div>
 
         <!-- ── Data Table ── -->
             <div v-if="!isFilterComplete" class="d-flex justify-content-center align-items-center" >

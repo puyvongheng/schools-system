@@ -61,6 +61,8 @@ class EvaluationForm extends Model
     {
         static::saved(function ($form) {
             Cache::forget("evaluation_form_id_{$form->id}");
+            \App\Services\CacheHelper::clearKeys("evaluation_form_{$form->id}_keys");
+            \App\Services\CacheHelper::clearKeys('evaluation_dashboard_keys');
         });
 
         // Delete associated evaluations when the form is deleted
@@ -72,6 +74,8 @@ class EvaluationForm extends Model
 
         static::deleted(function ($form) {
             Cache::forget("evaluation_form_id_{$form->id}");
+            \App\Services\CacheHelper::clearKeys("evaluation_form_{$form->id}_keys");
+            \App\Services\CacheHelper::clearKeys('evaluation_dashboard_keys');
         });
 
         static::addGlobalScope(new \App\Models\Scopes\FacultyScope);

@@ -217,6 +217,32 @@ const loadTeacherSubjects = async (teacherId) => {
   }
 }
 
+const getDataStatus = (record) => {
+  const studentLimit = record.student_limit || 0
+  const studentCount = record.student_response_count || 0
+  const studentPercent = studentLimit > 0 ? (studentCount / studentLimit) * 100 : 0
+
+  const managementLimit = record.management_limit || 0
+  const managementCount = record.management_response_count || 0
+  const managementPercent = managementLimit > 0 ? (managementCount / managementLimit) * 100 : 0
+
+  const isUsable = studentPercent >= 80 && managementPercent >= 80
+
+  const parts = []
+  if (studentPercent < 80) {
+    parts.push(`និស្សិតចូលរួម < 80% (${studentPercent.toFixed(1)}%)`)
+  }
+  if (managementPercent < 80) {
+    parts.push(`ថ្នាក់ដឹកនាំចូលរួម < 80% (${managementPercent.toFixed(1)}%)`)
+  }
+
+  return {
+    isUsable,
+    tooltip: parts.length > 0 ? parts.join(' និង ') : `ការចូលរួមគ្រប់គ្រាន់ (និស្សិត: ${studentPercent.toFixed(1)}%, ថ្នាក់ដឹកនាំ: ${managementPercent.toFixed(1)}%)`,
+    label: isUsable ? (t('data_usable') || 'អាចប្រើបាន') : (t('data_insufficient') || 'មិនគ្រប់គ្រាន់')
+  }
+}
+
 </script>
 
 <style scoped>
@@ -603,10 +629,10 @@ const loadTeacherSubjects = async (teacherId) => {
                 </template>
 
                 <template v-if="column.key === 'data_status'">
-                  <template v-if="record.student_limit > 0">
-                    <a-tooltip :title="`${t('participation_percent') || 'ភាគរយចូលរួម'}: ${((record.student_response_count / record.student_limit) * 100).toFixed(1)}%`">
-                      <a-tag :color="(record.student_response_count / record.student_limit) >= 0.5 ? 'success' : ((record.student_response_count / record.student_limit) >= 0.3 ? 'warning' : 'error')" class="!m-0">
-                        {{ (record.student_response_count / record.student_limit) >= 0.5 ? t('data_reliable') : ((record.student_response_count / record.student_limit) >= 0.3 ? t('data_usable') : t('data_insufficient')) }}
+                  <template v-if="record.student_limit > 0 || record.management_limit > 0">
+                    <a-tooltip :title="getDataStatus(record).tooltip">
+                      <a-tag :color="getDataStatus(record).isUsable ? 'success' : 'error'" class="!m-0 font-medium">
+                        {{ getDataStatus(record).label }}
                       </a-tag>
                     </a-tooltip>
                   </template>

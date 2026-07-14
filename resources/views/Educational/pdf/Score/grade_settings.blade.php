@@ -19,13 +19,11 @@
     @component('Educational.pdf.components.table')
         @slot('thead')
             <tr>
-                <th width="8%">ល.រ</th>
-                <th width="12%">និទ្ទេស</th>
-                <th width="20%">ពិន្ទុអប្បបរមា</th>
-                <th width="20%">ពិន្ទុអតិបរមា</th>
-                <th width="15%">កម្រិតមធ្យម</th>
-                <th width="15%">ស្ថានភាព</th>
-                <th width="10%">ពណ៌នា</th>
+                <th width="10%">ល.រ</th>
+                <th width="20%">និទ្ទេស</th>
+                <th width="30%">ពិន្ទុអប្បបរមា</th>
+                <th width="30%">ពិន្ទុអតិបរមា</th>
+                <th width="10%">ស្ថានភាព</th>
             </tr>
         @endslot
 
@@ -35,13 +33,11 @@
                 <td class="text-center text-bold times">{{ $item->grade }}</td>
                 <td class="text-center times">{{ number_format($item->min_score, 2) }}</td>
                 <td class="text-center times">{{ number_format($item->max_score, 2) }}</td>
-                <td class="text-center times">{{ number_format($item->grade_point, 2) }}</td>
                 <td class="text-center">
                     <span style="color: {{ $item->is_passing ? 'green' : 'red' }}">
                         {{ $item->is_passing ? 'ជាប់' : 'ធ្លាក់' }}
                     </span>
                 </td>
-                <td>{{ $item->description }}</td>
             </tr>
         @endforeach
     @endcomponent

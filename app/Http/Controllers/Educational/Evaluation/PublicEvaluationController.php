@@ -29,7 +29,7 @@ class PublicEvaluationController extends Controller
         });
 
         // get and save form to cahe to protict when user many request to load this form
-        $evalForm = Cache::remember("evaluation_form_id_{$formId}", 3600, function () use ($formId) {
+        $evalForm = Cache::remember("evaluation_form_id_{$formId}", 2592000, function () use ($formId) {
             return EvaluationForm::with(['criteria', 'teachers.userInformation', 'majorDegreeLevel.major', 'majorDegreeLevel.degreeLevel', 'studyShift', 'academicYear', 'semester'])->findOrFail($formId);
         });
 
@@ -108,33 +108,37 @@ class PublicEvaluationController extends Controller
         $teachersList = $evalForm->teachers->isNotEmpty() ? $evalForm->teachers : Teacher::with('userInformation')->get();
 
         // Prevent self-evaluation
-        if (auth()->check() && auth()->user()->teacher) {
-            $currentTeacherId = auth()->user()->teacher->id;
+        $currentTeacherId = auth()->check() && auth()->user()->teacher ? auth()->user()->teacher->id : null;
+        if ($currentTeacherId) {
             $teachersList = $teachersList->filter(function ($t) use ($currentTeacherId) {
                 return $t->id !== $currentTeacherId;
             })->values();
         }
 
-        // $teacherStats = Cache::remember('evaluation_teacher_stats', 3600, function () {
-        //     return DB::table('evaluations')
-        //         ->join('evaluation_scores', 'evaluations.id', '=', 'evaluation_scores.evaluation_id')
-        //         ->select('evaluations.teacher_id', DB::raw('AVG(evaluation_scores.score) as avg_score'))
-        //         ->groupBy('evaluations.teacher_id')->get()->pluck('avg_score', 'teacher_id');
-        // });
+        $authTeacherKey = $currentTeacherId ?? 'none';
+        $cacheKey = "evaluation_form_teachers_{$evalForm->id}_{$authTeacherKey}";
 
-        $teachers = $teachersList->map(function ($t) {
-            $subjectName = $t->pivot && $t->pivot->subject_id
-                ? (Subject::find($t->pivot->subject_id)->name ?? null)
-                : null;
+        \App\Services\CacheHelper::registerKey("evaluation_form_{$evalForm->id}_keys", $cacheKey);
+        \App\Services\CacheHelper::registerKey('evaluation_form_teachers_keys', $cacheKey);
 
-            return [
-                'id' => $t->id,
-                'name' => $t->userInformation->full_name ?? $t->code,
-                'gender' => $t->userInformation->gender,
-                'avatar' => $t->userInformation->avatar ? asset('storage/'.$t->userInformation->avatar) : null,
-                'subject_name' => $subjectName,
-                // 'global_avg' => round($teacherStats[$t->id] ?? 0, 2),
-            ];
+        $teachers = Cache::remember($cacheKey, 2592000, function () use ($teachersList) {
+            $subjects = Subject::getCachedList();
+
+            return $teachersList->map(function ($t) use ($subjects) {
+                $subjectName = null;
+                if ($t->pivot && $t->pivot->subject_id) {
+                    $subject = $subjects->firstWhere('id', $t->pivot->subject_id);
+                    $subjectName = $subject ? $subject->name : null;
+                }
+
+                return [
+                    'id' => $t->id,
+                    'name' => $t->userInformation->full_name ?? $t->code,
+                    'gender' => $t->userInformation->gender,
+                    'avatar' => $t->userInformation->avatar ? asset('storage/'.$t->userInformation->avatar) : null,
+                    'subject_name' => $subjectName,
+                ];
+            })->toArray();
         });
 
         return Inertia::render('Educational/Evaluation/Public/EvaluationForm', [

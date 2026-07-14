@@ -87,7 +87,7 @@ const submit = () => {
           class="mb-8"
         >
           <template #label>
-      អ៊ីមែល (Email Address)
+      អ៊ីមែល 
           </template>
           <a-input 
             v-model:value="form.email" 

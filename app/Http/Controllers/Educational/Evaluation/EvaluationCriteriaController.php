@@ -32,8 +32,9 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
             $query->where('category_id', $request->category_id);
         }
 
-        $getCriteria = function () use ($query) {
-            return $query->orderBy('sort_order')->orderBy('code')->get();
+        $perPage = (int) $request->input('per_page', 10);
+        $getCriteria = function () use ($query, $perPage) {
+            return $query->orderBy('sort_order')->orderBy('code')->paginate($perPage)->withQueryString();
         };
 
         $getActivities = function () {
@@ -66,7 +67,7 @@ class EvaluationCriteriaController extends Controller implements HasMiddleware
         $groups = \App\Models\Educational\Evaluation\EvaluationCriteriaGroup::getCachedList();
 
         return Inertia::render('Educational/Evaluation/Criteria/Index', [
-            'criteria' => Inertia::defer($getCriteria),
+            'criteria' => $getCriteria(),
             'categories' => $categories,
             'groups' => $groups,
             'filters' => $request->only(['category_id']),

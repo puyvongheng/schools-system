@@ -26,15 +26,16 @@
                         </a-button>
                     </a-popconfirm>
 
-                    <a-button type="dashed" href="/educational/subjects/export-template" target="_blank" v-if="hasPermission('academic.subjects.create')" style="background-color: #e6f7ff; border-color: #91d5ff; color: #1890ff;">
+                    <a-button  href="/educational/subjects/export-template" target="_blank" v-if="hasPermission('academic.subjects.create')" >
                         <template #icon><DownloadOutlined /></template>
                         {{ t('export_template') || 'Export Template' }}
                     </a-button>
 
-                    <a-button type="dashed" @click="showImportModal = true" v-if="hasPermission('academic.subjects.create')" style="background-color: #f6ffed; border-color: #b7eb8f; color: #389e0d;">
+                    <a-button type="primary" @click="showImportModal = true" v-if="hasPermission('academic.subjects.create')" >
                         <template #icon><UploadOutlined /></template>
                         Import Excel
                     </a-button>
+
 
                     <BtnCreate @click="openCreate" v-if="hasPermission('academic.subjects.create')" />
                     
@@ -171,8 +172,17 @@
 
       <!-- Pagination -->
         <div class="flex justify-end mt-4" v-if="subjects.links.length > 3">
-            <a-pagination v-model:current="subjects.current_page" :total="subjects.total" :pageSize="subjects.per_page"
-                show-less-items @change="handlePageChange" />
+            <a-pagination 
+                v-model:current="subjects.current_page" 
+                :total="subjects.total" 
+                :pageSize="subjects.per_page"
+                show-less-items 
+                show-size-changer
+                :page-size-options="['10', '20', '50', '100']"
+                :show-total="(total, range) => `${range[0]}-${range[1]} / ${total}`"
+                @change="handlePageChange"
+                @showSizeChange="handleSizeChange"
+            />
         </div>
 
         <!-- Modal -->
@@ -427,24 +437,37 @@
         router.get(
             route('subjects.index'),
             {
+                ...props.filters,
                 faculty_id: tableFilters.faculty_id ? tableFilters.faculty_id[0] : props.filters?.faculty_id,
                 search: props.filters?.search,
                 sort_field: sorter.field,
                 sort_order: sorter.order,
+                page: 1,
+                per_page: props.subjects.per_page,
             },
             { preserveState: true, preserveScroll: true }
         )
     }
 
-    const handlePageChange = (page) => {
+    const handlePageChange = (page, pageSize) => {
         router.get(
             route('subjects.index'),
             {
+                ...props.filters,
                 page,
-                faculty_id: props.filters?.faculty_id,
-                search: props.filters?.search,
-                sort_field: props.filters?.sort_field,
-                sort_order: props.filters?.sort_order,
+                per_page: pageSize,
+            },
+            { preserveState: true, preserveScroll: true }
+        )
+    }
+
+    const handleSizeChange = (current, size) => {
+        router.get(
+            route('subjects.index'),
+            {
+                ...props.filters,
+                page: 1,
+                per_page: size,
             },
             { preserveState: true, preserveScroll: true }
         )

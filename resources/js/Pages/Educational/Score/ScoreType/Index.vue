@@ -75,7 +75,7 @@
                             </a-form-item>
                         </a-col>
                         <a-col :span="12">
-                            <a-form-item :label="t('min_score') || 'Min Score'" required v-bind="validate('min_score')">
+                            <a-form-item :label="t('min_score')" required v-bind="validate('min_score')">
                                 <a-input-number v-model:value="form.min_score" class="w-full" :min="0" />
                             </a-form-item>
                         </a-col>
@@ -125,10 +125,10 @@ onMounted(() => {
 
 // Table columns
 const columns = computed(() => [
-    { title: 'ID', dataIndex: "id", width: 70, align: 'center' },
+    { title: t('id') || 'ID', dataIndex: "id", width: 70, align: 'center' },
     { title: t('name'), dataIndex: "name" },
     { title: t('max_score'), dataIndex: "max_score", align: 'center' },
-    { title: t('min_score') || 'Min Score', dataIndex: "min_score", align: 'center' },
+    { title: t('min_score'), dataIndex: "min_score", align: 'center' },
     ...(hasPermission(['scores.scoressettings.edit', 'scores.scoressettings.delete']) ? [{
         title: t('action'),
         dataIndex: "actions",
@@ -196,7 +196,7 @@ const validateBeforeSubmit = () => {
 
     if (form.max_score !== null && form.min_score !== null) {
         if (form.max_score < form.min_score) {
-            errors.max_score = t('msg_max_score_greater_than_min') || 'Max score must be greater than min score';
+            errors.max_score = t('msg_max_score_greater_than_min');
         }
         
         // Check total max score sum
@@ -235,8 +235,3 @@ function destroy(id) {
 
 
 </script>
-
-<
-
-
-

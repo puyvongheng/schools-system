@@ -208,7 +208,7 @@
                                     <a-radio-group v-model:value="activeModule" size="small" button-style="solid">
                                      <!-- ── គន្លឹះដោះស្រាយ៖ Filter លាក់ module 'cms' បើមិនមែនជា Admin ── -->
         <a-radio-button 
-v-for="module in Object.keys(filteredGroupedPermissions).filter(m => isAdminRole.value || (m !== 'cms' && m !== 'timetables'))"
+        v-for="module in visibleModules"
             :key="module" 
             :value="module"
         >
@@ -278,6 +278,8 @@ v-for="module in Object.keys(filteredGroupedPermissions).filter(m => isAdminRole
         </a-drawer>
 
 
+
+
      
 </template>
 
@@ -299,6 +301,7 @@ v-for="module in Object.keys(filteredGroupedPermissions).filter(m => isAdminRole
     import { usePermission } from '@/Pages/Permissions/usePermission';
     import A_log from '@/Pages/components/drawerActivity_log.vue';
     import Level from '@/Pages/Permissions/level.vue'
+import { Popup } from 'leaflet';
     const { hasPermission } = usePermission();
     const page = usePage();
     const myMaxLevel = computed(() => Number(page.props.auth?.max_role_level ?? 0));
@@ -469,6 +472,7 @@ v-for="module in Object.keys(filteredGroupedPermissions).filter(m => isAdminRole
     };
 
 
+
     const filteredGroupedPermissions = computed(() => {
         if (!permissionSearch.value) return groupedPermissions.value;
         const search = permissionSearch.value.toLowerCase();
@@ -494,28 +498,42 @@ v-for="module in Object.keys(filteredGroupedPermissions).filter(m => isAdminRole
         });
         return filtered;
     });
+
+
+    // ── គន្លឹះដោះស្រាយ៖ Filter លាក់ module 'cms' បើមិនមែនជា Admin ── 
+    const visibleModules = computed(() => {
+  const modules = Object.keys(filteredGroupedPermissions.value || {});
+
+// ប្រើ ?. เพื่อការពារ Error បើ User គ្មាន Role (Array ទទេ)
+  const roleName = page.props.auth?.roles?.[0]?.name;
+
+  // បើជា Admin ឲ្យឃើញទាំងអស់
+  if (roleName === 'Admin') {
+    return modules;
+  }
+  
+  
+  // បើមិនមែន Admin ទេ លុប 'cms' និង 'timetables' ចេញ
+  return modules.filter(m => m !== 'cms' && m !== 'timetables');
+});
+
+    
     const isPermissionDisabled = (permName) => {
 
         if (isAdminRole.value && activeModule.value === 'system') {
             return true;
         }
-// បើមិនមែនជា Admin ទេ ហើយ permission ដែលកំពុងរៀបចំនេះ មិនស្ថិតនៅក្នុងបញ្ជីសិទ្ធិរបស់គាត់មានឡើយ
-if (!isAdminRole.value) {
-    const userPermissions = page.props.auth?.permissions || [];
-    
-    // បើគាត់អត់មានសិទ្ធិនឹងទេ គឺមិនអនុញ្ញាតឱ្យគាត់ទៅ Check/Uncheck ឱ្យគេកើតឡើយ
-    if (!userPermissions.includes(permName)) {
-        return true;
-    }
-}
-
-
-        const isMaxRole = form.name === 'Admin' || form.name === 'Administrator' || Number(form.level) >= 100;
-        if (!isMaxRole && permName.startsWith('evaluations.evaluationforms.')) {
-            return true;
+        // បើមិនមែនជា Admin ទេ ហើយ permission ដែលកំពុងរៀបចំនេះ មិនស្ថិតនៅក្នុងបញ្ជីសិទ្ធិរបស់គាត់មានឡើយ
+        if (!isAdminRole.value) {
+            const userPermissions = page.props.auth?.permissions || [];
+            
+            // បើគាត់អត់មានសិទ្ធិនឹងទេ គឺមិនអនុញ្ញាតឱ្យគាត់ទៅ Check/Uncheck ឱ្យគេកើតឡើយ
+            if (!userPermissions.includes(permName)) {
+                return true;
+            }
         }
 
-        
+
         return false;
     };
 

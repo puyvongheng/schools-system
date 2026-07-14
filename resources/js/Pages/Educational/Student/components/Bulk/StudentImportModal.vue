@@ -765,7 +765,7 @@ const columns = computed(() => {
         <div class="mb-4 text-center">
             <p class="text-slate-500 text-sm">សូមទាញយកទម្រង់គំរូ Excel ហើយបំពេញព័ត៌មានឱ្យត្រឹមត្រូវមុនពេលនាំចូល។</p>
             <a-button type="link" href="/students/export-template" target="_blank" class="font-bold">
-                📥 ទាញយកទម្រង់គំរូ
+                 ទាញយកទម្រង់គំរូ
             </a-button>
         </div>
 
@@ -809,7 +809,7 @@ const columns = computed(() => {
                         @click="addNewRow" 
                         class="rounded font-bold bg-emerald-600 border-none hover:bg-emerald-500 text-white"
                     >
-                        ➕ បន្ថែមសិស្ស (Add Student)
+                         បន្ថែមសិស្ស 
                     </a-button>
                     <a-button 
                         v-if="activeFilters && Object.keys(activeFilters).length > 0"
@@ -819,7 +819,7 @@ const columns = computed(() => {
                         @click="autoFillFromFilters"
                         class="rounded font-bold bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-800"
                     >
-                        🎯 បំពេញតាមតម្រង (Auto-fill Filters)
+                         បំពេញតាមតម្រង (Auto-fill Filters)
                     </a-button>
                     <a-button 
                         type="dashed" 
@@ -985,8 +985,8 @@ const columns = computed(() => {
                     </template>
                     <template v-if="column.key === 'name_en'">
                         <div class="flex gap-1">
-                            <a-input v-model:value="record.latin_last_name" size="small" placeholder="Last" class="rounded" />
-                            <a-input v-model:value="record.latin_first_name" size="small" placeholder="First" class="rounded font-bold uppercase" />
+                            <a-input v-model:value="record.last_name_latin" size="small" placeholder="Last" class="rounded" />
+                            <a-input v-model:value="record.first_name_latin" size="small" placeholder="First" class="rounded font-bold uppercase" />
                         </div>
                     </template>
                     <template v-if="column.key === 'email'">
@@ -994,12 +994,19 @@ const columns = computed(() => {
                     </template>
                     <template v-if="column.key === 'gender'">
                         <a-select v-model:value="record.gender" size="small" style="width: 100%" class="rounded">
-                            <a-select-option value="male">ប្រុស (Male)</a-select-option>
-                            <a-select-option value="female">ស្រី (Female)</a-select-option>
+                            <a-select-option value="male">ប្រុស </a-select-option>
+                            <a-select-option value="female">ស្រី </a-select-option>
                         </a-select>
                     </template>
                     <template v-if="column.key === 'dob'">
-                        <a-input v-model:value="record.dob" size="small" placeholder="YYYY-MM-DD" class="rounded" />
+                        <a-date-picker 
+                            v-model:value="record.dob" 
+                            size="small" 
+                            value-format="YYYY-MM-DD" 
+                            placeholder="YYYY-MM-DD" 
+                            style="width: 100%" 
+                            class="rounded" 
+                        />
                     </template>
                     <template v-if="column.key === 'phone'">
                         <a-input v-model:value="record.phone" size="small" class="rounded" />
@@ -1047,7 +1054,8 @@ const columns = computed(() => {
                         >
                             <a-select-option v-for="sem in getSemestersForRecord(record)" :key="sem.id" :value="sem.id">
                            
-                         {{  sem.id   }}  ឆមាសទី {{ sem.name }}
+                         <!-- {{  sem.id   }}  -->
+                          ឆមាសទី {{ sem.name }}
                             </a-select-option>
                         </a-select>
                     </template>
@@ -1104,7 +1112,7 @@ const columns = computed(() => {
                             class="rounded"
                             @change="(val) => handleYearLevelChange(record, val)"
                         >
-                            <a-select-option v-for="yl in [1, 2, 3, 4, 5]" :key="yl" :value="String(yl)">
+                            <a-select-option v-for="yl in [1, 2, 3, 4]" :key="yl" :value="String(yl)">
                                 ឆ្នាំទី {{ yl }}
                             </a-select-option>
                         </a-select>
@@ -1150,7 +1158,7 @@ const columns = computed(() => {
                     @click="handlePreview" 
                     class="rounded-lg bg-indigo-600 border-none hover:bg-indigo-500"
                 >
-                    👁️ ពិនិត្យទិន្នន័យជាមុន (Preview)
+                     ពិនិត្យទិន្នន័យជាមុន 
                 </a-button>
 
                 <!-- Button to Save/Import -->
@@ -1161,7 +1169,7 @@ const columns = computed(() => {
                     @click="handleFinalImport" 
                     class="rounded-lg bg-green-600 border-none hover:bg-green-500"
                 >
-                    <CloudUploadOutlined /> យល់ព្រមនាំចូល (Import Now)
+                    <CloudUploadOutlined /> យល់ព្រមនាំចូល 
                 </a-button>
             </div>
         </div>

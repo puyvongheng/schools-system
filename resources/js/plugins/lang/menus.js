@@ -33,6 +33,7 @@ export default {
   permissions: { en: 'Permissions', km: 'សិទ្ធិ' },
   roles: { en: 'Roles', km: 'តួនាទី' },
   users: { en: 'Users', km: 'អ្នកប្រើ' },
+  system: { en: 'System Control', km: 'គ្រប់គ្រងប្រព័ន្ធ' },
 
   // 🕓 Sessions
   sessionspage: { en: 'Sessions', km: 'សម័យ' },

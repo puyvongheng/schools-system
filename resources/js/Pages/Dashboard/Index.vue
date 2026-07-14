@@ -5,7 +5,11 @@
         UserAddOutlined,
         TeamOutlined,
         SolutionOutlined,
-      
+        BookOutlined,
+        GoldOutlined,
+        BranchesOutlined,
+        BankOutlined,
+        ApartmentOutlined,
     } from '@ant-design/icons-vue'
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
     import DashboardStats from '@/Pages/components/dashboard/DashboardStats.vue'
@@ -65,8 +69,6 @@
                 color: '#10b981',
                 bg: isDarkMode.value ? 'linear-gradient(135deg, #064e3b 0%, #111827 100%)' : 'linear-gradient(135deg, #d1fae5 0%, #ffffff 100%)'
             },
-
-
             {
                 title: t('dashboard.total_students'),
                 value: props.total.totalStudents,
@@ -74,8 +76,6 @@
                 color: '#10b981',
                 bg: isDarkMode.value ? 'linear-gradient(135deg, #064e3b 0%, #111827 100%)' : 'linear-gradient(135deg, #d1fae5 0%, #ffffff 100%)'
             },
-
-            
             {
                 title: 'គ្រូបង្រៀនសរុប',
                 value: props.total.totalTeacher,
@@ -84,11 +84,39 @@
                 bg: isDarkMode.value ? 'linear-gradient(135deg, #312e81 0%, #111827 100%)' : 'linear-gradient(135deg, #ede9fe 0%, #ffffff 100%)'
             },
             {
-                title: 'ជំនាញសិក្សាសរុប',
+                title: 'មុខវិជ្ជាសរុប',
+                value: props.total.totalSubjects,
+                icon: BookOutlined,
+                color: '#ec4899',
+                bg: isDarkMode.value ? 'linear-gradient(135deg, #701a75 0%, #111827 100%)' : 'linear-gradient(135deg, #fce7f3 0%, #ffffff 100%)'
+            },
+            {
+                title: 'ជំនាញតាមកម្រិតសិក្សាសរុប',
+                value: props.total.totalMajorDegreeLevels,
+                icon: GoldOutlined,
+                color: '#f59e0b',
+                bg: isDarkMode.value ? 'linear-gradient(135deg, #78350f 0%, #111827 100%)' : 'linear-gradient(135deg, #fef3c7 0%, #ffffff 100%)'
+            },
+            {
+                title: 'ជំនាញសរុប',
                 value: props.total.totalMajors,
-                icon: UserAddOutlined,
-                color: '#6366f1',
-                bg: isDarkMode.value ? 'linear-gradient(135deg, #1e1b4b 0%, #111827 100%)' : 'linear-gradient(135deg, #e0e7ff 0%, #ffffff 100%)'
+                icon: BranchesOutlined,
+                color: '#3b82f6',
+                bg: isDarkMode.value ? 'linear-gradient(135deg, #1e3a8a 0%, #111827 100%)' : 'linear-gradient(135deg, #dbeafe 0%, #ffffff 100%)'
+            },
+            {
+                title: 'មហាវិទ្យាល័យសរុប',
+                value: props.total.totalFaculties,
+                icon: BankOutlined,
+                color: '#14b8a6',
+                bg: isDarkMode.value ? 'linear-gradient(135deg, #115e59 0%, #111827 100%)' : 'linear-gradient(135deg, #ccfbf1 0%, #ffffff 100%)'
+            },
+            {
+                title: 'ដេប៉ាតឺម៉ង់សរុប',
+                value: props.total.totalDepartments,
+                icon: ApartmentOutlined,
+                color: '#f97316',
+                bg: isDarkMode.value ? 'linear-gradient(135deg, #7c2d12 0%, #111827 100%)' : 'linear-gradient(135deg, #ffedd5 0%, #ffffff 100%)'
             }
         ]
     })

@@ -10,18 +10,20 @@ use App\Models\Educational\Structure\Faculty;
 use App\Models\Educational\Teacher\Teacher;
 use App\Services\PdfService;
 use App\Traits\HasAcademicPeriodFilters;
+use App\Traits\HasFacultyFilters;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class TeacherReportController extends BaseReportController
 {
-    use HasAcademicPeriodFilters;
+    use HasAcademicPeriodFilters, HasFacultyFilters;
 
     public function index(Request $request)
     {
 
         $request = $this->setDefaultAcademicPeriodFilters($request);
+        $request = $this->setDefaultFacultyFilter($request);
 
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
@@ -86,26 +88,9 @@ class TeacherReportController extends BaseReportController
         // Fetch data for filters
         $academicYears = AcademicYear::getCachedList();
         $semesters = $academicYearId ? Semester::getCachedList($academicYearId) : [];
-        // $faculties = Faculty::getCachedList();
 
-        $user = auth()->user();
-
-        // ១. ឆែកលក្ខខណ្ឌថាគាត់ជា User ធម្មតាដែលត្រូវលាក់/Filter Faculty មែនទេ
-        if ($user && ! $user->can('system.users.bypass_faculty_filter') && $user->faculty_id) {
-            // ចាប់យកតែ Faculty ណាដែលជារបស់គាត់ផ្ទាល់
-            $faculties = Faculty::where('id', $user->faculty_id)->select('id', 'name')->get();
-        } else {
-            // ២. បើគាត់ជា Admin ឬមានសិទ្ធិ Bypass គឺឲ្យឃើញទាំងអស់ (អាចទាញពី Cache រួមបាន)
-            $faculties
-              = Faculty::getCachedList();
-
-        }
-
-        $departmentsQuery = \App\Models\Educational\Structure\Department::select('id', 'name', 'faculty_id');
-        if ($facultyId) {
-            $departmentsQuery->where('faculty_id', $facultyId);
-        }
-        $departments = $departmentsQuery->orderBy('name')->get();
+        $faculties = $this->getAuthorizedFaculties();
+        $departments = $this->getFilteredDepartments($facultyId);
 
         // Map statistics to teachers
         $teacherData = $teachersQuery->get()->map(function ($teacher) use ($stats, $limits) {
@@ -157,6 +142,7 @@ class TeacherReportController extends BaseReportController
 
     public function export(Request $request)
     {
+        $request = $this->setDefaultFacultyFilter($request);
         $format = $request->format ?? 'xlsx';
         $filename = 'teacher_performance_report_'.date('Y-m-d_His');
 

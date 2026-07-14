@@ -24,6 +24,13 @@ class User extends Authenticatable implements MustVerifyEmail
     protected static function booted()
     {
         static::addGlobalScope(new \App\Models\Scopes\FacultyScope);
+
+        $clearCache = function () {
+            \App\Services\CacheHelper::clearKeys('dashboard_data_keys');
+        };
+
+        static::saved($clearCache);
+        static::deleted($clearCache);
     }
 
     public function getActivitylogOptions(): LogOptions

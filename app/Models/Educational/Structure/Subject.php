@@ -65,6 +65,8 @@ class Subject extends Model
         $clearCache = function ($subject) {
             Cache::forget('subjects_list_all');
             Cache::forget('subjects_list_'.$subject->faculty_id);
+            \App\Services\CacheHelper::clearKeys('dashboard_data_keys');
+            \App\Services\CacheHelper::clearKeys('evaluation_form_teachers_keys');
         };
         static::saved($clearCache);
         static::deleted($clearCache);

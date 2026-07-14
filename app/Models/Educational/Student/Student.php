@@ -32,6 +32,19 @@ class Student extends Model
         static::deleting(function ($student) {
             $student->temp_user_info = $student->userInformation;
         });
+
+        $clearCache = function ($student) {
+            \App\Services\CacheHelper::clearKeys('dashboard_data_keys');
+            \App\Services\CacheHelper::clearKeys('evaluation_dashboard_keys');
+            $userId = $student->user_id;
+            if ($userId) {
+                \App\Services\CacheHelper::clearKeys("student_dashboard_{$userId}_keys");
+            }
+        };
+
+        static::saved($clearCache);
+        static::deleted($clearCache);
+        static::restored($clearCache);
     }
 
     protected $table = 'students';
@@ -75,7 +88,7 @@ class Student extends Model
             if ($userInfo) {
                 $attributes = $activity->properties->get('attributes') ?? [];
                 $attributes['code'] = $this->code;
-                $attributes['name'] = trim($userInfo->first_name . ' ' . $userInfo->last_name) ?: '—';
+                $attributes['name'] = trim($userInfo->first_name.' '.$userInfo->last_name) ?: '—';
                 $attributes['email'] = $userInfo->user?->email ?? $userInfo->email ?? '—';
                 $attributes['gender'] = $userInfo->gender ?? '—';
                 $attributes['dob'] = $userInfo->dob ?? '—';

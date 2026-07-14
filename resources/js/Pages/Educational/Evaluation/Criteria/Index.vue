@@ -40,15 +40,13 @@
 
     <br/>
 
-      <Deferred data="criteria">
-        <template #fallback>
-          <div class="p-8 space-y-4">
-            <a-skeleton active :paragraph="{ rows: 8 }" />
-          </div>
-        </template>
-        <div>
-          
-      <a-table :columns="columns" :data-source="filteredCriteria" row-key="id">
+      <a-table 
+        :columns="columns" 
+        :data-source="filteredCriteria" 
+        row-key="id"
+        :pagination="paginationConfig"
+        @change="handleTableChange"
+      >
         <template #bodyCell="{ column, record }">
       
 
@@ -71,8 +69,6 @@
           </template>
         </template>
       </a-table>
-        </div>
-      </Deferred>
 
     <!-- Form Modal -->
     <a-modal
@@ -261,7 +257,7 @@ const { t } = useI18n();
 const { hasPermission } = usePermission();
 
 const props = defineProps({
-  criteria: Array,
+  criteria: Object,
   categories: Array,
   groups: Array,
   filters: Object,
@@ -286,10 +282,35 @@ const filterData = reactive({
   is_active: props.filters.is_active !== undefined ? (props.filters.is_active === '1' || props.filters.is_active === 1 ? 1 : 0) : null,
 });
 
-const filteredCriteria = computed(() => props.criteria || []);
+const filteredCriteria = computed(() => props.criteria?.data || []);
+
+const paginationConfig = computed(() => ({
+  total:           props.criteria?.total || 0,
+  current:         props.criteria?.current_page || 1,
+  pageSize:        props.criteria?.per_page || 10,
+  showSizeChanger: true,
+  pageSizeOptions: ['10', '20', '50', '100'],
+  showTotal: (total, range) => `${range[0]}-${range[1]} / ${total}`,
+}));
+
+const handleTableChange = (pagination) => {
+  router.get(route('evaluation.criteria.index'), {
+    ...filterData,
+    page: pagination.current,
+    per_page: pagination.pageSize,
+  }, {
+    preserveState: true,
+    preserveScroll: true,
+    replace: true
+  });
+};
 
 const handleFilter = () => {
-  router.get(route('evaluation.criteria.index'), filterData, {
+  router.get(route('evaluation.criteria.index'), {
+    ...filterData,
+    page: 1,
+    per_page: props.criteria?.per_page || 10,
+  }, {
     preserveState: true,
     replace: true
   });

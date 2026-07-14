@@ -29,8 +29,15 @@ class Department extends Model
     protected static function booted()
     {
         // static::addGlobalScope(new \App\Models\Scopes\FacultyScope);
-        static::saved(fn () => \Illuminate\Support\Facades\Cache::forget('departments_list'));
-        static::deleted(fn () => \Illuminate\Support\Facades\Cache::forget('departments_list'));
+        $clearCache = function () {
+            \Illuminate\Support\Facades\Cache::forget('departments_list');
+            \App\Services\CacheHelper::clearKeys('evaluation_dashboard_keys');
+            \App\Services\CacheHelper::clearKeys('dashboard_data_keys');
+        };
+
+        static::saved($clearCache);
+        static::deleted($clearCache);
+        static::restored($clearCache);
     }
 
     public static function getCachedList()

@@ -29,6 +29,13 @@ class EvaluationScore extends Model
         static::deleting(function ($score) {
             $score->evaluation()->delete();
         });
+
+        $clearCache = function () {
+            \App\Services\CacheHelper::clearKeys('evaluation_dashboard_keys');
+        };
+
+        static::saved($clearCache);
+        static::deleted($clearCache);
     }
 
     protected $appends = ['scoreteacher'];

@@ -9,19 +9,17 @@ use App\Models\Educational\Curriculum\CurriculumSubject;
 use App\Models\Educational\Score\Score;
 use App\Models\Educational\Score\ScoreType;
 use App\Models\Educational\Structure\DegreeLevel;
+use App\Models\Educational\Structure\Department;
+use App\Models\Educational\Structure\Faculty;
 use App\Models\Educational\Structure\Major;
 use App\Models\Educational\Structure\MajorDegreeLevel;
 use App\Models\Educational\Structure\Subject;
-use App\Models\Educational\Structure\Faculty;
-use App\Models\Educational\Structure\Department;
 use App\Models\Educational\Student\Student;
 use App\Models\Educational\Student\StudentEnrollment;
 use App\Models\Educational\Timetable\StudyShift;
 use App\Models\User;
 use App\Models\UserInformation\UserInformation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
@@ -30,12 +28,19 @@ class ScoreImportTest extends TestCase
     use RefreshDatabase;
 
     protected $user;
+
     protected $academicYear;
+
     protected $semester;
+
     protected $majorDegreeLevel;
+
     protected $subject;
+
     protected $student;
+
     protected $enrollment;
+
     protected $scoreType;
 
     protected function setUp(): void
@@ -149,16 +154,16 @@ class ScoreImportTest extends TestCase
                 'is_valid' => true,
                 'scores' => [
                     "type_{$this->scoreType->id}" => [
-                        'new' => 8.5
-                    ]
-                ]
-            ]
+                        'new' => 8.5,
+                    ],
+                ],
+            ],
         ];
 
         $response = $this->actingAs($this->user)->post(route('educational.scores.import-final'), [
             'subject_id' => $this->subject->id,
             'semester_id' => $this->semester->id,
-            'rows' => $rows
+            'rows' => $rows,
         ]);
 
         $response->assertOk();
@@ -169,7 +174,7 @@ class ScoreImportTest extends TestCase
             'student_enrollment_id' => $this->enrollment->id,
             'subject_id' => $this->subject->id,
             'score_type_id' => $this->scoreType->id,
-            'score' => 8.5
+            'score' => 8.5,
         ]);
     }
 }

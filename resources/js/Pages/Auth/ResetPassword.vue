@@ -175,8 +175,13 @@ const submit = () => {
           </a-input-password>
         </a-form-item>
 
-        <a-button type="primary" block size="large" html-type="submit" class="h-14 border-none shadow-lg shadow-[#2d9bd9]/20 hover:shadow-[#2d9bd9]/40 active:scale-[0.98] flex items-center justify-center gap-2 group transition-all" :style="{ borderRadius: token.borderRadiusLG + 'px' }" :loading="form.processing">
-            <span class="text-lg font-bold">ផ្លាស់ប្ដូរពាក្យសម្ងាត់</span>
+        <a-button type="primary" block size="large" html-type="submit"
+
+                class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center gap-2">
+
+        
+    
+         ផ្លាស់ប្ដូរពាក្យសម្ងាត់
         </a-button>
 
         <div class="mt-8">

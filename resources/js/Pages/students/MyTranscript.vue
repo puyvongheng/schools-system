@@ -104,7 +104,6 @@ const getGpaColor = (gpa) => {
 </script>
 
 <template>
-  <div class="transcript-page p-1 md:p-6 bg-slate-50/50 dark:bg-[#141414]/20 min-h-screen">
     <PageHeader :title="t('my_transcript') || ' Academic Summary'">
       <template #extra>
         <div class="flex items-center gap-3">
@@ -123,7 +122,7 @@ const getGpaColor = (gpa) => {
               {{ major.name }} ({{ major.degree }})
             </a-select-option>
           </a-select>
-          <a-button 
+          <!-- <a-button 
             type="primary" 
             danger 
             class="!rounded-2xl !h-10 !px-5 !flex !items-center !gap-2 !font-bold hover:scale-[1.02] active:scale-[0.98] transition-transform duration-200 shadow-md shadow-red-500/20"
@@ -131,7 +130,7 @@ const getGpaColor = (gpa) => {
           >
             <template #icon><FilePdfOutlined /></template>
             {{ t('download_pdf') || 'ទាញយក PDF' }}
-          </a-button>
+          </a-button> -->
         </div>
       </template>
     </PageHeader>
@@ -200,7 +199,7 @@ const getGpaColor = (gpa) => {
       </div>
 
       <!-- Student Profile Info Card -->
-      <div class="rounded-3xl p-6 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-xl flex flex-col justify-between hover:translate-y-[-4px] transition-transform duration-300">
+      <div class="rounded-3xl p-6 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 flex flex-col justify-between hover:translate-y-[-4px] transition-transform duration-300">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/30 flex items-center justify-center shrink-0">
             <UserOutlined class="text-indigo-600 dark:text-indigo-400 text-lg" />
@@ -235,6 +234,7 @@ const getGpaColor = (gpa) => {
         :key="yearGroup.year"
         class="space-y-4"
       >
+
         <div class="flex items-center gap-3">
           <div class="w-1.5 h-6 rounded-full bg-indigo-600"></div>
           <a-typography-title :level="4" class="!m-0 !text-slate-800 dark:!text-slate-200 !font-extrabold !text-lg">
@@ -246,8 +246,6 @@ const getGpaColor = (gpa) => {
           <a-card 
             v-for="semester in yearGroup.semesters" 
             :key="semester.semester_name"
-            class="!rounded-3xl !border-slate-100/80 dark:!border-slate-800/80 !shadow-lg dark:!bg-slate-900/60 overflow-hidden"
-            :body-style="{ padding: '0px' }"
           >
             <!-- Card Header -->
             <div class="p-5 border-b border-slate-50 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/40">
@@ -265,12 +263,12 @@ const getGpaColor = (gpa) => {
                 </a-tag>
               </div>
 
-              <div class="text-right">
+              <!-- <div class="text-right">
                 <span class="text-[10px] text-slate-400 block font-medium">Semester GPA</span>
                 <span class="font-extrabold text-sm text-indigo-600 dark:text-indigo-400">
                   {{ semester.gpa !== null ? semester.gpa : 'N/A' }}
                 </span>
-              </div>
+              </div> -->
             </div>
 
             <!-- Content Area -->
@@ -308,7 +306,6 @@ const getGpaColor = (gpa) => {
                 :pagination="false" 
                 rowKey="subject" 
                 size="middle"
-                class="compact-table"
               >
                 <template #bodyCell="{ column, record }">
                   <template v-if="column.key === 'subject'">
@@ -424,40 +421,5 @@ const getGpaColor = (gpa) => {
         </div>
       </div>
     </a-modal>
-  </div>
 </template>
 
-<style scoped>
-.transcript-page {
-  font-family: 'Inter', 'Battambang', sans-serif;
-}
-
-:deep(.compact-table .ant-table) {
-  background: transparent;
-}
-
-:deep(.compact-table .ant-table-thead > tr > th) {
-  background: transparent;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: #94a3b8;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid rgba(226, 232, 240, 0.4);
-  padding: 10px 16px;
-}
-
-:deep(.compact-table .ant-table-tbody > tr > td) {
-  border-bottom: 1px solid rgba(226, 232, 240, 0.3);
-  padding: 12px 16px;
-}
-
-:deep(.compact-table .ant-table-summary) {
-  background: transparent;
-}
-
-:deep(.clean-modal .ant-modal-content) {
-  border-radius: 24px;
-  overflow: hidden;
-}
-</style>

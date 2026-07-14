@@ -5,21 +5,24 @@ namespace App\Http\Controllers\Educational\Evaluation\Reports;
 use App\Models\Educational\Calendar\AcademicYear;
 use App\Models\Educational\Calendar\Semester;
 use App\Traits\HasAcademicPeriodFilters;
+use App\Traits\HasFacultyFilters;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class YearComparisonReportController extends BaseReportController
 {
-    use HasAcademicPeriodFilters;
+    use HasAcademicPeriodFilters, HasFacultyFilters;
 
     public function index(Request $request)
     {
+        $request = $this->setDefaultFacultyFilter($request);
         $request = $this->setDefaultAcademicPeriodFilters($request);
 
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
-        $authorizedFacultyId = $this->getAuthorizedFacultyId(null);
+        $faculties = $this->getAuthorizedFaculties();
+        $authorizedFacultyIds = $faculties->pluck('id')->toArray();
 
         $statsQuery = DB::table('evaluation_scores')
             ->join('evaluations', 'evaluation_scores.evaluation_id', '=', 'evaluations.id')
@@ -38,8 +41,8 @@ class YearComparisonReportController extends BaseReportController
                     ->orWhereNull('evaluation_forms.evaluator_type');
             });
 
-        if ($authorizedFacultyId) {
-            $statsQuery->where('departments.faculty_id', $authorizedFacultyId);
+        if (! empty($authorizedFacultyIds)) {
+            $statsQuery->whereIn('departments.faculty_id', $authorizedFacultyIds);
         }
         if ($academicYearId) {
             $statsQuery->where('evaluation_forms.academic_year_id', $academicYearId);
@@ -65,8 +68,8 @@ class YearComparisonReportController extends BaseReportController
                     ->orWhereNull('evaluation_forms.evaluator_type');
             });
 
-        if ($authorizedFacultyId) {
-            $limitsQuery->where('departments.faculty_id', $authorizedFacultyId);
+        if (! empty($authorizedFacultyIds)) {
+            $limitsQuery->whereIn('departments.faculty_id', $authorizedFacultyIds);
         }
         if ($academicYearId) {
             $limitsQuery->where('evaluation_forms.academic_year_id', $academicYearId);

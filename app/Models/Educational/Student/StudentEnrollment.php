@@ -109,5 +109,17 @@ class StudentEnrollment extends Model
     protected static function booted()
     {
         // Automation handled in enrollWithPayment
+        $clearCache = function ($enrollment) {
+            \App\Services\CacheHelper::clearKeys('dashboard_data_keys');
+            if ($enrollment->student) {
+                $userId = $enrollment->student->user_id;
+                if ($userId) {
+                    \App\Services\CacheHelper::clearKeys("student_dashboard_{$userId}_keys");
+                }
+            }
+        };
+
+        static::saved($clearCache);
+        static::deleted($clearCache);
     }
 }

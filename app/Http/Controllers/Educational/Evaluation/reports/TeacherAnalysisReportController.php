@@ -867,7 +867,7 @@ class TeacherAnalysisReportController extends BaseReportController
         $mgmtGoodPoints = array_unique($mgmtGoodPoints);
         $mgmtImprovements = array_unique($mgmtImprovements);
 
-        $section->addText('យោបល់ទ្រទ្រង់របស់អង្គភាព ទៅកាន់សាស្ត្រាចារ្យ និងមុខវិជ្ជា');
+        $section->addText('យោបល់ទ្រទ្រង់របស់អង្គភាព ទៅកាន់សាស្ត្រាចារ្យ');
         $mgTable = $section->addTable(['cellMargin' => 50, 'borderSize' => 6, 'borderColor' => '333333']);
 
         $row = $mgTable->addRow(null, ['cantSplit' => true]);
@@ -920,11 +920,13 @@ class TeacherAnalysisReportController extends BaseReportController
 
         // ── SIGNATURE ─────────────────────────────────────────────────
         $sigTable =
-        $section->addTable(
-            ['cellMargin' => 0,
-                'borderSize' => 0,
-                'borderColor' => 'FFFFFF',
-            ]);
+            $section->addTable(
+                [
+                    'cellMargin' => 0,
+                    'borderSize' => 0,
+                    'borderColor' => 'FFFFFF',
+                ]
+            );
 
         // រួមបញ្ចូល "បានឃើញ និងឯកភាព" និង "សាកលវិទ្យាធិការ" ក្នុង Cell តែមួយ
         $sigRow = $sigTable->addRow(null, ['cantSplit' => true]);
@@ -935,7 +937,7 @@ class TeacherAnalysisReportController extends BaseReportController
         $monthText = $this->toKhmerNumerals(now()->format('m'));
         $yearText = $this->toKhmerNumerals(now()->format('Y'));
         $dateText = 'បន្ទាយមានជ័យ, ថ្ងៃទី '.$dayText.' ខែ '.$monthText.' ឆ្នាំ '.$yearText.
-                    "\n".'អនុប្រធានទទួលបន្ទុកការិយាល័យ';
+            "\n".'អនុប្រធានទទួលបន្ទុកការិយាល័យ';
 
         $sigRow->addCell(4600)->addText($dateText, $normalStyle, $centerPara);
 

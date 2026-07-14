@@ -193,8 +193,14 @@
 
       <div v-if="viewMode === 'table'">
 
-      <a-table :columns="columns" :data-source="forms" row-key="id"             :scroll="{ x: 'max-content' }"
- @change="handleTableChange">
+      <a-table 
+        :columns="columns" 
+        :data-source="filteredForms" 
+        row-key="id"             
+        :scroll="{ x: 'max-content' }"
+        :pagination="paginationConfig"
+        @change="handleTableChange"
+      >
         <template #bodyCell="{ column, record }">
 
           <template v-if="column.key ==='title'" >
@@ -451,7 +457,7 @@
       <div v-else>
 <a-row :gutter="[16,16]">
   <a-col
-    v-for="record in forms"
+    v-for="record in filteredForms"
     :key="record.id"
     :xs="24"
     :sm="12"
@@ -632,6 +638,19 @@
     </a-card>
   </a-col>
 </a-row>
+<div class="flex justify-end mt-4" v-if="viewMode === 'card'">
+  <a-pagination
+    v-model:current="forms.current_page"
+    :total="forms.total"
+    :pageSize="forms.per_page"
+    show-less-items
+    show-size-changer
+    :page-size-options="['10', '20', '50', '100']"
+    :show-total="(total, range) => `${range[0]}-${range[1]} / ${total}`"
+    @change="handlePageChangeOnly"
+    @showSizeChange="handleSizeChangeOnly"
+  />
+</div>
 </div>
 
     <!-- AUTO CREATE MODAL -->
@@ -865,7 +884,7 @@ import PrintReportLayout from '../Reports/components/PrintReportLayout.vue';
 import Collapse from '@/Pages/components/Collapse.vue';
 
 const props = defineProps({
-  forms: Array,
+  forms: Object,
   filters: Object,
   academicYears: Array,
   generations: Array,
@@ -1035,6 +1054,17 @@ const sortData = reactive({
   sort_order: props.filters.sort_order || 'descend',
 });
 
+const filteredForms = computed(() => props.forms?.data || []);
+
+const paginationConfig = computed(() => ({
+  total:           props.forms?.total || 0,
+  current:         props.forms?.current_page || 1,
+  pageSize:        props.forms?.per_page || 10,
+  showSizeChanger: true,
+  pageSizeOptions: ['10', '20', '50', '100'],
+  showTotal: (total, range) => `${range[0]}-${range[1]} / ${total}`,
+}));
+
 const filteredSemesters = computed(() => {
   if (!filterData.academic_year_id) return props.semesters;
   return props.semesters.filter(s => Number(s.academic_year_id) === Number(filterData.academic_year_id));
@@ -1058,11 +1088,51 @@ const handleFacultyChange = () => {
 const handleTableChange = (pagination, filters, sorter) => {
   sortData.sort_field = sorter.field;
   sortData.sort_order = sorter.order;
-  handleFilter();
+  router.get(route('evaluation.forms.index'), {
+    ...filterData,
+    ...sortData,
+    page: pagination.current,
+    per_page: pagination.pageSize,
+  }, {
+    preserveState: true,
+    preserveScroll: true,
+    replace: true
+  });
+};
+
+const handlePageChangeOnly = (page, pageSize) => {
+  router.get(route('evaluation.forms.index'), {
+    ...filterData,
+    ...sortData,
+    page,
+    per_page: pageSize,
+  }, {
+    preserveState: true,
+    preserveScroll: true,
+    replace: true
+  });
+};
+
+const handleSizeChangeOnly = (current, size) => {
+  router.get(route('evaluation.forms.index'), {
+    ...filterData,
+    ...sortData,
+    page: 1,
+    per_page: size,
+  }, {
+    preserveState: true,
+    preserveScroll: true,
+    replace: true
+  });
 };
 
 const handleFilter = () => {
-  router.get(route('evaluation.forms.index'), { ...filterData, ...sortData }, {
+  router.get(route('evaluation.forms.index'), {
+    ...filterData,
+    ...sortData,
+    page: 1,
+    per_page: props.forms?.per_page || 10,
+  }, {
     preserveState: true,
     replace: true
   });

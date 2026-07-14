@@ -11,7 +11,6 @@ use App\Models\Educational\Curriculum\CurriculumSubject;
 use App\Models\Educational\Score\Score;
 use App\Models\Educational\Score\ScoreGradeSetting;
 use App\Models\Educational\Score\ScoreType;
-use App\Models\Educational\Structure\Major;
 use App\Models\Educational\Structure\MajorDegreeLevel;
 use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Student\StudentEnrollment;
@@ -48,77 +47,35 @@ class ScoreController extends Controller implements HasMiddleware
 
         // Get subjects from Curriculum based on filters
         $subjects = collect();
+        $curriculumId = null;
 
-        $curriculumQuery = Curriculum::query();
-        $hasCurriculumFilter = false;
+        $hasAllClassFilters = ($request->academic_year_id || $request->academic_years_id)
+            && $request->major_degree_level_id
+            && $request->semester_id
+            && $request->generation_id
+            && $request->year_level
+            && $request->shift_id;
 
-        if ($request->academic_year_id || $request->academic_years_id) {
-            $curriculumQuery->where('academic_year_id', $request->academic_year_id ?? $request->academic_years_id);
-            $hasCurriculumFilter = true;
-        }
-        if ($request->major_degree_level_id) {
-            $curriculumQuery->where('major_degree_level_id', $request->major_degree_level_id);
-            $hasCurriculumFilter = true;
-        }
-        if ($request->semester_id) {
-            $curriculumQuery->where('semester_id', $request->semester_id);
-            $hasCurriculumFilter = true;
-        }
-        if ($request->generation_id) {
-            $curriculumQuery->where('generation_id', $request->generation_id);
-            $hasCurriculumFilter = true;
-        }
-        if ($request->year_level) {
-            $curriculumQuery->where('year_level', $request->year_level);
-            $hasCurriculumFilter = true;
-        }
-        if ($request->shift_id) {
-            $curriculumQuery->where('shift_id', $request->shift_id);
-            $hasCurriculumFilter = true;
-        }
+        if ($hasAllClassFilters) {
+            $curriculum = Curriculum::where('academic_year_id', $request->academic_year_id ?? $request->academic_years_id)
+                ->where('major_degree_level_id', $request->major_degree_level_id)
+                ->where('semester_id', $request->semester_id)
+                ->where('generation_id', $request->generation_id)
+                ->where('year_level', $request->year_level)
+                ->where('shift_id', $request->shift_id)
+                ->first();
 
-        if ($hasCurriculumFilter) {
-            $curriculumIds = $curriculumQuery->pluck('id');
-            if ($curriculumIds->isNotEmpty()) {
-                $subjects = CurriculumSubject::whereIn('curriculum_id', $curriculumIds)
+            if ($curriculum) {
+                $curriculumId = $curriculum->id;
+                $subjects = CurriculumSubject::where('curriculum_id', $curriculumId)
                     ->with('subject')
                     ->get()
-                    ->map(fn($cs) => [
+                    ->map(fn ($cs) => [
                         'id' => $cs->subject_id,
-                        'name' => ($cs->subject->name ?? 'Unknown') . ($cs->subject->code ? ' (' . $cs->subject->code . ')' : ''),
+                        'name' => ($cs->subject->name ?? 'Unknown').($cs->subject->code ? ' ('.$cs->subject->code.')' : ''),
                     ])
                     ->unique('id')
                     ->values();
-            }
-        }
-
-        // Fallback to Major subjects ONLY if no curriculum filters are applied or no subjects found in curriculum
-        if ($subjects->isEmpty()) {
-            if ($request->major_degree_level_id) {
-                $subjects = CurriculumSubject::whereHas('curriculum', function ($q) use ($request) {
-                    $q->where('major_degree_level_id', $request->major_degree_level_id);
-                })
-                    ->with('subject')
-                    ->get()
-                    ->pluck('subject')
-                    ->filter()
-                    ->unique('id')
-                    ->map(fn($s) => [
-                        'id' => $s->id,
-                        'name' => $s->name . ($s->code ? ' (' . $s->code . ')' : ''),
-                    ])
-                    ->values();
-
-                if ($subjects->isEmpty()) {
-                    $mdl = MajorDegreeLevel::with('major.department')->find($request->major_degree_level_id);
-                    $facultyId = $mdl?->major?->department?->faculty_id;
-                    if ($facultyId) {
-                        $subjects = Subject::where('faculty_id', $facultyId)->get()->map(fn($s) => [
-                            'id' => $s->id,
-                            'name' => $s->name . ($s->code ? ' (' . $s->code . ')' : ''),
-                        ]);
-                    }
-                }
             }
         }
 
@@ -132,9 +89,9 @@ class ScoreController extends Controller implements HasMiddleware
                 ? MajorDegreeLevel::getMyMajorDegreeLevel($teacherId)
                 : collect();
         }
-        $majorsMapped = $majorsData->map(fn($mdl) => [
+        $majorsMapped = $majorsData->map(fn ($mdl) => [
             'id' => $mdl->id,
-            'name' => ($mdl->major->name ?? '') . ' (' . ($mdl->degreeLevel->name ?? '') . ')',
+            'name' => ($mdl->major->name ?? '').' ('.($mdl->degreeLevel->name ?? '').')',
         ]);
 
         $dropdowns = [
@@ -163,7 +120,7 @@ class ScoreController extends Controller implements HasMiddleware
             ->latest()
             ->take(10)
             ->get()
-            ->map(fn($a) => [
+            ->map(fn ($a) => [
                 'id' => $a->id,
                 'description' => $a->description,
                 'event' => $a->event,
@@ -185,6 +142,7 @@ class ScoreController extends Controller implements HasMiddleware
             'score_types' => ScoreType::orderBy('id')->get(),
             'grade_settings' => ScoreGradeSetting::orderByDesc('min_score')
                 ->get(),
+            'curriculum_id' => $curriculumId,
         ]);
     }
 
@@ -207,7 +165,7 @@ class ScoreController extends Controller implements HasMiddleware
                 ->where('subject_id', $data['subject_id'])
                 ->first();
 
-            if (!$curriculumSubject) {
+            if (! $curriculumSubject) {
                 Log::warning('Score Upsert Forbidden: Subject not in Curriculum', [
                     'curriculum_id' => $enrollment->curriculum_id,
                     'subject_id' => $data['subject_id'],
@@ -224,7 +182,7 @@ class ScoreController extends Controller implements HasMiddleware
             $user = Auth::user();
             if ($user->teacher && $curriculumSubject->teacher_id != $user->teacher->id) {
                 // Admins can bypass this
-                if (!$user->hasRole('admin')) {
+                if (! $user->hasRole('admin')) {
                     Log::warning('Score Upsert Forbidden: Teacher Not Authorized', [
                         'teacher_id' => $user->teacher->id,
                         'assigned_teacher_id' => $curriculumSubject->teacher_id,
@@ -252,8 +210,8 @@ class ScoreController extends Controller implements HasMiddleware
                 'score_type_id' => $data['score_type_id'],
             ])->first();
 
-            if (!$scoreModel) {
-                $scoreModel = new Score();
+            if (! $scoreModel) {
+                $scoreModel = new Score;
                 $scoreModel->student_enrollment_id = $data['student_enrollment_id'];
                 $scoreModel->subject_id = $data['subject_id'];
                 $scoreModel->score_type_id = $data['score_type_id'];
@@ -275,7 +233,6 @@ class ScoreController extends Controller implements HasMiddleware
                 $typeName = $scoreType->name ?? 'ប្រភេទពិន្ទុ';
                 $scoreValue = $data['score'] ?? 0;
 
-
                 // In-App Notification (via Queue)
                 if ($studentUser->notify_system) {
                     SendNotification::dispatch(
@@ -291,7 +248,7 @@ class ScoreController extends Controller implements HasMiddleware
 
             return response()->json(['success' => true]);
         } catch (\Exception $e) {
-            Log::error('Score Upsert Error: ' . $e->getMessage(), [
+            Log::error('Score Upsert Error: '.$e->getMessage(), [
                 'request' => $request->all(),
                 'user_id' => auth()->id(),
                 'trace' => $e->getTraceAsString(),
@@ -327,9 +284,9 @@ class ScoreController extends Controller implements HasMiddleware
             ->join('major_degree_levels as mdl', 'mdl.id', '=', 'c.major_degree_level_id')
             ->where('c.academic_year_id', $request->academic_year_id)
             ->where('c.major_degree_level_id', $request->major_degree_level_id)
-            ->when($request->generation_id, fn($q, $id) => $q->where('c.generation_id', $id))
-            ->when($request->semester_id, fn($q, $id) => $q->where('c.semester_id', $id))
-            ->when($request->year_level, fn($q, $lvl) => $q->where('c.year_level', $lvl))
+            ->when($request->generation_id, fn ($q, $id) => $q->where('c.generation_id', $id))
+            ->when($request->semester_id, fn ($q, $id) => $q->where('c.semester_id', $id))
+            ->when($request->year_level, fn ($q, $lvl) => $q->where('c.year_level', $lvl))
             ->select(['se.id as enrollment_id', 's.id as student_id', 's.code', 'ui.latin_first_name', 'ui.latin_last_name', 'ui.gender', 'ui.dob'])
             ->get()
             ->unique('student_id')
@@ -426,9 +383,9 @@ class ScoreController extends Controller implements HasMiddleware
             ->join('major_degree_levels as mdl', 'mdl.id', '=', 'c.major_degree_level_id')
             ->where('c.academic_year_id', $request->academic_year_id)
             ->where('c.major_degree_level_id', $request->major_degree_level_id)
-            ->when($request->generation_id, fn($q, $id) => $q->where('c.generation_id', $id))
-            ->when($request->semester_id, fn($q, $id) => $q->where('c.semester_id', $id))
-            ->when($request->year_level, fn($q, $lvl) => $q->where('c.year_level', $lvl))
+            ->when($request->generation_id, fn ($q, $id) => $q->where('c.generation_id', $id))
+            ->when($request->semester_id, fn ($q, $id) => $q->where('c.semester_id', $id))
+            ->when($request->year_level, fn ($q, $lvl) => $q->where('c.year_level', $lvl))
             ->select(['se.id as enrollment_id', 's.id as student_id', 's.code', 'ui.latin_first_name', 'ui.latin_last_name', 'ui.gender', 'ui.dob'])
             ->get()
             ->unique('student_id')
@@ -487,7 +444,7 @@ class ScoreController extends Controller implements HasMiddleware
             now()->format('d/m/Y')
         );
 
-        return \Maatwebsite\Excel\Facades\Excel::download($export, 'student_scores_' . now()->format('Y-m-d_H-i-s') . '.xlsx');
+        return \Maatwebsite\Excel\Facades\Excel::download($export, 'student_scores_'.now()->format('Y-m-d_H-i-s').'.xlsx');
     }
 
     public function certificatePdf(Request $request)
@@ -518,7 +475,7 @@ class ScoreController extends Controller implements HasMiddleware
             ])
             ->first();
 
-        if (!$e) {
+        if (! $e) {
             return abort(404);
         }
 
@@ -582,10 +539,9 @@ class ScoreController extends Controller implements HasMiddleware
 
         try {
             $array = \Maatwebsite\Excel\Facades\Excel::toArray(
-                new class implements \Maatwebsite\Excel\Concerns\ToArray {
-                public function array(array $array)
+                new class implements \Maatwebsite\Excel\Concerns\ToArray
                 {
-                }
+                    public function array(array $array) {}
                 },
                 $request->file('file')
             );
@@ -603,16 +559,19 @@ class ScoreController extends Controller implements HasMiddleware
             $mappedColumns = []; // [columnIndex => ScoreType]
 
             $clean = function (?string $str) {
-                if ($str === null)
+                if ($str === null) {
                     return '';
+                }
                 $normalized = preg_replace('/[\s\x{200B}\x{200C}\x{200D}\x{FEFF}]+/u', '', $str);
+
                 return mb_strtolower($normalized, 'UTF-8');
             };
 
             for ($colIdx = 5; $colIdx < count($headerRow); $colIdx++) {
                 $cellVal = trim($headerRow[$colIdx] ?? '');
-                if (!$cellVal)
+                if (! $cellVal) {
                     continue;
+                }
 
                 $cleanVal = $clean($cellVal);
                 if (in_array($cleanVal, ['សរុប', 'total', 'និទ្ទេស', 'grade', 'ចំណាត់ថ្នាក់', 'rank'])) {
@@ -622,7 +581,7 @@ class ScoreController extends Controller implements HasMiddleware
                 $typeName = explode('(', $cellVal)[0];
                 $cleanTypeName = $clean($typeName);
 
-                $matchedType = $scoreTypes->first(fn($st) => $clean($st->name) === $cleanTypeName);
+                $matchedType = $scoreTypes->first(fn ($st) => $clean($st->name) === $cleanTypeName);
                 if ($matchedType) {
                     $mappedColumns[$colIdx] = $matchedType;
                 }
@@ -640,8 +599,9 @@ class ScoreController extends Controller implements HasMiddleware
 
             foreach ($studentRows as $row) {
                 $code = trim($row[1] ?? ''); // Column B (index 1) is Student Code
-                if (!$code)
+                if (! $code) {
                     continue;
+                }
 
                 $enrollment = DB::table('student_enrollments as se')
                     ->join('students as s', 's.id', '=', 'se.student_id')
@@ -650,13 +610,13 @@ class ScoreController extends Controller implements HasMiddleware
                     ->where('s.code', $code)
                     ->where('c.academic_year_id', $request->academic_year_id)
                     ->where('c.major_degree_level_id', $request->major_degree_level_id)
-                    ->when($request->generation_id, fn($q, $id) => $q->where('c.generation_id', $id))
-                    ->when($request->semester_id, fn($q, $id) => $q->where('c.semester_id', $id))
-                    ->when($request->year_level, fn($q, $lvl) => $q->where('c.year_level', $lvl))
+                    ->when($request->generation_id, fn ($q, $id) => $q->where('c.generation_id', $id))
+                    ->when($request->semester_id, fn ($q, $id) => $q->where('c.semester_id', $id))
+                    ->when($request->year_level, fn ($q, $lvl) => $q->where('c.year_level', $lvl))
                     ->select(['se.id as enrollment_id', 'ui.first_name', 'ui.last_name', 'ui.latin_first_name', 'ui.latin_last_name', 'ui.gender'])
                     ->first();
 
-                if (!$enrollment) {
+                if (! $enrollment) {
                     continue;
                 }
 
@@ -677,8 +637,8 @@ class ScoreController extends Controller implements HasMiddleware
 
                     $error = null;
                     if ($newScore !== null) {
-                        if (!is_numeric($newScoreVal) || $newScore < 0) {
-                            $error = "ពិន្ទុត្រូវតែជាលេខវិជ្ជមាន";
+                        if (! is_numeric($newScoreVal) || $newScore < 0) {
+                            $error = 'ពិន្ទុត្រូវតែជាលេខវិជ្ជមាន';
                             $isValidRow = false;
                         } elseif ($newScore > $scoreType->max_score) {
                             $error = "ពិន្ទុលើសកំណត់ (អតិបរមា: {$scoreType->max_score})";
@@ -730,14 +690,15 @@ class ScoreController extends Controller implements HasMiddleware
                 'data' => [
                     'rows' => $previewRows,
                     'headers' => $modalHeaders,
-                ]
+                ],
             ]);
 
         } catch (\Exception $e) {
-            Log::error('Score Import Preview Error: ' . $e->getMessage());
+            Log::error('Score Import Preview Error: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
-                'message' => 'ការអានឯកសារ Excel បានបរាជ័យ៖ ' . $e->getMessage(),
+                'message' => 'ការអានឯកសារ Excel បានបរាជ័យ៖ '.$e->getMessage(),
             ], 500);
         }
     }
@@ -756,8 +717,9 @@ class ScoreController extends Controller implements HasMiddleware
             $successCount = 0;
 
             foreach ($request->rows as $row) {
-                if (empty($row['is_valid']))
+                if (empty($row['is_valid'])) {
                     continue;
+                }
 
                 $enrollmentId = $row['enrollment_id'];
                 $scores = $row['scores'];
@@ -773,8 +735,8 @@ class ScoreController extends Controller implements HasMiddleware
                         'semester_id' => $request->semester_id,
                     ])->first();
 
-                    if (!$scoreModel) {
-                        $scoreModel = new Score();
+                    if (! $scoreModel) {
+                        $scoreModel = new Score;
                         $scoreModel->student_enrollment_id = $enrollmentId;
                         $scoreModel->subject_id = $request->subject_id;
                         $scoreModel->score_type_id = $scoreTypeId;
@@ -798,7 +760,7 @@ class ScoreController extends Controller implements HasMiddleware
                         NotificationService::toUser($studentUser->id)
                             ->title('ជូនដំណឹងអំពីពិន្ទុ')
                             ->subtitle($subjectName)
-                            ->message("ពិន្ទុសិក្សាថ្មីរបស់អ្នកត្រូវបានកែប្រែ ឬបញ្ចូលតាមរយៈការនាំចូល (Import)")
+                            ->message('ពិន្ទុសិក្សាថ្មីរបស់អ្នកត្រូវបានកែប្រែ ឬបញ្ចូលតាមរយៈការនាំចូល (Import)')
                             ->category('score_update')
                             ->url('/myTranscript')
                     );
@@ -812,15 +774,16 @@ class ScoreController extends Controller implements HasMiddleware
             return response()->json([
                 'success' => true,
                 'imported_count' => $successCount,
-                'message' => "នាំចូលពិន្ទុជោគជ័យសម្រាប់សិស្សចំនួន {$successCount} នាក់ ✅"
+                'message' => "នាំចូលពិន្ទុជោគជ័យសម្រាប់សិស្សចំនួន {$successCount} នាក់ ✅",
             ]);
 
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Score Import Final Error: ' . $e->getMessage());
+            Log::error('Score Import Final Error: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
-                'message' => 'ការនាំចូលពិន្ទុបានបរាជ័យ៖ ' . $e->getMessage(),
+                'message' => 'ការនាំចូលពិន្ទុបានបរាជ័យ៖ '.$e->getMessage(),
             ], 500);
         }
     }

@@ -29,7 +29,8 @@ class MajorDegreeLevelController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $data = $this->filterMajorDegreeLevels($request)->paginate(10)->withQueryString();
+        $perPage = (int) $request->input('per_page', 10);
+        $data = $this->filterMajorDegreeLevels($request)->paginate($perPage)->withQueryString();
 
         try {
             return Inertia::render('Educational/Structure/MajorDegreeLevel/Index', [
@@ -38,7 +39,7 @@ class MajorDegreeLevelController extends Controller implements HasMiddleware
                 'departments' => Department::getCachedList(),
                 'faculties' => Faculty::getCachedList(),
                 'degreeLevels' => DegreeLevel::getCachedList(),
-                'filters' => $request->only(['search', 'faculty_id', 'department_id', 'major_id', 'degree_level_id', 'sort_field', 'sort_order']),
+                'filters' => $request->only(['search', 'faculty_id', 'department_id', 'major_id', 'degree_level_id', 'sort_field', 'sort_order', 'per_page']),
                 // ✅ Async: activity log loads after the table renders
                 'activities' => Inertia::defer(function () {
                     if (! \Illuminate\Support\Facades\Auth::user()?->can('system.activitylogs.view')) {

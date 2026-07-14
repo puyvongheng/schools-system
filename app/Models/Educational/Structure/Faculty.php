@@ -29,8 +29,13 @@ class Faculty extends Model
     protected static function booted()
     {
         // static::addGlobalScope(new FacultyScope);
-        static::saved(fn () => Cache::forget('faculties_list'));
-        static::deleted(fn () => Cache::forget('faculties_list'));
+        $clearCache = function () {
+            Cache::forget('faculties_list');
+            \App\Services\CacheHelper::clearKeys('dashboard_data_keys');
+        };
+        static::saved($clearCache);
+        static::deleted($clearCache);
+        static::restored($clearCache);
     }
 
     public static function getCachedList()

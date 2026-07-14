@@ -283,28 +283,28 @@ enabled: false,
 });
 
 const studentRadarSeries = computed(() => [{
-  name: 'ពិន្ទុមធ្យម (Avg Score)',
+  name: t('avg_score'),
   data: studentCriteria.value.map(item => parseFloat(item.avg_score).toFixed(2))
 }]);
 const studentCriteriaCategories = computed(() => studentCriteria.value.map(item => item.code));
 const studentRadarOptions = buildBarOptions('#10b981', studentCriteriaCategories);
 
 const managementRadarSeries = computed(() => [{
-  name: 'ពិន្ទុមធ្យម (Avg Score)',
+  name: t('avg_score'),
   data: managementCriteria.value.map(item => parseFloat(item.avg_score).toFixed(2))
 }]);
 const managementCriteriaCategories = computed(() => managementCriteria.value.map(item => item.code));
 const managementRadarOptions = buildBarOptions('#f59e0b', managementCriteriaCategories);
 
 const subjectBarSeries = computed(() => [{
-  name: 'Average Score',
+  name: t('avg_score'),
   data: Object.values(props.subjectBreakdown || []).map(item => parseFloat(item.avg_score).toFixed(2))
 }]);
 const subjectCategories = computed(() => Object.values(props.subjectBreakdown || []).map(item => item.subject_code));
 const subjectBarOptions = buildBarOptions('#3b82f6', subjectCategories);
 
 const scoreBarSeries = computed(() => [{
-  name: 'Average Score',
+  name: t('avg_score'),
   data: [
     props.scoreSummary?.student_avg ? parseFloat(props.scoreSummary.student_avg).toFixed(2) : 0,
     props.scoreSummary?.management_avg ? parseFloat(props.scoreSummary.management_avg).toFixed(2) : 0,
@@ -330,7 +330,7 @@ const scoreBarOptions = computed(() => {
 
            // ថែម Title នៅត្រង់នេះ
   title: {
-    text: 'ពិន្ទុទទួលបាន (Score Breakdown)', // ឈ្មោះ Title
+    text: t('score_breakdown'), // ឈ្មោះ Title
     align: 'left', // អាចដូរជា 'center' ឬ 'right'
     offsetX: 0,
     offsetY: 0,
@@ -351,39 +351,39 @@ const scoreBarOptions = computed(() => {
     },
     stroke: { show: true, width: 1, colors: [dark ? '#1e293b' : '#fff'] },
     xaxis: {
-      categories: ['និស្សិត (Students)', 'ថ្នាក់ដឹកនាំ (Management)', 'មធ្យមរួម (Overall)'],
+      categories: [t('student') || 'និស្សិត', t('management') || 'ថ្នាក់ដឹកនាំ', t('overall') || 'មធ្យមរួម'],
       labels: { style: { fontSize: '11px', fontWeight: 600, colors: text } },
       axisBorder: { color: grid }, axisTicks: { color: grid }
     },
     yaxis: {
       min: 0, max: 5,
-      title: { text: 'ពិន្ទុ / 5', style: { color: text } },
+      title: { text: 'ពិន្ទុ / ៥', style: { color: text } },
       labels: { style: { colors: text, fontWeight: 600 } }
     },
     grid: { borderColor: grid, strokeDashArray: 4, yaxis: { lines: { show: true } } },
     legend: { show: false },
-    tooltip: { theme: dark ? 'dark' : 'light', y: { formatter: val => Number(val).toFixed(2) + ' /5' } }
+    tooltip: { theme: dark ? 'dark' : 'light', y: { formatter: val => Number(val).toFixed(2) + ' /៥' } }
   };
 });
 
 // Criteria Bar Charts (replacing donuts)
 
 const studentDonutSeries = computed(() => [{
-  name: 'ពិន្ទុមធ្យម (Avg Score)',
+  name: t('avg_score'),
   data: studentCriteria.value.map(item => parseFloat(item.avg_score).toFixed(2))
 }]);
 const studentDonutCategories = computed(() => studentCriteria.value.map(item => item.code));
 const studentDonutOptions = buildBarOptions('#10b981', studentDonutCategories);
 
 const managementDonutSeries = computed(() => [{
-  name: 'ពិន្ទុមធ្យម (Avg Score)',
+  name: t('avg_score'),
   data: managementCriteria.value.map(item => parseFloat(item.avg_score).toFixed(2))
 }]);
 const managementDonutCategories = computed(() => managementCriteria.value.map(item => item.code));
 const managementDonutOptions = buildBarOptions('#f59e0b', managementDonutCategories);
 
 const classBarSeries = computed(() => [{
-  name: 'Average Score',
+  name: t('avg_score'),
   data: Object.values(props.classBreakdown || []).map(item => parseFloat(item.avg_score).toFixed(2))
 }]);
 const classCategories = computed(() => Object.values(props.classBreakdown || []).map(item => item.form_title));
@@ -430,17 +430,17 @@ const getExportUrl = (format) => {
       <a-row :gutter="[24, 24]" align="bottom">
         <a-col :xs="24" :sm="12" :md="10">
           <a-space direction="vertical" class="w-full" size="small">
-            <a-typography-text type="secondary" class="text-xs">ឆ្នាំសិក្សា (Academic Year)</a-typography-text>
+            <a-typography-text type="secondary" class="text-xs">{{ t('academic_year') }}</a-typography-text>
             <a-select
               v-model:value="filterData.academic_year_id"
               class="w-full"
               allow-clear
               @change="onYearChange"
-              placeholder="Select Year"
+              :placeholder="t('select_year_placeholder')"
             >
               <template #prefix><CalendarOutlined class="opacity-50" /></template>
               <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">
-                {{ y.name }} {{ y.generations ? `(Gen ${y.generations})` : '' }}
+                {{ y.name }} {{ y.generations ? `(${t('generation_gen')} ${y.generations})` : '' }}
               </a-select-option>
             </a-select>
           </a-space>
@@ -448,17 +448,17 @@ const getExportUrl = (format) => {
 
         <a-col :xs="24" :sm="12" :md="10">
           <a-space direction="vertical" class="w-full" size="small">
-            <a-typography-text type="secondary" class="text-xs">ឆមាស (Semester)</a-typography-text>
+            <a-typography-text type="secondary" class="text-xs">{{ t('semester') }}</a-typography-text>
             <a-select
               v-model:value="filterData.semester_id"
               class="w-full"
               allow-clear
               @change="handleFilter"
-              placeholder="Select Semester"
+              :placeholder="t('select_semester_placeholder')"
               :disabled="!filterData.academic_year_id"
             >
               <template #prefix><SolutionOutlined class="opacity-50" /></template>
-              <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">Semester {{ s.name }}</a-select-option>
+              <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">{{ t('semester_num', { num: s.name }) }}</a-select-option>
             </a-select>
           </a-space>
         </a-col>
@@ -466,7 +466,7 @@ const getExportUrl = (format) => {
         <a-col :xs="24" :md="4">
           <a-button block @click="resetFilters">
             <template #icon><ReloadOutlined /></template>
-            Reset
+            {{ t('reset_filters') || 'Reset' }}
           </a-button>
         </a-col>
       </a-row>

@@ -12,13 +12,14 @@ use App\Models\Educational\Structure\Subject;
 use App\Models\Educational\Teacher\Teacher;
 use App\Services\PdfService;
 use App\Traits\HasAcademicPeriodFilters;
+use App\Traits\HasFacultyFilters;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class TeacherRankingReportController extends BaseReportController
 {
-    use HasAcademicPeriodFilters;
+    use HasAcademicPeriodFilters, HasFacultyFilters;
 
     public function getComputedTeacherRankings($academicYearId, $semesterId, $facultyId, $departmentId = null)
     {
@@ -279,10 +280,11 @@ class TeacherRankingReportController extends BaseReportController
 
     public function teacherRanking(Request $request)
     {
+        $request = $this->setDefaultFacultyFilter($request);
         $request = $this->setDefaultAcademicPeriodFilters($request);
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
-        $facultyId = $this->getAuthorizedFacultyId($request->faculty_id);
+        $facultyId = $request->faculty_id;
         $departmentId = $request->department_id ? (int) $request->department_id : null;
 
         $getRankedTeachers = function () use ($academicYearId, $semesterId, $facultyId, $departmentId) {
@@ -292,24 +294,8 @@ class TeacherRankingReportController extends BaseReportController
         $academicYears = AcademicYear::getCachedList();
         $semesters = $academicYearId ? Semester::getCachedList($academicYearId) : [];
 
-        $user = auth()->user();
-
-        // ១. ឆែកលក្ខខណ្ឌថាគាត់ជា User ធម្មតាដែលត្រូវលាក់/Filter Faculty មែនទេ
-        if ($user && ! $user->can('system.users.bypass_faculty_filter') && $user->faculty_id) {
-            // ចាប់យកតែ Faculty ណាដែលជារបស់គាត់ផ្ទាល់
-            $faculties = Faculty::where('id', $user->faculty_id)->select('id', 'name')->get();
-        } else {
-            // ២. បើគាត់ជា Admin ឬមានសិទ្ធិ Bypass គឺឲ្យឃើញទាំងអស់ (អាចទាញពី Cache រួមបាន)
-            $faculties
-              = Faculty::getCachedList();
-        }
-
-        // Load departments filtered by selected faculty
-        $departmentsQuery = \App\Models\Educational\Structure\Department::select('id', 'name', 'faculty_id');
-        if ($facultyId) {
-            $departmentsQuery->where('faculty_id', $facultyId);
-        }
-        $departments = $departmentsQuery->orderBy('name')->get();
+        $faculties = $this->getAuthorizedFaculties();
+        $departments = $this->getFilteredDepartments($facultyId);
 
         return Inertia::render('Educational/Evaluation/Reports/TeacherRanking', [
             'rankedTeachers' => Inertia::defer($getRankedTeachers),
@@ -325,12 +311,14 @@ class TeacherRankingReportController extends BaseReportController
 
     public function exportRanking(Request $request)
     {
+        $request = $this->setDefaultFacultyFilter($request);
+        $request = $this->setDefaultAcademicPeriodFilters($request);
         $format = $request->format ?? 'xlsx';
         $filename = 'teacher_rankings_'.date('Y-m-d_His');
 
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
-        $facultyId = $this->getAuthorizedFacultyId($request->faculty_id);
+        $facultyId = $request->faculty_id;
         $departmentId = $request->department_id ? (int) $request->department_id : null;
 
         $rankedTeachers = $this->getComputedTeacherRankings($academicYearId, $semesterId, $facultyId, $departmentId);
@@ -647,6 +635,8 @@ class TeacherRankingReportController extends BaseReportController
 
     public function exportRankingCombined(Request $request, TeacherAnalysisReportController $analysisController)
     {
+        $request = $this->setDefaultFacultyFilter($request);
+        $request = $this->setDefaultAcademicPeriodFilters($request);
         ini_set('memory_limit', '512M');
         ini_set('pcre.backtrack_limit', 50000000);
         set_time_limit(300);
@@ -655,7 +645,7 @@ class TeacherRankingReportController extends BaseReportController
 
         $academicYearId = $request->academic_year_id;
         $semesterId = $request->semester_id;
-        $facultyId = $this->getAuthorizedFacultyId($request->faculty_id);
+        $facultyId = $request->faculty_id;
 
         $rankedTeachers = $this->getComputedTeacherRankings($academicYearId, $semesterId, $facultyId);
 

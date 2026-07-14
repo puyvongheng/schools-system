@@ -35,7 +35,7 @@ jobs:
     - name: 💻 SSH into Server and Run Composer
       uses: appleboy/ssh-action@v1.0.3
       with:
-        host: ${{ secrets.SSH_HOST }}        # អាចជា IP address ឬ domain របស់ hosting
+        host: ${{ secrets.SSH_HOST }}        # អាចជា IP address ឬ domain របស់ hosting p!?Pu,ea_+=.PM!m
         username: ${{ secrets.SSH_USERNAME }}    # username របស់ cPanel
         key: ${{ secrets.SSH_PRIVATE_KEY }}    # Private key ដែលបានមកពី cPanel
         port: ${{ secrets.SSH_PORT }}            # ជាទូទៅ Namecheap ប្រើ Port: 21098

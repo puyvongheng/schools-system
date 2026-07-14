@@ -27,7 +27,8 @@ class SubjectController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $subjects = $this->filterSubjects($request)->paginate(10)->withQueryString();
+        $perPage = (int) $request->input('per_page', 10);
+        $subjects = $this->filterSubjects($request)->paginate($perPage)->withQueryString();
 
         // Load recent activity logs
         $activities = [];
@@ -91,7 +92,7 @@ class SubjectController extends Controller implements HasMiddleware
             return Inertia::render('Educational/Structure/Subject/Index', [
                 'subjects' => $subjects,
                 'faculties' => $faculties,
-                'filters' => $request->only(['search', 'faculty_id', 'teacher_id', 'sort_field', 'sort_order']),
+                'filters' => $request->only(['search', 'faculty_id', 'teacher_id', 'sort_field', 'sort_order', 'per_page']),
                 'activities' => $activities,
             ]);
         } catch (\Exception $e) {

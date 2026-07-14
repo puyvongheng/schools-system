@@ -212,6 +212,7 @@ class CurriculumController extends Controller implements HasMiddleware
             'enrollment_show_details',
             'scholarship_show_details',
             'timetable_show_details',
+            'per_page',
         ]);
 
         // Keep selected major_id as-is (null = show all)
@@ -274,6 +275,19 @@ class CurriculumController extends Controller implements HasMiddleware
             }
         });
 
+        $currentPage = \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPage();
+        $perPage = (int) $request->input('per_page', 20);
+        $currentItems = $curriculums->slice(($currentPage - 1) * $perPage, $perPage)->values();
+
+        $paginatedCurriculums = new \Illuminate\Pagination\LengthAwarePaginator(
+            $currentItems,
+            $curriculums->count(),
+            $perPage,
+            $currentPage,
+            ['path' => \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPath()]
+        );
+        $paginatedCurriculums->appends($request->all());
+
         try {
             return Inertia::render('Educational/Curriculum/Index', [
                 'majors' => $majors,
@@ -283,7 +297,7 @@ class CurriculumController extends Controller implements HasMiddleware
                 'semesters' => $semesters,
                 'majorDegreeLevels' => $majorDegreeLevels,
                 'selectedMajorId' => $selectedMajorId ? (int) $selectedMajorId : null,
-                'curriculums' => $curriculums,
+                'curriculums' => $paginatedCurriculums,
                 'subjects' => $subjects,
                 'faculties' => \App\Models\Educational\Structure\Faculty::getCachedList(),
                 'filters' => $filters,

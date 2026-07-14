@@ -51,7 +51,7 @@ class AcademicYear extends Model
             ->logOnlyDirty()           // only log changed fields on update
             ->dontSubmitEmptyLogs()    // skip logging if nothing changed
             ->useLogName('academic_year')
-            ->setDescriptionForEvent(fn (string $eventName) => match ($eventName) {
+            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
                 'created' => "academic_year_created|{\"name\":\"{$this->name}\"}",
                 'updated' => "academic_year_updated|{\"name\":\"{$this->name}\"}",
                 'deleted' => "academic_year_deleted|{\"name\":\"{$this->name}\"}",
@@ -62,12 +62,23 @@ class AcademicYear extends Model
 
     // ───────────────────────────────────────────────
     // Scopes & Helpers
-    // ───────────────────────────────────────────────
+    // ──────
+    // ─────────────────────────────────────────
+
+
+    public function scopeActive($query)
+    {
+        return $query->where('status', 1);
+    }
 
     public static function currentYear()
     {
-        return self::where('start_date', '<=', now())->where('end_date', '>=', now())->first();
+        return self::active()
+            ->where('start_date', '<=', today())
+            ->where('end_date', '>=', today())
+            ->first();
     }
+
 
     // ───────────────────────────────────────────────
     // Relationships
@@ -139,7 +150,7 @@ class AcademicYear extends Model
     public function scopeFilter($query, array $filters)
     {
         return $query->where(function ($q) use ($filters) {
-            if (! empty($filters['search'])) {
+            if (!empty($filters['search'])) {
                 $search = $filters['search'];
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('generations', 'like', "%{$search}%");

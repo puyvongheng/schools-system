@@ -78,9 +78,11 @@ class Major extends Model
         static::addGlobalScope(new \App\Models\Scopes\FacultyScope);
         $clearCache = function () {
             Cache::forget('majors_with_department');
+            \App\Services\CacheHelper::clearKeys('dashboard_data_keys');
         };
         static::saved($clearCache);
         static::deleted($clearCache);
+        static::restored($clearCache);
     }
 
     public static function getCachedList()

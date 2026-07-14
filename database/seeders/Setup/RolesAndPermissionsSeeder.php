@@ -31,8 +31,6 @@ class RolesAndPermissionsSeeder extends Seeder
 
             ],
 
-
-
             'academic' => [
                 'students' => ['view', 'create', 'edit', 'delete', 'edit_own', 'bypass_validation'],
                 'teachers' => ['view', 'create', 'edit', 'delete', 'bypass_validation'],
@@ -183,10 +181,10 @@ class RolesAndPermissionsSeeder extends Seeder
                             'display_name' => "{$actNameKh} {$modNameKh}",
                         ]
                     )->update([
-                                'module' => $resource,
-                                'action' => $action,
-                                'display_name' => "{$actNameKh} {$modNameKh}",
-                            ]);
+                        'module' => $resource,
+                        'action' => $action,
+                        'display_name' => "{$actNameKh} {$modNameKh}",
+                    ]);
                 }
             }
         }
@@ -216,10 +214,10 @@ class RolesAndPermissionsSeeder extends Seeder
                     }
 
                     // No structural modifications (departments/faculties), no system-wide settings like academic years, etc.
-                    return !str_starts_with($p, 'system.')
-                        && !str_starts_with($p, 'academic.structures')
-                        && !str_starts_with($p, 'academic.academic_years')
-                        && !str_starts_with($p, 'academic.tuitionfees');
+                    return ! str_starts_with($p, 'system.')
+                        && ! str_starts_with($p, 'academic.structures')
+                        && ! str_starts_with($p, 'academic.academic_years')
+                        && ! str_starts_with($p, 'academic.tuitionfees');
                 })),
                 'route' => '/dashboard',
             ],
@@ -292,7 +290,7 @@ class RolesAndPermissionsSeeder extends Seeder
 
         // --- Assign Admin role to specific user ---
         $user = User::where('email', $adminEmail)->first();
-        if (!$user) {
+        if (! $user) {
             $user = User::create([
                 'name' => $adminName,
                 'email' => $adminEmail,

@@ -44,6 +44,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
+        $request = $this->setDefaultFacultyFilter($request);
         $request = $this->setDefaultAcademicPeriodFilters($request);
 
         $query = EvaluationForm::with(['academicYear', 'generation', 'semester', 'teachers.userInformation', 'teachers.department.faculty', 'majorDegreeLevel.major.department.faculty', 'majorDegreeLevel.degreeLevel', 'studyShift'])
@@ -139,7 +140,8 @@ class EvaluationFormController extends Controller implements HasMiddleware
             $query->latest();
         }
 
-        $forms = $query->get()->map(function ($form) {
+        $perPage = (int) $request->input('per_page', 10);
+        $forms = $query->paginate($perPage)->through(function ($form) {
             // Calculate unique students (approximation: total evals / teachers)
             $raw_evaluations = $form->evaluations_count;
             $teachers = $form->teachers_count ?: 1;
@@ -157,26 +159,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
             $form->students_enrolled_count = $curriculum ? $curriculum->enrollments()->count() : 0;
 
             return $form;
-        });
-
-        // $forms = $query->paginate(10)->through(function ($form) {
-        //     // Logic គណនាដដែលរបស់បង
-        //     $raw_evaluations = $form->evaluations_count;
-        //     $teachers = $form->teachers_count ?: 1;
-        //     $form->unique_evaluations_count = (int) ceil($raw_evaluations / $teachers);
-
-        //     $curriculum = Curriculum::where([
-        //         'academic_year_id' => $form->academic_year_id,
-        //         'semester_id' => $form->semester_id,
-        //         'major_degree_level_id' => $form->major_degree_level_id,
-        //         'shift_id' => $form->study_shift_id,
-        //         'year_level' => $form->year_level,
-        //     ])->first();
-
-        //     $form->students_enrolled_count = $curriculum ? $curriculum->enrollments()->count() : 0;
-
-        //     return $form;
-        // });
+        })->withQueryString();
 
         $academicYears = AcademicYear::getCachedList();
         $semesters = $request->academic_year_id ? Semester::getCachedList($request->academic_year_id) : [];
@@ -189,17 +172,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
                 'criteria_count' => $cat->criteria_count,
             ])->values();
 
-        $user = auth()->user();
-        // ១. ឆែកលក្ខខណ្ឌថាគាត់ជា User ធម្មតាដែលត្រូវលាក់/Filter Faculty មែនទេ
-        if ($user && ! $user->can('system.users.bypass_faculty_filter') && $user->faculty_id) {
-            // ចាប់យកតែ Faculty ណាដែលជារបស់គាត់ផ្ទាល់
-            $faculties = Faculty::where('id', $user->faculty_id)->select('id', 'name')->get();
-        } else {
-            // ២. បើគាត់ជា Admin ឬមានសិទ្ធិ Bypass គឺឲ្យឃើញទាំងអស់ (អាចទាញពី Cache រួមបាន)
-            $faculties
-              = Faculty::getCachedList();
-
-        }
+        $faculties = $this->getAuthorizedFaculties();
 
         $generations = AcademicYear::whereNotNull('generations')->distinct()->orderBy('generations', 'desc')->pluck('generations');
         $majorDegreeLevels = MajorDegreeLevel::getCachedList()
@@ -216,7 +189,7 @@ class EvaluationFormController extends Controller implements HasMiddleware
 
         return Inertia::render('Educational/Evaluation/Forms/Index', [
             'forms' => $forms,
-            'filters' => $request->only(['academic_year_id', 'semester_id', 'year_level', 'faculty_id', 'major_degree_level_id', 'study_shift_id', 'generations_id']),
+            'filters' => $request->only(['academic_year_id', 'semester_id', 'year_level', 'faculty_id', 'major_degree_level_id', 'study_shift_id', 'generations_id', 'per_page']),
             'academicYears' => $academicYears,
             'generations' => $generations,
             'semesters' => $semesters,

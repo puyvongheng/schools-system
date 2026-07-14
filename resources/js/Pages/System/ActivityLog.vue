@@ -22,14 +22,14 @@
                     <a-col :span="24" :md="4">
                         <a-form-item :label="t('log_name')">
                             <a-select v-model:value="filterForm.log_name" allow-clear :placeholder="t('all_logs')" @change="handleSearch">
-                                <a-select-option v-for="name in logNames" :key="name" :value="name">{{ name }}</a-select-option>
+                                <a-select-option v-for="name in logNames" :key="name" :value="name">{{ translateLogName(name) }}</a-select-option>
                             </a-select>
                         </a-form-item>
                     </a-col>
                     <a-col :span="24" :md="4">
                         <a-form-item :label="t('event')">
                             <a-select v-model:value="filterForm.event" allow-clear :placeholder="t('all_events')" @change="handleSearch">
-                                <a-select-option v-for="ev in events" :key="ev" :value="ev">{{ ev?.toUpperCase() }}</a-select-option>
+                                <a-select-option v-for="ev in events" :key="ev" :value="ev">{{ translateEvent(ev) }}</a-select-option>
                             </a-select>
                         </a-form-item>
                     </a-col>
@@ -45,12 +45,12 @@
                         <a-row :gutter="16">
                             <a-col :span="24" :md="8">
                                 <a-form-item :label="t('subject_type')">
-                                    <a-input v-model:value="filterForm.subject_type" placeholder="e.g. User, Student" allow-clear @change="debouncedSearch" />
+                                    <a-input v-model:value="filterForm.subject_type" :placeholder="t('subject_type_placeholder')" allow-clear @change="debouncedSearch" />
                                 </a-form-item>
                             </a-col>
                             <a-col :span="24" :md="8">
                                 <a-form-item :label="t('causer_type')">
-                                    <a-input v-model:value="filterForm.causer_type" placeholder="e.g. User" allow-clear @change="debouncedSearch" />
+                                    <a-input v-model:value="filterForm.causer_type" :placeholder="t('causer_type_placeholder')" allow-clear @change="debouncedSearch" />
                                 </a-form-item>
                             </a-col>
                         </a-row>
@@ -71,12 +71,12 @@
                 <template #bodyCell="{ column, text, record }">
                     <!-- Log Name -->
                     <template v-if="column.key === 'log_name'">
-                        <a-tag :color="getLogColor(text)">{{ text }}</a-tag>
+                        <a-tag :color="getLogColor(text)">{{ translateLogName(text) }}</a-tag>
                     </template>
 
                     <!-- Event -->
                     <template v-if="column.key === 'event'">
-                        <a-tag :color="getEventColor(text)">{{ text?.toUpperCase() }}</a-tag>
+                        <a-tag :color="getEventColor(text)">{{ translateEvent(text) }}</a-tag>
                     </template>
 
                     <!-- Causer -->
@@ -84,7 +84,7 @@
                         <Link v-if="record.causer_id" :href="`/users/${record.causer_id}`" class="text-inherit text-decoration-none hover:text-blue-600">
                             <AvatarTable 
                                 :avatar="record.causer_avatar" 
-                                :name="text" 
+                                :name="text === 'System' ? t('system') || 'ប្រព័ន្ធ' : text" 
                                 :subtitle="record.causer_email" 
                             />
                         </Link>
@@ -92,11 +92,9 @@
                         <AvatarTable 
                             v-else
                             :avatar="record.causer_avatar" 
-                            :name="text" 
+                            :name="text === 'System' ? t('system') || 'ប្រព័ន្ធ' : text" 
                             :subtitle="record.causer_email" 
                         />
-
-                      
                     </template>
 
                     <!-- Subject Info -->
@@ -104,12 +102,12 @@
 
                     <Link v-if="record.subject_id" :href="`/users/${record.subject_id}`"
                         class="text-inherit text-decoration-none hover:text-blue-600">
-                        <AvatarTable :avatar="record.subject_avatar" :name="text" :subtitle="record.subject_email" />
+                        <AvatarTable :avatar="record.subject_avatar" :name="translateSubjectType(text)" :subtitle="record.subject_email" />
                     </Link>
 
 
                         <div class="d-flex align-items-center gap-1">
-                            <span class="small text-muted">{{ text }}</span>
+                            <span class="small text-muted">{{ translateSubjectType(text) }}</span>
                             <span class="fw-bold">#{{ record.subject_id }}</span>
                         </div>
                     </template>
@@ -118,13 +116,13 @@
                     <template v-if="column.key === 'description'">
                         <div class="d-flex flex-column gap-1">
                             <span>{{ text }}</span>
-                            <a-popover title="Change Details" trigger="hover" v-if="hasProperties(record.properties)">
+                            <a-popover :title="t('change_details')" trigger="hover" v-if="hasProperties(record.properties)">
                                 <template #content>
                                     <pre class="json-preview">{{ JSON.stringify(record.properties, null, 2) }}</pre>
                                 </template>
                                 <a-button type="link" size="small" class="p-0 text-start">
                                     <template #icon><InfoCircleOutlined /></template>
-                                    View changes
+                                    {{ t('view_changes') }}
                                 </a-button>
                             </a-popover>
                         </div>
@@ -171,6 +169,52 @@
 
     const { t } = useI18n();
     const loading = ref(false);
+
+    const translateEvent = (event) => {
+        if (!event) return '';
+        const lowerEvent = event.toLowerCase();
+        switch (lowerEvent) {
+            case 'login': return t('event_login') || 'ចូលប្រើប្រាស់';
+            case 'logout': return t('event_logout') || 'ចាកចេញ';
+            case 'created': return t('event_created') || 'បានបង្កើត';
+            case 'updated': return t('event_updated') || 'បានកែប្រែ';
+            case 'deleted': return t('event_deleted') || 'បានលុប';
+            default: return event.toUpperCase();
+        }
+    };
+
+    const translateLogName = (name) => {
+        if (!name) return '';
+        const lowerName = name.toLowerCase();
+        switch (lowerName) {
+            case 'user_management': return t('log_user_management') || 'គ្រប់គ្រងអ្នកប្រើប្រាស់';
+            case 'user_login': return t('log_user_login') || 'ការចូលប្រើប្រាស់';
+            case 'default': return t('log_default') || 'លំនាំដើម';
+            case 'academic_years': return t('academic_years') || 'ឆ្នាំសិក្សា';
+            case 'semesters': return t('semesters') || 'ឆមាស';
+            case 'subjects': return t('subjects') || 'មុខវិជ្ជា';
+            case 'roles': return t('roles') || 'តួនាទី';
+            case 'permissions': return t('permissions') || 'សិទ្ធិ';
+            case 'curriculums': return t('curriculum') || 'កម្មវិធីសិក្សា';
+            case 'teachers': return t('teachers') || 'គ្រូ';
+            case 'students': return t('students') || 'សិស្ស';
+            default: return name;
+        }
+    };
+
+    const translateSubjectType = (type) => {
+        if (!type) return '';
+        const lowerType = type.toLowerCase();
+        switch (lowerType) {
+            case 'user': return t('user_label') || 'អ្នកប្រើប្រាស់';
+            case 'student': return t('student') || 'សិស្ស';
+            case 'teacher': return t('teacher_label') || 'គ្រូបង្រៀន';
+            case 'role': return t('role') || 'តួនាទី';
+            case 'permission': return t('permission') || 'សិទ្ធិ';
+            case 'subject': return t('subject') || 'មុខវិជ្ជា';
+            default: return type;
+        }
+    };
 
     const filterForm = ref({
         email: props.filters.email || '',

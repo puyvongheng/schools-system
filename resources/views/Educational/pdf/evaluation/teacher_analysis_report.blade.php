@@ -77,6 +77,11 @@
         $allGroups = array_merge($data['studentMatrixGroups'] ?? [], $data['managementMatrixGroups'] ?? []);
     @endphp
 
+    <div class="text-center text-bold moul" style="font-size: 13px; margin: 15px 0; line-height: 1.6;">
+        លទ្ធផលនៃការវាយតម្លៃការបង្រៀនរបស់សាស្ត្រាចារ្យ៖ {{ $data['teacher']['name'] }}<br>
+        ឆមាសទី{{ toKhmerNumber($semester) }} ឆ្នាំសិក្សា {{ toKhmerNumber($academicYear) }}
+    </div>
+
     @foreach ($allGroups as $group)
         @php
             $questionsCount = count($group['questions']);
@@ -87,12 +92,6 @@
         @endphp
 
         <table class="matrix-table">
-            <tr>
-                <td colspan="{{ $totalCols }}" class="text-center text-bold moul bg-header" style="font-size: 12px;">
-                    ការវាយតម្លៃពីនិស្សិតថ្នាក់បរិញ្ញាបត្រ ឆមាសទី{{ toKhmerNumber($semester) }}
-                    ឆ្នាំសិក្សា{{ $academicYear }}
-                </td>
-            </tr>
             <tr>
                 <td colspan="{{ $totalCols }}" class="text-bold bg-header">
                     ជូនលោកគ្រូ៖ {{ $data['teacher']['name'] }} &nbsp;&nbsp;&nbsp;&nbsp; {{ $group['title'] }}
@@ -167,7 +166,7 @@
             @if ($hasComments)
                 <tr>
                     <td colspan="{{ floor($totalCols / 2) }}" class="text-center text-bold bg-comments">ចំណុចល្អ</td>
-                    <td colspan="{{ ceil($totalCols / 2) }}" class="text-center text-bold bg-comments">ចំណុចខ្សោយ</td>
+                    <td colspan="{{ ceil($totalCols / 2) }}" class="text-center text-bold bg-comments">ចំណុចត្រូវកែលម្អ</td>
                 </tr>
                 @foreach ($group['rows'] as $row)
                     @if (!empty($row['comments']['good_points']) || !empty($row['comments']['improvements']))
@@ -190,7 +189,7 @@
         <table class="matrix-table" style="margin-top: 20px;">
             <tr>
                 <td colspan="2" class="text-center text-bold moul bg-header" style="font-size: 12px;">
-                    លក្ខខណ្ឌនិស្សិត (Student Questions)
+                   លក្ខណៈវិនិច្ឆ័យនិស្សិត 
                 </td>
             </tr>
             @foreach ($firstStudentGroup['questions'] as $q)
@@ -206,7 +205,7 @@
         <table class="matrix-table" style="margin-top: 20px;">
             <tr>
                 <td colspan="2" class="text-center text-bold moul bg-header" style="font-size: 12px;">
-                    លក្ខខណ្ឌថ្នាក់ដឹកនាំ (Management Questions)
+                  លក្ខណៈវិនិច្ឆ័យថ្នាក់ដឹកនាំ 
                 </td>
             </tr>
             @foreach ($firstManagementGroup['questions'] as $q)

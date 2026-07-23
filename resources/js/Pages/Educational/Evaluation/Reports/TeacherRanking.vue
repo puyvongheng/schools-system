@@ -313,10 +313,9 @@ const getDataStatus = (record) => {
 
     <a-form layout="vertical">
      
-
     <!-- Filters -->
-      <a-row :gutter="[24, 24]" align="bottom"  class="no-print">
-        <a-col :xs="24" :sm="12" :md="3">
+      <a-row :gutter="[16, 16]" align="bottom">
+        <a-col :xs="24" :sm="12" :md="8" :lg="5">
          
             <a-form-item :label="t('academic_year')">
 
@@ -335,7 +334,7 @@ const getDataStatus = (record) => {
             </a-form-item>
         </a-col>
 
-        <a-col :xs="24" :sm="12" :md="2">
+        <a-col :xs="24" :sm="12" :md="8" :lg="5">
         <a-form-item :label="t('semester')">
          
           <a-select
@@ -354,7 +353,7 @@ const getDataStatus = (record) => {
        
         </a-col>
 
-        <a-col :xs="24" :sm="12" :md="7">
+        <a-col :xs="24" :sm="12" :md="7" :lg="7">
           <a-form-item :label="t('faculty')">
 
             <a-select
@@ -371,7 +370,7 @@ const getDataStatus = (record) => {
             
         </a-col>
 
-        <a-col :xs="24" :sm="12" :md="5">
+        <a-col :xs="24" :sm="12" :md="7" :lg="7">
           <a-form-item :label="t('department')">
 
             <a-select
@@ -388,12 +387,9 @@ const getDataStatus = (record) => {
             </a-form-item>
         </a-col>
 
-        <a-col :xs="24" :md="4">
-          <a-form-item :label="t('reset')">
-
-    
-          <BtnReset   @click="resetFilters"  /> 
-          </a-form-item>
+       <a-col>
+     
+          <BtnReset @click="resetFilters" /> 
         </a-col>
       </a-row>
 

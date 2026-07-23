@@ -365,8 +365,8 @@
         <!-- Filters -->
 
         <a-form layout="vertical">
-          <a-row :gutter="[24, 24]" align="bottom">
-            <a-col :xs="24" :sm="12" :md="10">
+      <a-row :gutter="[16, 16]" align="bottom">
+        <a-col :xs="24" :sm="12" :md="8" :lg="7">
               <a-form-item :label="t('academic_year')">
         
                 <a-select
@@ -385,7 +385,7 @@
 
             </a-col>
 
-            <a-col :xs="24" :sm="12" :md="10">
+        <a-col :xs="24" :sm="12" :md="8" :lg="7">
               <a-form-item :label="t('semester')">
 
       
@@ -405,11 +405,10 @@
             </a-col>
 
             <a-col :xs="24" :md="4">
-              <a-form-item :label="t('reset')">
+              <a-form-item :label="``">
 
-              <a-button block @click="resetFilters">
+              <a-button  @click="resetFilters">
                 <template #icon><ReloadOutlined /></template>
-                {{ t('reset') || 'Reset' }}
               </a-button>
               </a-form-item>
             </a-col>
@@ -438,20 +437,13 @@
             <a-space direction="vertical" :size="24" class="w-full">
               
               <!-- Evaluation Results & Recommendations (លទ្ធផលវាយតម្លៃ & អនុសាសន៍) -->
-              <a-card :bordered="false" class="!rounded-3xl shadow-sm">
-                <template #title>
-                  <span class="font-bold text-slate-800 dark:text-slate-100 text-lg">{{ t('eval_results_recommendations') || 'លទ្ធផលវាយតម្លៃ & អនុសាសន៍' }}</span>
-                </template>
+              <a-card :bordered="false" size="small">
+            
                 <div v-if="evaluationData && evaluationData.has_evaluations">
                   <a-row :gutter="[24, 24]">
                     <!-- Left Panel: Group Averages -->
                     <a-col :xs="24" :lg="13">
-                      <!-- <div class="flex justify-between items-center mb-4">
-                        <span class="font-bold text-xs text-slate-700 dark:text-slate-300">
-                          មធ្យមភាគពិន្ទុតាមក្រុមលក្ខណៈវិនិច្ឆ័យ 
-                        </span>
-                        <a-badge :count="`សរុប៖ ${evaluationData.total_responses} មតិ`" :number-style="{ backgroundColor: '#52c41a' }" />
-                      </div> -->
+                  
                       
                       <div class="space-y-4">
                         <div v-for="group in evaluationData.groups" :key="group.group_id" class="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-700 shadow-2xs">
@@ -606,7 +598,7 @@
 
               <!-- Subject Performance Grid -->
            
-                    <a-typography-title id="subjects-section" :level="5" class="!mb-6 text-emerald-600  dark:text-emerald-500">
+                    <a-typography-title id="subjects-section" :level="5">
                       {{ t('results_by_subject') || 'លទ្ធផលតាមមុខវិជ្ជា' }}
               </a-typography-title>
 
@@ -700,7 +692,7 @@
 
               <!-- Class Performance Grid -->
                
-                    <a-typography-title id="classes-section" :level="5" class="!mb-6 text-emerald-600  dark:text-emerald-500">
+                    <a-typography-title id="classes-section" :level="5" >
                       {{ t('results_by_class') || 'លទ្ធផលតាមថ្នាក់នីមួយៗ' }}              </a-typography-title>
 
                     <a-empty
@@ -708,7 +700,7 @@
                         description="មិនមានទិន្នន័យ"
                     />
 
-                    <a-row v-else :gutter="[20, 20]">
+                    <a-row   v-if="classBreakdown?.length" :gutter="[16,16]">
                         <a-col
                             v-for="cls in classBreakdown"
                             :key="cls.form_id"
@@ -779,9 +771,7 @@
                       <template v-for="evalItem in evaluations" :key="evalItem.id">
                         <div v-if="evalItem.good_points" class="p-6 relative bg-green-50 dark:bg-emerald-900/20 border border-green-100 dark:border-emerald-800">
                           <div class="flex justify-between items-center mb-3">
-                            <a-tag color="success" class="rounded-full text-[9px] font-black uppercase">
-                              {{ evalItem.form?.academic_year?.name }} • S{{ evalItem.form?.semester?.name }}
-                            </a-tag>
+                        
                             <a-typography-text type="secondary" class="text-[10px] italic">{{ formatDate(evalItem.created_at) }}</a-typography-text>
                           </div>
                           <p class="m-0 text-sm leading-relaxed">{{ evalItem.good_points }}</p>
@@ -802,9 +792,7 @@
                       <template v-for="evalItem in evaluations" :key="evalItem.id">
                         <div v-if="evalItem.improvements" class="p-6 relative bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800">
                           <div class="flex justify-between items-center mb-3">
-                            <a-tag color="warning" class="rounded-full text-[9px] font-black uppercase">
-                              {{ evalItem.form?.academic_year?.name }} • S{{ evalItem.form?.semester?.name }}
-                            </a-tag>
+                      
                             <a-typography-text type="secondary" class="text-[10px] italic">{{ formatDate(evalItem.created_at) }}</a-typography-text>
                           </div>
                           <p class="m-0 text-sm leading-relaxed">{{ evalItem.improvements }}</p>

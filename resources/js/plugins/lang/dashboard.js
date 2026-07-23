@@ -1,4 +1,5 @@
 export default {
+    total_user: { en: 'Total Users', km: 'អ្នកប្រើប្រាស់សរុប' },
     total_applicants: { en: 'Total Applicants', km: 'អ្នកដាក់ពាក្យសរុប' },
     people: { en: 'People', km: 'នាក់' },
     total_students: { en: 'Total  Students', km: 'សិស្សសរុប' },

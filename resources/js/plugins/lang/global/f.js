@@ -21,7 +21,7 @@ export default {
     faculty_updated: { en: 'Faculty "{name}" was updated.', km: 'មហាវិទ្យាល័យ "{name}" ត្រូវបានធ្វើបច្ចុប្បន្នភាព' },
     faculty_deleted: { en: 'Faculty "{name}" was deleted.', km: 'មហាវិទ្យាល័យ "{name}" ត្រូវបានលុប' },
     faculty_restored: { en: 'Faculty "{name}" was restored.', km: 'មហាវិទ្យាល័យ "{name}" ត្រូវបានស្តារឡើងវិញ' },
-    first_name: { en: 'First Name', km: 'នាមខ្លួន' },
+    first_name: { en: 'First Name', km: 'នាមត្រកូល' },
     full_name_kh: { en: 'Full Name (Khmer)', km: 'ឈ្មោះពេញ' },
     full_name_en: { en: 'Full Name (English)', km: 'ឈ្មោះពេញ (អង់គ្លេស)' },
     full_address: { en: 'Full Address', km: 'អាសយដ្ឋានពេញលេញ' },

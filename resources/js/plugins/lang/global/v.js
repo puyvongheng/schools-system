@@ -27,4 +27,5 @@ export default {
     view_participation_list: { en: 'View Participation List', km: 'មើលបញ្ជីការចូលរួម' },
     view: { en: 'View', km: 'មើល' },
     view_chart: { en: 'View Chart', km: 'មើលតារាងក្រាហ្វិក' },
+    verification_date: { en: 'Verification Date', km: 'ថ្ងៃផ្ទៀងផ្ទាត់' },
 };

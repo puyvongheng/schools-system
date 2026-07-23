@@ -135,6 +135,7 @@ const barOptions = computed(() => {
     },
 
        // ថែម Title នៅត្រង់នេះ
+       /*
   title: {
     text: t('faculty_quality_benchmark'), // ឈ្មោះ Title
     align: 'left', // អាចដូរជា 'center' ឬ 'right'
@@ -149,6 +150,7 @@ const barOptions = computed(() => {
     },
   },
 
+  */
     dataLabels: {
       enabled: true,
       offsetY: -25,
@@ -370,24 +372,7 @@ const handlePrint = () => {
       <PageHeader
         :title="t('faculty_comparison_title')" >
         <template #extra>
-            <!-- <a-space v-if="hasPermission('evaluations.evaluationreports.export')">
-              <PdfExporter 
-                :pdf-url="route('evaluation.reports.exportComparison', { ...filterData, format: 'xlsx' })" 
-                :show-drawer="false"
-              >
-                <template #button-label>Export Excel</template>
-              </PdfExporter>
-
-              <PdfExporter 
-                :pdf-url="route('evaluation.reports.exportComparison', { ...filterData, format: 'pdf' })" 
-                :show-drawer="true"
-              >
-                <template #button-label>Export PDF</template>
-              </PdfExporter>
-            </a-space>
-
-       -->
-
+    
      
         </template>
       </PageHeader>
@@ -399,10 +384,10 @@ const handlePrint = () => {
           </div>
         </template>
     <!-- Filters -->
-      <a-row :gutter="[24, 24]" align="bottom">
-        <a-col :xs="24" :sm="12" :md="10">
-          <a-space direction="vertical" class="w-full" size="small">
-            <a-typography-text type="secondary" class="text-xs">{{ t('academic_year') }}</a-typography-text>
+    <a-form layout="vertical">
+      <a-row :gutter="[16, 16]" align="bottom">
+        <a-col :xs="24" :sm="12" :md="8" :lg="5">
+          <a-form-item :label="t('academic_year')">
             <a-select
               v-model:value="filterData.academic_year_id"
               class="w-full"
@@ -415,11 +400,10 @@ const handlePrint = () => {
                 {{ y.name }} 
               </a-select-option>
             </a-select>
-          </a-space>
+          </a-form-item>
         </a-col>
-        <a-col :xs="24" :sm="12" :md="10">
-          <a-space direction="vertical" class="w-full" size="small">
-            <a-typography-text type="secondary" class="text-xs">{{ t('semester') }}</a-typography-text>
+        <a-col :xs="24" :sm="12" :md="8" :lg="5">
+          <a-form-item :label="t('semester')">
             <a-select
               v-model:value="filterData.semester_id"
               class="w-full"
@@ -431,15 +415,20 @@ const handlePrint = () => {
               <template #prefix><SolutionOutlined class="opacity-50" /></template>
               <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">{{ s.name }}</a-select-option>
             </a-select>
-          </a-space>
+          </a-form-item>
         </a-col>
 
-        <a-col :xs="24" :md="4">
-       
-          <BtnReset @click="resetFilters"/> 
+        <a-col>
+                    <a-form-item  :label=" ``" >
+
+          <BtnReset @click="resetFilters"/>
+                    </a-form-item>
+
+
         </a-col>
       </a-row>
-      <br>
+    </a-form>
+    <br>
 
     <!-- Visual Benchmarks -->
     <a-row :gutter="[24, 24]">

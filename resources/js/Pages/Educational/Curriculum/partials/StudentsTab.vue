@@ -1,15 +1,19 @@
 <template>
     <div>
-        <div style="display: flex; justify-content: flex-end; margin-bottom: 16px;">
-     
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 16px; flex-wrap: wrap;">
+            <a-input-search
+                v-model:value="searchQuery"
+                :placeholder="t('search_student_ph') || 'ស្វែងរកសិស្ស...'"
+                style="width: 250px"
+                allow-clear
+            />
             <BtnCreate :text="t('batch_enrollment')" @click="openBatchModal" />
-
         </div>
 
         <a-table 
-            :data-source="students" 
+            :data-source="filteredStudentsList" 
             :columns="columns" 
-            :pagination="{ pageSize: 10 }"
+            :pagination="{ pageSize: 10, showSizeChanger: true, showLessItems: true, showTotal: (total, range) => `${range[0]}-${range[1]} / ${total}` }"
             size="middle"
             :scroll="{ x: 'max-content' }"
         >
@@ -20,6 +24,9 @@
                         :first-name="record.user_information?.first_name"
                         fallback-char="S"
                     />
+                </template>
+                 <template v-if="column.key === 'code'">
+                    <a-typography-text class="!text-[13px] font-semibold">{{ record.code }}</a-typography-text>
                 </template>
                  <template v-if="column.key === 'first_name'">
                     <a-typography-text class="!text-[13px]">{{ record.user_information?.first_name }}</a-typography-text>
@@ -47,8 +54,18 @@
             :cancel-text="t('cancel')"
             destroy-on-close
         >
-            <div class="mb-4 text-gray-500 italic text-sm">
-                {{ t('batch_enrollment_hint') }}
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 16px; flex-wrap: wrap;">
+                <a-input-search
+                    v-model:value="batchSearchQuery"
+                    :placeholder="t('search_student_ph') || 'ស្វែងរកសិស្ស...'"
+                    style="width: 250px"
+                    allow-clear
+                    @search="val => fetchEligibleStudents(1, val, eligiblePagination.per_page)"
+                    @change="e => { if (!e.target.value) fetchEligibleStudents(1, '', eligiblePagination.per_page) }"
+                />
+                <div class="text-gray-500 italic text-sm">
+                    {{ t('batch_enrollment_hint') }}
+                </div>
             </div>
 
             <a-table 
@@ -56,7 +73,15 @@
                 :data-source="eligibleStudents" 
                 :columns="eligibleColumns" 
                 :loading="batchLoading"
-                :pagination="{ pageSize: 10 }"
+                :pagination="{
+                    total: eligiblePagination.total,
+                    current: eligiblePagination.current_page,
+                    pageSize: eligiblePagination.per_page,
+                    showSizeChanger: true,
+                    showLessItems: true,
+                    showTotal: (total, range) => `${range[0]}-${range[1]} / ${total}`
+                }"
+                @change="handleBatchTableChange"
                 size="small"
                 row-key="student_id"
                 :scroll="{ y: 400 }"
@@ -73,11 +98,6 @@
                             </div>
                         </a-space>
                     </template>
-                    <template v-if="column.key === 'status'">
-                         <a-tag :color="record.status === 'paid' || record.status === 'completed' ? 'success' : 'processing'">
-                            {{ record.status }}
-                        </a-tag>
-                    </template>
                 </template>
             </a-table>
         </a-modal>
@@ -85,7 +105,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Link, router } from '@inertiajs/vue3'
 import { message } from 'ant-design-vue'
@@ -100,6 +120,28 @@ const props = defineProps({
     students: { type: Array, default: () => [] }
 })
 
+const searchQuery = ref('')
+
+const filteredStudentsList = computed(() => {
+    if (!searchQuery.value) return props.students
+    const q = searchQuery.value.toLowerCase().trim()
+    return props.students.filter(student => {
+        const code = (student.code || '').toLowerCase()
+        const firstName = (student.user_information?.first_name || '').toLowerCase()
+        const lastName = (student.user_information?.last_name || '').toLowerCase()
+        const fullName = `${lastName} ${firstName}`.toLowerCase()
+        const fullNameReverse = `${firstName} ${lastName}`.toLowerCase()
+        const khmerName = (student.user_information?.khmer_name || '').toLowerCase()
+        
+        return code.includes(q) || 
+               firstName.includes(q) || 
+               lastName.includes(q) || 
+               fullName.includes(q) || 
+               fullNameReverse.includes(q) || 
+               khmerName.includes(q)
+    })
+})
+
 // --- Batch Enrollment State ---
 const batchModalVisible = ref(false)
 const batchLoading = ref(false)
@@ -111,25 +153,37 @@ const eligibleColumns = [
     { title: t('student'), key: 'student' },
     { title: t('gender'), dataIndex: 'gender', key: 'gender', align: 'center', width: 80 },
     { title: t('dob'), dataIndex: 'dob', key: 'dob', align: 'center', width: 120 },
-    { title: t('payment_status'), key: 'status', align: 'center' },
-    { title: t('balance'), dataIndex: 'balance', key: 'balance', align: 'right' },
 ]
 
-const openBatchModal = async () => {
-    batchModalVisible.value = true
+const batchSearchQuery = ref('')
+const eligiblePagination = ref({ total: 0, current_page: 1, per_page: 10 })
+
+const fetchEligibleStudents = async (page = 1, search = '', perPage = 10) => {
     batchLoading.value = true
-    selectedStudentIds.value = []
-    
     try {
-        const response = await axios.get(`/educational/batch-enrollment/eligible/${props.curriculum.id}`)
+        const response = await axios.get(`/educational/batch-enrollment/eligible/${props.curriculum.id}`, {
+            params: { page, search, per_page: perPage }
+        })
         if (response.data.success) {
             eligibleStudents.value = response.data.data
+            eligiblePagination.value = response.data.pagination || { total: response.data.data.length, current_page: page, per_page: perPage }
         }
     } catch (error) {
         message.error(t('error_fetching_data'))
     } finally {
         batchLoading.value = false
     }
+}
+
+const openBatchModal = async () => {
+    batchModalVisible.value = true
+    selectedStudentIds.value = []
+    batchSearchQuery.value = ''
+    await fetchEligibleStudents(1, '')
+}
+
+const handleBatchTableChange = (pag) => {
+    fetchEligibleStudents(pag.current, batchSearchQuery.value, pag.pageSize)
 }
 
 const onBatchSelectChange = (keys) => {
@@ -165,6 +219,7 @@ const submitBatchEnrollment = async () => {
 
 const columns = [
     { title: t('avatar'), key: 'avatar', width: 70, align: 'center' },
+    { title: t('student_code') || 'Code', dataIndex: 'code', key: 'code', width: 100 },
     { title: t('first_name'), dataIndex: ['user_information', 'first_name'], key: 'first_name' },
     { title: t('last_name'), dataIndex: ['user_information', 'last_name'], key: 'last_name' },
     { title: t('gender'), dataIndex: ['user_information', 'gender'], key: 'gender', align: 'center', width: 80 },

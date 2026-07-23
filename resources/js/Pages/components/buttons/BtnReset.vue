@@ -18,9 +18,10 @@ const { t } = useI18n();
         :type="type" 
         :size="size" 
         @click="emit('click')"
-        :text="text || t('buttons.reset')"
         :icon-name="ReloadOutlined"
     />
+            <!-- :text="text || t('buttons.reset')" -->
+
 </template>
 
 

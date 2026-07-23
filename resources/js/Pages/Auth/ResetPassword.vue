@@ -122,7 +122,7 @@ const submit = () => {
 </script>
 
 <template>
-  <div class="h-screen w-full relative overflow-hidden flex items-center justify-center p-0 md:p-8 bg-slate-50 dark:bg-[#141414]">
+  <div class=" w-full relative flex items-center justify-center p-0 md:p-8 bg-slate-50 dark:bg-[#141414]">
     <Head :title="t('reset_password')" />
 
     <div class="w-full max-w-md h-full md:h-auto z-10      overflow-hidden md:border border-none border-white/20 dark:md:border-slate-700/50 p-8 md:p-12 text-center flex flex-col justify-center">
@@ -140,7 +140,7 @@ const submit = () => {
         <a-alert v-if="status" type="success" :message="status" show-icon class="mb-6 text-left" :style="{ borderRadius: token.borderRadiusLG + 'px' }" />
 
         <a-form-item :validate-status="form.errors.email ? 'error' : undefined" :help="form.errors.email" class="mb-4">
-          <template #label><span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">អ៊ីមែល</span></template>
+          <template #label>អ៊ីមែល</template>
           <a-input v-model:value="form.email" size="large" readonly disabled class="custom-input">
             <template #prefix><MailOutlined class="text-slate-300" /></template>
           </a-input>
@@ -153,7 +153,7 @@ const submit = () => {
         >
           <template #label>
             <div class="flex justify-between items-center w-full">
-              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">ពាក្យសម្ងាត់ថ្មី</span>
+           ពាក្យសម្ងាត់ថ្មី
               <a-button type="link" size="small" class="p-0 h-auto text-xs text-[#2d9bd9] hover:text-[#253982] flex items-center gap-1 font-medium transition-colors" @click="generatePassword">
                 <KeyOutlined /> បង្កើតពាក្យសម្ងាត់
               </a-button>
@@ -169,7 +169,7 @@ const submit = () => {
           :help="clientErrors.password_confirmation || form.errors.password_confirmation" 
           class="mb-8"
         >
-          <template #label><span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">បញ្ជាក់ពាក្យសម្ងាត់</span></template>
+          <template #label>បញ្ជាក់ពាក្យសម្ងាត់</template>
           <a-input-password v-model:value="form.password_confirmation" size="large" placeholder="••••••••" class="custom-input">
             <template #prefix><LockOutlined class="text-slate-400" /></template>
           </a-input-password>
@@ -177,7 +177,7 @@ const submit = () => {
 
         <a-button type="primary" block size="large" html-type="submit"
 
-                class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center gap-2">
+             >
 
         
     

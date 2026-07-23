@@ -2,7 +2,6 @@
       <!-- Header Section using PageHeader -->
       <PageHeader 
         :title="form ? 'កែប្រែទម្រង់' : 'បង្កើតទម្រង់វាយតម្លៃថ្មី'"
-        :sub-title="form ? 'Update existing evaluation form' : 'Create a new evaluation template for academic assessment'"
       >
         <template #extra>
           <a-button 
@@ -11,7 +10,6 @@
             :loading="formData.processing"
           >
             <template #icon><SaveOutlined /></template>
-        Save 
           </a-button>
         </template>
       </PageHeader>
@@ -21,19 +19,15 @@
           <!-- Left Column: Core Settings -->
           <a-col :xs="24" :lg="16" class="space-y-8">
             <!-- Academic Context Card -->
-            <a-card >
-              <template #title>
-                <a-typography-title :level="3" >
-                  បរិបទសិក្សា (Academic Context)
-                </a-typography-title>
-              </template>
+            <a-card size="small" >
+          
 
                
       
                
                 <a-row :gutter="[6, 6]">
                   <a-col :span="24">
-                    <a-form-item label="ចំណងជើងទម្រង់ (Form Title)" required :validate-status="formData.errors.title ? 'error' : ''" :help="formData.errors.title">
+                    <a-form-item label="ចំណងជើងទម្រង់ " required :validate-status="formData.errors.title ? 'error' : ''" :help="formData.errors.title">
                       <a-input 
                         v-model:value="formData.title" 
                         placeholder="ឧទាហរណ៍: ការវាយតម្លៃឆមាសទី១ ២០២៥" 
@@ -43,10 +37,10 @@
                   </a-col>
 
                   <a-col :xs="24" :md="12" :lg="6">
-                    <a-form-item label="ប្រភេទអ្នកវាយតម្លៃ Type"   required :validate-status="formData.errors.evaluator_type ? 'error' : ''" :help="formData.errors.evaluator_type">
+                    <a-form-item label="ប្រភេទអ្នកវាយតម្លៃ "   required :validate-status="formData.errors.evaluator_type ? 'error' : ''" :help="formData.errors.evaluator_type">
                       <a-select v-model:value="formData.evaluator_type" size="large" :disabled="hasEvaluations" class="premium-select">
-                        <a-select-option value="student">និស្សិតវាយតម្លៃ (Student)</a-select-option>
-                        <a-select-option value="management">ថ្នាក់ដឹកនាំវាយតម្លៃ (Management)</a-select-option>
+                        <a-select-option value="student">និស្សិតវាយតម្លៃ </a-select-option>
+                        <a-select-option value="management">ថ្នាក់ដឹកនាំវាយតម្លៃ </a-select-option>
                       </a-select>
                     </a-form-item>
                   </a-col>
@@ -95,14 +89,14 @@
                   </a-col>
 
                   <a-col :xs="24" :md="12" v-if="formData.evaluator_type === 'student'">
-                    <a-form-item label="ជំនាញ/កម្រិត (Major/Degree)" required :validate-status="formData.errors.major_degree_level_id ? 'error' : ''" :help="formData.errors.major_degree_level_id">
+                    <a-form-item label="ជំនាញ/កម្រិត " required :validate-status="formData.errors.major_degree_level_id ? 'error' : ''" :help="formData.errors.major_degree_level_id">
                       <a-select v-model:value="formData.major_degree_level_id" :disabled="hasEvaluations" allowClear size="large" class="premium-select">
                         <a-select-option v-for="m in majorDegreeLevels" :key="m.id" :value="m.id">{{ m.name }}</a-select-option>
                       </a-select>
                     </a-form-item>
                   </a-col>
                   <a-col :xs="24" :md="12" v-if="formData.evaluator_type === 'student'">
-                    <a-form-item label="វេនសិក្សា (Study Shift)" required :validate-status="formData.errors.study_shift_id ? 'error' : ''" :help="formData.errors.study_shift_id">
+                    <a-form-item label="វេនសិក្សា " required :validate-status="formData.errors.study_shift_id ? 'error' : ''" :help="formData.errors.study_shift_id">
                       <a-select v-model:value="formData.study_shift_id" :disabled="hasEvaluations" allowClear size="large" class="premium-select">
                         <a-select-option v-for="sh in shifts" :key="sh.id" :value="sh.id">{{ sh.name }}</a-select-option>
                       </a-select>
@@ -113,10 +107,9 @@
 
 
             </a-card>
-            <a-card  >
-            <template #title>
-                ការចាត់តាំងគ្រូ និងមុខវិជ្ជា
-             </template>
+
+            <a-card size="small" >
+        
              <template #extra>
               <a-radio-group v-model:value="selectionMode" >
               <a-radio-button value="curriculum"
@@ -193,12 +186,7 @@
 
               <!-- Header -->
               <a-row justify="space-between" align="middle" class="mb-6">
-              <a-col>
-                <a-typography-text strong type="secondary">
-                  បញ្ជីការចាត់តាំង (Assignment List)
-                </a-typography-text>
-              </a-col>
-
+        
               <a-col>
                 <a-button
                   v-if="selectionMode === 'custom'"
@@ -330,20 +318,15 @@
 
 
             <!-- Additional Settings Card -->
-            <a-card >
-              <template #title>
-                <a-typography-title :level="3" >
-                  ការកំណត់បន្ថែម 
-                </a-typography-title>
-              </template>
-
+            <a-card size="small" >
+      
 
               <div class="p-2">
              
 
                 <a-row :gutter="[6, 6]">
                   <a-col :xs="24" :md="12" :lg="8">
-                    <a-form-item label="ថ្ងៃផុតកំណត់ (Expiry Date)">
+                    <a-form-item label="ថ្ងៃផុតកំណត់">
                       <a-date-picker 
                         v-model:value="formData.expires_at" 
                         show-time 
@@ -356,7 +339,7 @@
                   </a-col>
 
            <a-col :xs="24" :md="6" :lg="8">
-          <a-form-item label="តម្រូវឱ្យចូលប្រើ (Requires Login)"
+          <a-form-item label="តម្រូវឱ្យចូល​ (Requires Login)"
           
       >
             
@@ -391,7 +374,7 @@
 
 
                   <a-col :xs="24" :md="6" :lg="8">
-                    <a-form-item label="កំណត់ចំនួនមតិ (Limit)" name="response_limit"
+                    <a-form-item label="កំណត់ចំនួនមតិ " name="response_limit"
                     :validate-status="formData.errors.response_limit ? 'error' : ''"
                   :help="formData.errors.response_limit"
             
@@ -418,12 +401,8 @@
           <a-col :xs="24" :lg="8">
             <div class="sticky top-8 space-y-8">
               <!-- Template Card -->
-              <a-card >
-                <template #title>
-                  <a-typography-title :level="4" >
-                    ពុម្ពគំរូស្ដង់ដារ (Standard Templates)
-                  </a-typography-title>
-                </template>
+              <a-card size="small" >
+            
 
 
                 
@@ -464,7 +443,7 @@
 
         <a-typography-text strong>
           លក្ខណៈវិនិច្ឆ័យ
-          ({{ selectedCategory.criteria?.length || 0 }} Criteria)
+          ({{ selectedCategory.criteria?.length || 0 }} សំណួរ)
         </a-typography-text>
 
       </a-space>
@@ -535,7 +514,7 @@
       size="large"
       @click="router.get(route('evaluation.forms.index'))"
     >
-      បោះបង់ (Cancel)
+      បោះបង់ 
     </a-button>
   </a-space>
 </a-card>

@@ -1199,11 +1199,6 @@ const bulkRemoveFromClass = () => {
                     <span style=" font-family: 'Moul', sans-serif; margin-left: 10px;">{{ t('major') }}/{{ t('degree_level') }}:</span>
             {{ selectedMajorDegreeLevel || '............' }}
                 </a-flex-item>
-
-                
-          
-
-
                 <a-flex-item>   
          </a-flex-item>
 
@@ -1215,7 +1210,6 @@ const bulkRemoveFromClass = () => {
             @change="handleTableChange"
             row-key="id"
             bordered
-            size="small"
             :row-selection="rowSelection"
             :scroll="{ x: 'max-content' }"
         >

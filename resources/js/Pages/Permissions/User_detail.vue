@@ -13,9 +13,15 @@
             <a-col :span="24" :lg="8">
                 <a-card :bordered="false" class="profile-card shadow-sm h-100">
                     <div class="text-center mb-4">
-                        <a-avatar :size="120" class="mb-3 avatar-glow" :src="user.avatar">
-                            {{ user.name?.charAt(0).toUpperCase() }}
-                        </a-avatar>
+                        <AvatarTable 
+                            :avatar="user.avatar" 
+                            :name="user.name" 
+                            :size="120"
+                            shape="circle"
+                            :badge-offset="[-10, 105]"
+                            :last-seen-at="user.last_seen_at"
+                            class="mb-3 mx-auto"
+                        />
                         <h2 class="mb-1 fw-bold">{{ user.name }}</h2>
                         <a-typography-text type="secondary" class="d-block mb-3">{{ user.email }}</a-typography-text>
                         
@@ -38,10 +44,10 @@
                             <span class="fw-bold">#{{ user.id }}</span>
                         </a-descriptions-item>
                         <a-descriptions-item :label="t('joined_date')">
-                            {{ dayjs(user.created_at).format('DD MMM YYYY') }}
+                            {{ dayjs(user.created_at).format('DD/MM/YYYY') }}
                         </a-descriptions-item>
                         <a-descriptions-item :label="t('verification_date')">
-                            {{ user.email_verified_at ? dayjs(user.email_verified_at).format('DD MMM YYYY HH:mm') : '-' }}
+                            {{ user.email_verified_at ? dayjs(user.email_verified_at).format('DD/MM/YYYY HH:mm') : '-' }}
                         </a-descriptions-item>
                     </a-descriptions>
 
@@ -72,15 +78,15 @@
                                 <a-descriptions-item>
                                     <template #label><span class="text-xs font-semibold">{{ t('gender') }}</span></template>
                                     <a-tag :color="user.information?.gender === 'female' ? 'pink' : 'blue'" class="rounded-pill">
-                                        {{ user.information?.gender?.toUpperCase() || '-' }}
+                                        {{ user.information?.gender ? t(user.information.gender) : '-' }}
                                     </a-tag>
                                 </a-descriptions-item>
                                 <a-descriptions-item>
-                                    <template #label><span class="text-xs font-semibold">{{ t('date_of_birth') }}</span></template>
-                                    {{ user.information?.dob ? dayjs(user.information.dob).format('DD MMM YYYY') : '-' }}
+                                    <template #label><span class="text-xs font-semibold">{{ t('dob') }}</span></template>
+                                    {{ user.information?.dob ? dayjs(user.information.dob).format('DD/MM/YYYY') : '-' }}
                                 </a-descriptions-item>
                                 <a-descriptions-item>
-                                    <template #label><span class="text-xs font-semibold">{{ t('phone_number') }}</span></template>
+                                    <template #label><span class="text-xs font-semibold">{{ t('phone') }}</span></template>
                                     {{ user.information?.phone || '-' }}
                                 </a-descriptions-item>
                                 <a-descriptions-item>
@@ -105,12 +111,12 @@
                             <template #title>
                                 <a-space>
                                     <span class="fw-bold">{{ t('academic_details') }}</span>
-                                    <a-tag color="blue">STUDENT</a-tag>
+                                    <a-tag color="blue">{{ t('student') || 'និស្សិត' }}</a-tag>
                                 </a-space>
                             </template>
                             <a-descriptions bordered :column="1">
                                 <a-descriptions-item>
-                                    <template #label><span class="text-xs font-semibold">{{ t('student_id') }}</span></template>
+                                    <template #label><span class="text-xs font-semibold">{{ t('student_id_label') }}</span></template>
                                     <Link :href="`/students/${user.student.id}`" class="text-primary hover:underline fw-bold">
                                         {{ user.student.code }}
                                         <ArrowRightOutlined class="ms-1 text-[10px]" />
@@ -118,11 +124,11 @@
                                 </a-descriptions-item>
                                 <a-descriptions-item>
                                     <template #label><span class="text-xs font-semibold">{{ t('status') }}</span></template>
-                                    <a-badge :status="user.student.status === 'active' ? 'processing' : 'default'" :text="user.student.status?.toUpperCase()" />
+                                    <a-badge :status="user.student.status === 'active' ? 'processing' : 'default'" :text="user.student.status === 'active' ? (t('active') || 'សកម្ម') : (t('inactive') || 'អសកម្ម')" />
                                 </a-descriptions-item>
                                 <a-descriptions-item>
                                     <template #label><span class="text-xs font-semibold">{{ t('joined_date') }}</span></template>
-                                    {{ dayjs(user.student.created_at).format('DD MMM YYYY') }}
+                                    {{ dayjs(user.student.created_at).format('DD/MM/YYYY') }}
                                 </a-descriptions-item>
                             </a-descriptions>
                         </a-card>
@@ -134,7 +140,7 @@
                             <template #title>
                                 <a-space>
                                     <span class="fw-bold">{{ t('professional_details') }}</span>
-                                    <a-tag color="purple">TEACHER</a-tag>
+                                    <a-tag color="purple">{{ t('teacher') || 'សាស្រ្តាចារ្យ' }}</a-tag>
                                 </a-space>
                             </template>
                             <a-descriptions bordered :column="1">
@@ -151,14 +157,14 @@
                                 </a-descriptions-item>
                                 <a-descriptions-item>
                                     <template #label><span class="text-xs font-semibold">{{ t('hire_date') }}</span></template>
-                                    {{ user.teacher.hire_date ? dayjs(user.teacher.hire_date).format('DD MMM YYYY') : '-' }}
+                                    {{ user.teacher.hire_date ? dayjs(user.teacher.hire_date).format('DD/MM/YYYY') : '-' }}
                                 </a-descriptions-item>
                             </a-descriptions>
                         </a-card>
                     </a-tab-pane>
 
-                    <!-- 4. Account Activity -->
-                    <a-tab-pane key="activity" :tab="t('account_activity')">
+                    <!-- 4. Account Activity (គេកែគាត់) -->
+                    <a-tab-pane key="activity" :tab="t('account_activity') || 'សកម្មភាពលើគណនី (គេកែគាត់)'">
                         <Deferred :data="['activity_history']">
                             <template #fallback>
                                 <div class="p-8 text-center">
@@ -175,7 +181,30 @@
                                         {{ t('view_all_history') }}
                                     </a-button>
                                 </template>
-                                <ActivityTimeline :activities="activity_history" :empty-text="t('no_activity_for_this_user')" />
+                                <ActivityTimeline :activities="activity_history" :empty-text="t('no_activity_for_this_user') || 'មិនទាន់មានប្រវត្តិសកម្មភាពលើគណនីនេះឡើយ。'" />
+                            </a-card>
+                        </Deferred>
+                    </a-tab-pane>
+
+                    <!-- 5. User Activity Log (គាត់កែគេ) -->
+                    <a-tab-pane key="activity_log" :tab="t('activity_log') || 'ប្រវត្តិកែប្រែ (គាត់កែគេ)'">
+                        <Deferred :data="['user_activity_log']">
+                            <template #fallback>
+                                <div class="p-8 text-center">
+                                    <div class="animate-pulse space-y-4">
+                                        <div class="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/4"></div>
+                                        <div class="h-32 bg-gray-200 dark:bg-gray-700 rounded"></div>
+                                    </div>
+                                </div>
+                            </template>
+                            <a-card :bordered="false" class="shadow-sm">
+                                <template #extra>
+                                    <a-button type="link" size="small" @click="viewFullHistory">
+                                        <template #icon><ArrowRightOutlined /></template>
+                                        {{ t('view_all_history') }}
+                                    </a-button>
+                                </template>
+                                <ActivityTimeline :activities="user_activity_log" :empty-text="t('no_activity_by_this_user') || 'មិនទាន់មានប្រវត្តិសកម្មភាពកែប្រែដោយអ្នកប្រើប្រាស់នេះឡើយ。'" />
                             </a-card>
                         </Deferred>
                     </a-tab-pane>
@@ -190,6 +219,7 @@
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
     import PageHeader from '@/Pages/components/PageHeader.vue';
     import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
+    import AvatarTable from '@/Pages/components/AvatarTable.vue';
     import { 
         RollbackOutlined, 
         CheckCircleOutlined, 
@@ -200,7 +230,8 @@
 
     const props = defineProps({
         user: Object,
-        activity_history: Array
+        activity_history: Array,
+        user_activity_log: Array
     });
 
     const { t } = useI18n();

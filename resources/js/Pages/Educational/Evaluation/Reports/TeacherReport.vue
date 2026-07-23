@@ -4,19 +4,7 @@
   <PageHeader :title="t('teacher_evaluation_reports') || 'របាយការណ៍វាយតម្លៃគ្រូបង្រៀន'">
     <template #extra>
     
-          <!-- <PdfExporter 
-            :pdf-url="route('evaluation.reports.export', { ...filterData, format: 'xlsx' })" 
-            :show-drawer="false"
-          >
-            <template #button-label>Export Excel</template>
-          </PdfExporter>
-
-          <PdfExporter 
-            :pdf-url="route('evaluation.reports.export', { ...filterData, format: 'pdf' })" 
-            :show-drawer="true"
-          >
-            <template #button-label>Export PDF</template>
-          </PdfExporter> -->
+      
   
     </template>
   </PageHeader>
@@ -51,18 +39,18 @@
               @change="handleFilter"
             >
               <a-select-option v-for="s in semesters" :key="s.id" :value="s.id">
-                {{ t('semester_with_number', { n: s.name }) }}
+                {{   s.name  }}
               </a-select-option>
             </a-select>
           </a-form-item>
         </a-col>
  
-        <a-col :xs="24" :sm="12" :md="8" :lg="5">
+        <a-col :xs="24" :sm="12" :md="8" :lg="7">
           <a-form-item :label="t('faculty')" class="mb-0">
             <a-select 
               v-model:value="filterData.faculty_id" 
               class="w-full" 
-              :placeholder="t('all_faculties') || 'គ្រប់មហាវិទ្យាល័យ'" 
+              :placeholder="t('select_faculty_placeholder')"
               allowClear 
               @change="handleFacultyChange"
             >
@@ -73,7 +61,7 @@
           </a-form-item>
         </a-col>
  
-        <a-col :xs="24" :sm="12" :md="8" :lg="5">
+        <a-col :xs="24" :sm="12" :md="8" :lg="7">
           <a-form-item :label="t('department')" class="mb-0">
             <a-select 
               v-model:value="filterData.department_id" 
@@ -238,7 +226,7 @@ const pieOptions = computed(() => {
       }
     },
 
-        // ថែម Title នៅត្រង់នេះ
+        /*
   title: {
     text: t('grade_distribution') || 'ការចែកចាយនិទ្ទេស', // ឈ្មោះ Title
     align: 'left', // អាចដូរជា 'center' ឬ 'right'
@@ -252,6 +240,8 @@ const pieOptions = computed(() => {
       color: '#263238'
     },
   },
+  */
+
     dataLabels: {
       enabled: true,
       offsetY: -22,
@@ -326,7 +316,7 @@ const teacherChartOptions = computed(() => {
       }
     },
 
-    // ថែម Title នៅត្រង់នេះ
+    /*
   title: {
     text: t('teacher_evaluation_reports') || 'របាយការណ៍វាយតម្លៃគ្រូបង្រៀន', // ឈ្មោះ Title
     align: 'left', // អាចដូរជា 'center' ឬ 'right'
@@ -340,6 +330,7 @@ const teacherChartOptions = computed(() => {
       color: '#263238'
     },
   },
+  */
 
 
     colors: ['#4f46e5', '#10b981', '#f59e0b'],

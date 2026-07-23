@@ -157,16 +157,12 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
         <!-- MAIN CONTENT AREA -->
         <div class="flex flex-col lg:flex-row gap-8 p-1">
             <!-- SIDE OVERVIEW -->
-            <div class="w-full lg:w-[400px] shrink-0">
+      
                 <OverviewCard :curriculum="curriculum" :students-count="students.length" />
-            </div>
 
             <!-- TABS CONTENT -->
             <div class="flex-1 min-w-0">
                 <a-card 
-                    class="!rounded-[32px] overflow-hidden border border-slate-100 dark:border-slate-800 shadow-xl shadow-slate-200/30 dark:shadow-none transition-all duration-500" 
-                    :bordered="false"
-                    :body-style="{ padding: '32px' }"
                 >
                     <a-tabs v-model:activeKey="activeTab" class="premium-tabs">
                         <!-- Subjects Tab -->
@@ -174,7 +170,8 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
                             <template #tab>
                                  <div class="flex items-center gap-2">
                                     <BookOutlined />
-                                    <a-typography-text class="!text-[11px]">{{ t('subject') }}</a-typography-text>
+                                    
+                                    <a-typography-text class="!text-[11px]">{{ t('teacher') }}</a-typography-text>
                                 </div>
                             </template>
                             <div class="pt-6">
@@ -255,11 +252,6 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
                                 </div>
                             </a-select-option>
                         </a-select>
-                    </a-form-item>
-                     <a-form-item class="!mb-0">
-                        <a-checkbox v-model:checked="editPivotModal.form.is_required">
-                            {{ t('required_subject') }}
-                        </a-checkbox>
                     </a-form-item>
                 </a-form>
             </div>

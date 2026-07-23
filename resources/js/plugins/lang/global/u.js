@@ -28,4 +28,5 @@ export default {
     update_success_msg: { en: 'Updated successfully!', km: 'បានកែប្រែដោយជោគជ័យ' },
     update_status_label: { en: 'Update Status', km: 'ស្ថានភាពថ្មី (Update Status)' },
     university_report_title: { en: 'University-wide Teacher Evaluation Quality Report', km: 'របាយការណ៍វាយតម្លៃលទ្ធផលការបង្រៀនរបស់គ្រូប្រចាំសាកលវិទ្យាល័យ' },
+    user_id: { en: 'User ID', km: 'អត្តលេខអ្នកប្រើប្រាស់' },
 };

@@ -127,4 +127,5 @@ export default {
     priority_high: { en: 'High', km: 'ខ្ពស់' },
     points_earned: { en: 'Points Earned', km: 'ពិន្ទុរួមសរុប' },
     participation_percent: { en: 'Participation (%)', km: 'ភាគរយចូលរួម' },
+    profession: { en: 'Profession', km: 'មុខរបរ' },
 };

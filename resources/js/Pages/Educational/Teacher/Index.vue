@@ -1,7 +1,7 @@
 <template>
             <!-- ── Compact Toolbar ── -->
             <PageHeader 
-                :title="t('teachers')" 
+                :title="t('teacher')" 
             >
                 <template #extra>
                         <a-select 
@@ -53,13 +53,25 @@
                 </template>
             </a-alert>
 
+            <!-- Column Visibility Settings -->
+            <Collapse>
+                <div class="p-3 bg-slate-50/50 dark:bg-white/5 rounded-lg border border-gray-100 dark:border-white/10 mb-4">
+                    <a-row :gutter="[16, 12]" align="middle">
+                        <a-col v-for="(val, key) in visibleColumns" :key="key" :xs="24" :sm="12" :md="12" :lg="4">
+                            <a-checkbox v-model:checked="visibleColumns[key]">
+                                {{ getColumnLabel(key) }}
+                            </a-checkbox>
+                        </a-col>
+                    </a-row>
+                </div>
+            </Collapse>
+
         <!-- ── Main Table ── -->
         <a-table
             :row-selection="rowSelection"
             :data-source="teachers.data"
             :columns="columns"
             row-key="id"
-            size="small"
             bordered
             :scroll="{ x: 'max-content' }"
             :pagination="paginationConfig"
@@ -282,7 +294,11 @@
                 <!-- Account / Role -->
                 <template v-if="column.key === 'role'">
                     <div v-if="record.user_information?.user">
-                        <div>{{ record.user_information?.user?.email }}</div>
+
+                                    <a-typography-paragraph :copyable="{ tooltip: false }" class="m-0 d-inline-block">
+
+                        {{ record.user_information?.user?.email }}
+                        </a-typography-paragraph>
                         <a-space :size="[0, 4]" wrap style="margin-top: 4px;">
                             <a-tag
                                 v-for="role in record.user_information.user.roles"
@@ -408,6 +424,7 @@ import { useI18n } from 'vue-i18n';
 import { message } from 'ant-design-vue';
 import PageHeader from '@/Pages/components/PageHeader.vue';
 import AvatarTable from '@/Pages/components/AvatarTable.vue';
+import Collapse from '@/Pages/components/Collapse.vue';
 
 // Icons
 import {
@@ -475,19 +492,49 @@ const selectedUserInfoId    = ref(null);
 const showAddressDrawer     = ref(false);
 const selectedAddressUserInfoId = ref(null);
 const showImportModal       = ref(false);
+const visibleColumns = ref({
+    avatar: true,
+    id: true,
+    code: true,
+    name: true,
+    gender: true,
+    dob: true,
+    position: true,
+    faculty: true,
+    department: true,
+    role: true,
+    contact: true
+});
+
+const getColumnLabel = (key) => {
+    const labels = {
+        id: 'ID',
+        avatar: 'Avatar',
+        code: t('code') || 'Code',
+        name: t('name') || 'Name',
+        gender: t('gender') || 'Gender',
+        dob: t('dob') || 'Date of Birth',
+        position: t('position') || 'Position',
+        faculty: t('faculty') || 'Faculty',
+        department: t('department') || 'Department',
+        role: t('account_role') || 'Account/Role',
+        contact: t('contact') || 'Contact'
+    };
+    return labels[key] || key;
+};
 
 const columns = computed(() => [
-    { title: '',              key: 'avatar',   align: 'center', width: 60 },
-    { title: 'ID',           dataIndex: 'id', key: 'id',       sorter: true, width: 70 },
-    { title: t('code'),      dataIndex: 'code', key: 'code',   sorter: true },
-    {
+    ...(visibleColumns.value.avatar ? [{ title: 'Avatar',              key: 'avatar',   align: 'center', width: 60 }] : []),
+    ...(visibleColumns.value.id ? [{ title: 'ID',           dataIndex: 'id', key: 'id',       sorter: true, width: 70 }] : []),
+    ...(visibleColumns.value.code ? [{ title: t('code'),      dataIndex: 'code', key: 'code',   sorter: true }] : []),
+    ...(visibleColumns.value.name ? [{
         title: t('name'),
         key: 'name',
         sorter: true,
         customFilterDropdown: true,
         filteredValue: props.filters.search ? [props.filters.search] : null,
-    },
-    {
+    }] : []),
+    ...(visibleColumns.value.gender ? [{
         title: t('gender'),
         key: 'gender',
         sorter: true,
@@ -497,14 +544,14 @@ const columns = computed(() => [
         ],
         filteredValue: props.filters.gender ? [props.filters.gender] : null,
         filterMultiple: false,
-    },
-    {
+    }] : []),
+    ...(visibleColumns.value.dob ? [{
         title: t('dob') || 'Date of Birth',
         key: 'dob',
         sorter: true,
         width: 110
-    },
-    {
+    }] : []),
+    ...(visibleColumns.value.position ? [{
         title: t('position'),
         key: 'position',
         sorter: true,
@@ -514,25 +561,25 @@ const columns = computed(() => [
         ],
         filteredValue: props.filters.position ? [props.filters.position] : null,
         filterMultiple: false,
-    },
-    {
+    }] : []),
+    ...(visibleColumns.value.faculty ? [{
         title: t('faculty') || 'Faculty',
         key: 'faculty',
         sorter: true,
         filters: props.faculties.map(f => ({ text: f.name, value: String(f.id) })),
         filteredValue: props.filters.faculty_id ? [String(props.filters.faculty_id)] : null,
         filterMultiple: false,
-    },
-    {
+    }] : []),
+    ...(visibleColumns.value.department ? [{
         title: t('department') || 'Department',
         key: 'department',
         sorter: true,
         filters: props.departments.map(f => ({ text: f.name, value: String(f.id) })),
         filteredValue: props.filters.departments_id ? [String(props.filters.departments_id)] : null,
         filterMultiple: false,
-    },
-    { title: t('account_role'), key: 'role' },
-    { title: t('contact'),      key: 'contact' },
+    }] : []),
+    ...(visibleColumns.value.role ? [{ title: t('account_role'), key: 'role' }] : []),
+    ...(visibleColumns.value.contact ? [{ title: t('contact'),      key: 'contact' }] : []),
 
     ...(trashedFilter.value ? [{
         title: t('expires_in'),

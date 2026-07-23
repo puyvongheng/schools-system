@@ -23,9 +23,6 @@ const props = defineProps({
 
 <template>
     <a-card 
-        class="!rounded-[32px] overflow-hidden border border-slate-100 dark:border-slate-800 shadow-xl shadow-slate-200/50 dark:shadow-none transition-all duration-500 hover:shadow-2xl"
-        :bordered="false"
-        :body-style="{ padding: '32px' }"
     >
         <!-- HEADER SECTION -->
         <div class="flex items-center gap-5 mb-8">
@@ -129,18 +126,7 @@ const props = defineProps({
                 </a-typography-text>
             </a-descriptions-item>
 
-            <!-- Group -->
-            <a-descriptions-item>
-                <template #label>
-                    <div class="flex items-center gap-2">
-                        <IdcardOutlined :style="{ color: token.colorPrimary }" />
-                        <span class="text-xs font-semibold">{{ t('group') }}</span>
-                    </div>
-                </template>
-                <a-typography-text class="!text-sm">
-                    {{ curriculum.group || 'N/A' }}
-                </a-typography-text>
-            </a-descriptions-item>
+      
 
 
             <!-- Capacity Progress -->

@@ -21,7 +21,7 @@
                 @change="handleTableChange" 
                 size="middle":scroll="{ x: 'max-content' }" >
                 <template #headerCell="{ column }">
-                    <span v-if="column.key === 'name' && filters.search" style="color: #1890ff">
+                    <span v-if="column.key === 'display_name' && filters.search" style="color: #1890ff">
                         {{ column.title }}
                     </span>
                 </template>
@@ -51,7 +51,7 @@
                 </template>
 
                 <template #customFilterIcon="{ filtered, column }">
-                    <search-outlined v-if="column.key === 'name'" :style="{ color: filtered ? '#108ee9' : undefined }" />
+                    <search-outlined v-if="column.key === 'display_name'" :style="{ color: filtered ? '#108ee9' : undefined }" />
                 </template>
 
                 <template #bodyCell="{ text, record, column, index }">
@@ -59,20 +59,18 @@
                         {{ (roles.current_page - 1) * roles.per_page + index + 1 }}
                     </template>
 
-                    <template v-if="column.key === 'name'">
+                    <template v-if="column.key === 'display_name'">
                        <div class="flex items-center gap-2">
-
-                                    <span
-                    class="inline-block w-2 h-2 rounded-full"
-                    :style="{ backgroundColor: record.color || '#1890ff' }"
-                />
-
-                            <div class="flex flex-col">
-                                <span class="font-bold">{{ record.display_name }}</span>
-                                
-                                <small class="text-gray-500" style="font-size: 0.7rem;">ID: {{ text }}</small>
-                            </div>
+                            <span
+                                class="inline-block w-2 h-2 rounded-full"
+                                :style="{ backgroundColor: record.color || '#1890ff' }"
+                            />
+                            <span class="font-bold text-dark">{{ record.display_name || record.name }}</span>
                         </div>
+                    </template>
+
+                    <template v-if="column.key === 'name'">
+                        <a-tag :color="['Admin', 'Teacher', 'Student'].includes(text) ? 'processing' : undefined" class="font-mono">{{ text }}</a-tag>
                     </template>
 
                     <template v-if="column.key === 'permissions'">
@@ -155,7 +153,7 @@
                                 <h6 class="section-title mb-3"><IdcardOutlined class="me-2 text-primary"/>{{ t('role_identity') || 'Role Identity' }}</h6>
                                 
                                 <a-form-item :label="t('role_name')" required>
-                                    <a-input v-model:value="form.name" :disabled="form.id && form.name === 'Administrator'" :placeholder="t('ph_role_example')" size="large">
+                                    <a-input v-model:value="form.name" :disabled="form.id && ['Admin', 'Teacher', 'Student', 'Administrator'].includes(form.name)" :placeholder="t('ph_role_example')" size="large">
                                         <template #prefix><TagOutlined class="text-muted" /></template>
                                     </a-input>
                                     <small class="text-danger" v-if="form.errors.name">{{ form.errors.name }}</small>
@@ -326,11 +324,20 @@ import { Popup } from 'leaflet';
             title: '#',
             key: 'index',
             align: 'center',
+            sorter: (a, b) => a.id - b.id,
         },
         {
-            title: t('role_name'),
+            title: t('display_name') || 'Display Name',
+            dataIndex: 'display_name',
+            key: 'display_name',
+            customFilterDropdown: true,
+            sorter: (a, b) => (a.display_name || '').localeCompare(b.display_name || ''),
+        },
+        {
+            title: t('role_name') || 'Role Name',
             dataIndex: 'name',
             key: 'name',
+            sorter: (a, b) => (a.name || '').localeCompare(b.name || ''),
         },
         {
             title: t('level') || 'Level',
@@ -342,11 +349,13 @@ import { Popup } from 'leaflet';
         {
             title: t('permissions'),
             key: 'permissions',
+            sorter: (a, b) => (a.permissions?.length || 0) - (b.permissions?.length || 0),
         },
         {
             title: t('default_route') || 'Default Route',
             dataIndex: 'default_route',
             key: 'default_route',
+            sorter: (a, b) => (a.default_route || '').localeCompare(b.default_route || ''),
         },
         ...(hasPermission('system.roles.edit') ? [{
             title: t('actions'),

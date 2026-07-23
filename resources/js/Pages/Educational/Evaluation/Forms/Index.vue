@@ -73,14 +73,14 @@
         <a-row :gutter="[16, 16]" align="bottom">
     
   
-          <a-col :xs="24" :sm="12" :md="6" :lg="3">
+        <a-col :xs="24" :sm="12" :md="8" :lg="5">
             <a-form-item :label="t('academic_year')" class="mb-0">
               <a-select v-model:value="filterData.academic_year_id" class="w-full" :placeholder="t('academic_year')" allowClear @change="handleYearChange">
                 <a-select-option v-for="y in academicYears" :key="y.id" :value="y.id">{{ y.name }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
-          <a-col :xs="24" :sm="12" :md="6" :lg="2">
+        <a-col :xs="24" :sm="12" :md="8" :lg="5">
             <a-form-item :label="t('semester')" class="mb-0">
               <a-select v-model:value="filterData.semester_id" class="w-full" :placeholder="t('semester')" allowClear @change="handleFilter">
                 <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id"> {{ s.name }}</a-select-option>
@@ -88,7 +88,26 @@
             </a-form-item>
           </a-col>
 
-          <a-col :xs="24" :sm="12" :md="6" :lg="2">
+      
+          <a-col :xs="24" :sm="12" :md="12" :lg="7">
+            <a-form-item :label="t('faculty')" class="mb-0">
+           
+
+              <a-select v-model:value="filterData.faculty_id" class="w-full" :placeholder="t('select_faculty')" allowClear show-search option-filter-prop="label" @change="handleFacultyChange" :disabled="faculties.length === 1">
+                <a-select-option v-for="f in faculties" :key="f.id" :value="f.id" :label="f.name">{{ f.name }}</a-select-option>
+              </a-select>
+         
+            </a-form-item>
+          </a-col>
+          <a-col :xs="24" :sm="12" :md="12" :lg="7">
+            <a-form-item :label="t('major_degree')" class="mb-0">
+              <a-select v-model:value="filterData.major_degree_level_id" class="w-full" :placeholder="t('select_major')" allowClear show-search option-filter-prop="label" @change="handleFilter">
+                <a-select-option v-for="m in modalFilteredMajorDegreeLevels" :key="m.id" :value="m.id" :label="m.name">{{ m.name }}</a-select-option>
+              </a-select>
+            </a-form-item>
+          </a-col>
+
+              <a-col :xs="24" :sm="12" :md="6" :lg="2">
             <a-form-item :label="t('generation_gen')" class="mb-0">
               <a-select v-model:value="filterData.generations_id" class="w-full" :placeholder="t('generation_gen')" allowClear @change="handleFilter">
                 <a-select-option v-for="g in generations" :key="g" :value="g"> {{ g }}</a-select-option>
@@ -103,23 +122,7 @@
               </a-select>
             </a-form-item>
           </a-col>
-          <a-col :xs="24" :sm="12" :md="12" :lg="5">
-            <a-form-item :label="t('faculty')" class="mb-0">
-           
 
-              <a-select v-model:value="filterData.faculty_id" class="w-full" :placeholder="t('select_faculty')" allowClear show-search option-filter-prop="label" @change="handleFacultyChange" :disabled="faculties.length === 1">
-                <a-select-option v-for="f in faculties" :key="f.id" :value="f.id" :label="f.name">{{ f.name }}</a-select-option>
-              </a-select>
-         
-            </a-form-item>
-          </a-col>
-          <a-col :xs="24" :sm="12" :md="12" :lg="5">
-            <a-form-item :label="t('major_degree')" class="mb-0">
-              <a-select v-model:value="filterData.major_degree_level_id" class="w-full" :placeholder="t('select_major')" allowClear show-search option-filter-prop="label" @change="handleFilter">
-                <a-select-option v-for="m in modalFilteredMajorDegreeLevels" :key="m.id" :value="m.id" :label="m.name">{{ m.name }}</a-select-option>
-              </a-select>
-            </a-form-item>
-          </a-col>
           <a-col :xs="24" :sm="12" :md="6" :lg="3">
             <a-form-item :label="t('study_shift')" class="mb-0">
               <a-select v-model:value="filterData.study_shift_id" class="w-full" :placeholder="t('study_shift')" allowClear @change="handleFilter">
@@ -127,7 +130,7 @@
               </a-select>
             </a-form-item>
           </a-col>
-          <a-col :xs="24" :sm="12" :md="6" :lg="2">
+          <a-col :xs="24" :sm="12" :md="6" :lg="3">
             <a-form-item :label="t('evaluator_type')" class="mb-0">
               <a-select v-model:value="filterData.evaluator_type" class="w-full" :placeholder="t('ph_select_type') || 'ជ្រើសរើសប្រភេទ'" allowClear @change="handleFilter">
                 <a-select-option value="student">{{ t('student') }}</a-select-option>
@@ -418,9 +421,7 @@
 
           <template v-if="column.key === 'action'">
             <a-space>
-              <!--
-               v-if="record.evaluator_type === 'management' || !record.requires_login" <BtnView @click="router.get(route('evaluation.forms.results', record.id))" :tooltip="t('view_results')" /> -->
-              
+          
 
               <Btn 
                 :icon-name="LinkOutlined" 
@@ -431,23 +432,9 @@
               />
                 
 
-              <!-- <a-popconfirm
-                v-if="record.evaluator_type !== 'management'"
-                :title="t('confirm_notify_students') || 'Are you sure you want to notify students?'"
-                @confirm="notifyStudents(record)">
-                <Btn 
-                  v-if="hasPermission('evaluations.evaluationforms.create')"
-                  :icon-name="SendOutlined"
-                  gradient="success"
-                                  size="small"
-
-                  :tooltip="t('notify_students') || 'Notify Students'"
-                  :loading="notifyingId === record.id"
-                />
-              </a-popconfirm> -->
               
-              <BtnEdit v-if="hasPermission('evaluations.evaluationforms.edit')" editRoute="evaluation.forms.edit" :id="record.id" :tooltip="t('edit')" />
-              <BtnDelete v-if="hasPermission('evaluations.evaluationforms.delete')" deleteRoute="evaluation.forms.destroy" :id="record.id" :tooltip="t('delete')" />
+              <BtnEdit v-if="hasPermission('evaluations.evaluationforms.edit')" editRoute="evaluation.forms.edit" :id="record.id"  />
+              <BtnDelete v-if="hasPermission('evaluations.evaluationforms.delete')" deleteRoute="evaluation.forms.destroy" :id="record.id"/>
             </a-space>
           </template>
         </template>

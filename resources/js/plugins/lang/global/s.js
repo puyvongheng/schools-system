@@ -42,7 +42,7 @@ export default {
     subjects_in: { en: 'Subjects in', km: 'មុខវិជ្ជាក្នុង' },
     search_teacher: { en: 'Search Teacher', km: 'ស្វែងរកសាស្រ្តាចារ្យ' },
     selected: { en: 'Selected', km: 'បានជ្រើសរើស' },
-    
+
     semester_created: { en: 'Semester "{name}" was created.', km: 'ឆមាស "{name}" ត្រូវបានបង្កើត' },
     semester_updated: { en: 'Semester "{name}" was updated.', km: 'ឆមាស "{name}" ត្រូវបានធ្វើបច្ចុប្បន្នភាព' },
     semester_deleted: { en: 'Semester "{name}" was deleted.', km: 'ឆមាស "{name}" ត្រូវបានលុប' },
@@ -144,7 +144,7 @@ export default {
     system_notification_desc: { en: 'Receive notifications in-app (Popup/Bell)', km: 'ទទួលបានការជូនដំណឹងក្នុងប្រព័ន្ធ (Popup/Bell)' },
     security_alerts: { en: 'Security Alerts (New Login)', km: 'ការជូនដំណឹងសុវត្ថិភាព (ការចូលប្រើថ្មី)' },
     school_expenses: { en: 'School Expenses', km: 'ការចំណាយរបស់សាលា' },
-    sessions: { en: 'Sessions', km: 'វេនសិក្សា' },
+    sessions: { en: 'Sessions', km: 'Sessions' },
     select_month: { en: 'Select Month', km: 'ជ្រើសរើសខែ' },
     students_who_never_miss_class: { en: 'Students who never miss class', km: 'សិស្សដែលមករៀនទៀងទាត់ និងមិនដែលខាន' },
     students_with_highest_average_marks: { en: 'Students with highest average marks', km: 'សិស្សដែលមានមធ្យមភាគពិន្ទុខ្ពស់ជាងគេ' },
@@ -173,5 +173,6 @@ export default {
     strengths_label: { en: 'Strengths', km: 'ចំណុចខ្លាំង' },
     student_criteria: { en: 'Student Criteria', km: 'លក្ខណៈវិនិច្ឆ័យនិស្សិត' },
     student_evaluations: { en: 'Student Evaluations', km: 'ការវាយតម្លៃពីនិស្សិត' },
+    student_profile: { en: 'Student Profile', km: 'ប្រវត្តិរូបសិស្ស' },
     score: { en: 'Score', km: 'ពិន្ទុ' },
 };

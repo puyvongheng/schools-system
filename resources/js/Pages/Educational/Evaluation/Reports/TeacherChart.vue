@@ -300,7 +300,7 @@ const subjectBarSeries = computed(() => [{
   name: t('avg_score'),
   data: Object.values(props.subjectBreakdown || []).map(item => parseFloat(item.avg_score).toFixed(2))
 }]);
-const subjectCategories = computed(() => Object.values(props.subjectBreakdown || []).map(item => item.subject_code));
+const subjectCategories = computed(() => Object.values(props.subjectBreakdown || []).map(item => item.subject_name || item.subject_code));
 const subjectBarOptions = buildBarOptions('#3b82f6', subjectCategories);
 
 const scoreBarSeries = computed(() => [{
@@ -328,20 +328,7 @@ const scoreBarOptions = computed(() => {
       bar: { borderRadius: 0, columnWidth: '45%', distributed: true, dataLabels: { position: 'top' } }
     },
 
-           // ថែម Title នៅត្រង់នេះ
-  title: {
-    text: t('score_breakdown'), // ឈ្មោះ Title
-    align: 'left', // អាចដូរជា 'center' ឬ 'right'
-    offsetX: 0,
-    offsetY: 0,
-    floating: false,
-    style: {
-      fontSize: '18px',
-      fontWeight: 'bold',
-      fontFamily: 'Kantumruy Pro, sans-serif', // ប្រើ Font ខ្មែរឱ្យសមរម្យ
-      color: '#263238'
-    },
-  },
+
 
     dataLabels: {
       enabled: true,
@@ -427,10 +414,10 @@ const getExportUrl = (format) => {
     </PageHeader>
 
     <!-- Filters -->
-      <a-row :gutter="[24, 24]" align="bottom">
-        <a-col :xs="24" :sm="12" :md="10">
-          <a-space direction="vertical" class="w-full" size="small">
-            <a-typography-text type="secondary" class="text-xs">{{ t('academic_year') }}</a-typography-text>
+    <a-form layout="vertical">
+      <a-row :gutter="[16, 16]" align="bottom">
+        <a-col :xs="24" :sm="12" :md="8" :lg="7">
+          <a-form-item :label="t('academic_year')">
             <a-select
               v-model:value="filterData.academic_year_id"
               class="w-full"
@@ -443,12 +430,11 @@ const getExportUrl = (format) => {
                 {{ y.name }} {{ y.generations ? `(${t('generation_gen')} ${y.generations})` : '' }}
               </a-select-option>
             </a-select>
-          </a-space>
+          </a-form-item>
         </a-col>
 
-        <a-col :xs="24" :sm="12" :md="10">
-          <a-space direction="vertical" class="w-full" size="small">
-            <a-typography-text type="secondary" class="text-xs">{{ t('semester') }}</a-typography-text>
+        <a-col :xs="24" :sm="12" :md="8" :lg="7">
+          <a-form-item :label="t('semester')">
             <a-select
               v-model:value="filterData.semester_id"
               class="w-full"
@@ -460,17 +446,19 @@ const getExportUrl = (format) => {
               <template #prefix><SolutionOutlined class="opacity-50" /></template>
               <a-select-option v-for="s in filteredSemesters" :key="s.id" :value="s.id">{{ t('semester_num', { num: s.name }) }}</a-select-option>
             </a-select>
-          </a-space>
+          </a-form-item>
         </a-col>
 
-        <a-col :xs="24" :md="4">
-          <a-button block @click="resetFilters">
-            <template #icon><ReloadOutlined /></template>
-            {{ t('reset_filters') || 'Reset' }}
-          </a-button>
+        <a-col>
+          <a-form-item :label="''">
+            <a-button @click="resetFilters">
+              <template #icon><ReloadOutlined /></template>
+            </a-button>
+          </a-form-item>
         </a-col>
       </a-row>
-      <br>
+    </a-form>
+    <br>
 
     <a-row :gutter="[24, 24]">
       <!-- Left Profile Column -->
@@ -493,7 +481,7 @@ const getExportUrl = (format) => {
           <!-- Criteria Radar Charts -->
           <a-row :gutter="[24, 24]" class="mb-6">
             <a-col :xs="24" :md="12">
-              <a-card :bordered="false" title="ក្រាហ្វិកតាមលក្ខខណ្ឌ (និស្សិត)" class="!rounded-3xl shadow-sm h-full">
+              <a-card :bordered="false" title="និស្សិត" >
                 <template #extra><BarChartOutlined class="opacity-30" /></template>
                 <div class="h-[350px]">
                   <apexchart v-if="studentRadarSeries[0].data.length" type="bar" height="100%" :options="studentRadarOptions" :series="studentRadarSeries" />
@@ -502,7 +490,7 @@ const getExportUrl = (format) => {
               </a-card>
             </a-col>
             <a-col :xs="24" :md="12">
-              <a-card :bordered="false" title="ក្រាហ្វិកតាមលក្ខខណ្ឌ (ថ្នាក់ដឹកនាំ)" class="!rounded-3xl shadow-sm h-full">
+              <a-card :bordered="false" title="ថ្នាក់ដឹកនាំ" >
                 <template #extra><BarChartOutlined class="opacity-30" /></template>
                 <div class="h-[350px]">
                   <apexchart v-if="managementRadarSeries[0].data.length" type="bar" height="100%" :options="managementRadarOptions" :series="managementRadarSeries" />
@@ -514,15 +502,17 @@ const getExportUrl = (format) => {
 
 
           <!-- Score Breakdown Chart -->
-          <a-card :bordered="false" title="ពិន្ទុទទួលបាន (Score Breakdown)" class="!rounded-3xl shadow-sm mb-6">
+          <a-card :bordered="false" title="ពិន្ទុទទួលបាន "  v-if="scoreBarSeries.length > 0">
             <template #extra><BarChartOutlined class="opacity-30" /></template>
             <div class="h-[350px]">
+
               <apexchart type="bar" height="100%" :options="scoreBarOptions" :series="scoreBarSeries" />
             </div>
           </a-card>
 
           <!-- Subject Bar Chart -->
-          <a-card :bordered="false" title="ក្រាហ្វិកតាមមុខវិជ្ជា (Subject Performance Chart)" class="!rounded-3xl shadow-sm">
+          <a-card :bordered="false" title="ក្រាហ្វិកតាមមុខវិជ្ជា "  v-if="props.subjectBreakdown?.length > 0" >
+
             <template #extra><BarChartOutlined class="opacity-30" /></template>
             <div class="h-[350px]">
               <apexchart type="bar" height="100%" :options="subjectBarOptions" :series="subjectBarSeries" />
@@ -530,7 +520,7 @@ const getExportUrl = (format) => {
           </a-card>
 
           <!-- Class Bar Chart -->
-          <a-card :bordered="false" title="ក្រាហ្វិកតាមថ្នាក់ (Class Performance Chart)" class="!rounded-3xl shadow-sm">
+          <a-card :bordered="false" title="ក្រាហ្វិកតាមថ្នាក់ "  v-if="props.classBreakdown?.length > 0" >
             <template #extra><BarChartOutlined class="opacity-30" /></template>
             <div class="h-[350px]">
               <apexchart type="bar" height="100%" :options="classBarOptions" :series="classBarSeries" />

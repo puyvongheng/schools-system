@@ -83,101 +83,71 @@
 
         
                 <!-- Email Column -->
-  <template v-if="column.key === 'email'">
+                <template v-if="column.key === 'email'">
+                    <a-typography-paragraph :copyable="{ tooltip: false }" class="mb-0">
+                        {{ record.email }}
+                    </a-typography-paragraph>
+                </template>
 
+                <!-- Verified Status Column -->
+                <template v-if="column.key === 'verified'">
+                    <a-popconfirm
+                        v-if="record.email_verified_at"
+                        :title="t('msg_unverify_email_confirm') || 'Are you sure you want to unverify this email?'"
+                        @confirm="verifyEmail(record.id)"
+                        :ok-text="t('unverify') || 'Unverify'"
+                        :cancel-text="t('cancel') || 'Cancel'"
+                    >
+                        <a-tooltip :title="`Verified at: ${dayjs(record.email_verified_at).format('YYYY-MM-DD HH:mm:ss')}. Click to unverify.`">
+                            <a-tag color="success" style="cursor: pointer;" class="m-0">
+                                <check-circle-outlined style="margin-right: 4px;" /> Verified
+                            </a-tag>
+                        </a-tooltip>
+                    </a-popconfirm>
 
+                    <a-popconfirm
+                        v-else
+                        :title="t('msg_verify_email_confirm') || 'Are you sure you want to verify this email?'"
+                        @confirm="verifyEmail(record.id)"
+                        :ok-text="t('verify') || 'Verify'"
+                        :cancel-text="t('cancel') || 'Cancel'"
+                    >
+                        <a-tooltip :title="t('verify_email') || 'Verify Email'">
+                            <a-tag color="error" style="cursor: pointer;" class="m-0">
+                                <SafetyCertificateOutlined style="margin-right: 4px;" /> Unverified
+                            </a-tag>
+                        </a-tooltip>
+                    </a-popconfirm>
+                </template>
 
+                <!-- Khmer Name Column -->
+                <template v-if="column.key === 'khmer_name'">
+                    <span class="font-medium text-slate-800">
+                        {{ record.last_name || record.first_name ? `${record.last_name || ''} ${record.first_name || ''}`.trim() : '---' }}
+                    </span>
+                </template>
 
-    <a-row :gutter="[0, 4]">
-        <a-col :span="24">
-            <a-typography-paragraph :copyable="{ tooltip: false }" class="m-0 d-inline-block">
-                {{ record.email }}
-            </a-typography-paragraph>
-        </a-col>
-
-        <a-col :span="24">
-            <a-popconfirm
-                v-slot:default
-                v-if="record.email_verified_at"
-                :title="t('msg_unverify_email_confirm') || 'Are you sure you want to unverify this email?'"
-                @confirm="verifyEmail(record.id)"
-                :ok-text="t('unverify') || 'Unverify'"
-                :cancel-text="t('cancel') || 'Cancel'"
-            >
-                <a-tooltip :title="`Verified at: ${dayjs(record.email_verified_at).format('YYYY-MM-DD HH:mm:ss')}. Click to unverify.`">
-                    <a-tag color="success" class="m-0 px-2 py-0" style="cursor: pointer; display: inline-flex; align-items: center; font-size: 11px;">
-                        <check-circle-outlined style="margin-right: 4px;" /> Verified
-                    </a-tag>
-                </a-tooltip>
-            </a-popconfirm>
-
-            <a-popconfirm
-                v-else
-                :title="t('msg_verify_email_confirm') || 'Are you sure you want to verify this email?'"
-                @confirm="verifyEmail(record.id)"
-                :ok-text="t('verify') || 'Verify'"
-                :cancel-text="t('cancel') || 'Cancel'"
-            >
-                <a-tooltip :title="t('verify_email') || 'Verify Email'">
-                    <a-tag color="error" class="m-0 px-2 py-0" style="cursor: pointer; display: inline-flex; align-items: center; font-size: 11px;">
-                        <SafetyCertificateOutlined style="margin-right: 4px;" /> Unverified
-                    </a-tag>
-                </a-tooltip>
-            </a-popconfirm>
-        </a-col>
-    </a-row>
-</template>
-
-
-
-
-                <!-- Name + Gender (combined) -->
-<template v-if="column.key === 'full_name'">
-    <a-row :gutter="[0, 4]">
-        <a-col :span="24">
-            <span >
-                {{ record.last_name || record.first_name ? `${record.last_name || ''} ${record.first_name || ''}`.trim() : '' }}
-            </span>
-        </a-col>
-
-        <a-col :span="24">
-            <span >
-                {{ record.latin_last_name || record.latin_first_name ? `${record.latin_last_name || ''} ${record.latin_first_name || ''}`.trim() : '' }}
-            </span>
-        </a-col>
-
-        <a-col :span="24">
-            <a-tag v-if="record.gender" :color="record.gender === 'female' ? 'pink' : 'blue'" class="rounded-pill m-0" style="font-size: 11px;">
-                {{ record.gender.toUpperCase() }}
-            </a-tag>
-        </a-col>
-    </a-row>
-</template>
+                <!-- Latin Name Column -->
+                <template v-if="column.key === 'latin_name'">
+                    <span class="font-medium text-slate-700">
+                        {{ record.latin_last_name || record.latin_first_name ? `${record.latin_last_name || ''} ${record.latin_first_name || ''}`.trim() : '---' }}
+                    </span>
+                </template>
 
    
                 <!-- Roles column -->
                 <template v-if="column.key === 'roles'">
-
-<div class="flex flex-wrap items-center gap-2">
-    <template v-for="role in record.roles" :key="role.id">
-        <a-tooltip :title="role.display_name || role.name">
-            <div class="flex items-center gap-1 cursor-help">
-                
-                 <Level
-                    :level="role.level"
-                    class="inline-block"
-                />
-
-                <span
-                    class="inline-block w-2 h-2 rounded-full"
-                    :style="{ backgroundColor: role.color || '#1890ff' }"
-                />
-
-                    {{ role.name }}
-
-            
-            </div>
-        </a-tooltip>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <template v-for="role in record.roles" :key="role.id">
+                            <a-tooltip :title="`ID: ${role.name} | ${t('level') || 'Level'}: ${role.level}`">
+                                <div class="flex items-center gap-1 cursor-help">
+                                    <span
+                                        class="inline-block w-2 h-2 rounded-full"
+                                        :style="{ backgroundColor: role.color || '#1890ff' }"
+                                    />
+                                    {{ role.display_name || role.name }}
+                                </div>
+                            </a-tooltip>
 
 
 
@@ -726,11 +696,18 @@
                 ? (props.filters.sort_order === 'asc' ? 'ascend' : 'descend')
                 : null,
         },
-   
         {
-            title: t('khmer_name') || 'ឈ្មោះ / Name',
-            key: 'full_name',
-            
+            title: t('verified') || 'Verified',
+            key: 'verified',
+            align: 'center',
+        },
+        {
+            title: t('name_kh') || 'ឈ្មោះជាខ្មែរ',
+            key: 'khmer_name',
+        },
+        {
+            title: t('latin_name') || 'ឈ្មោះឡាតាំង',
+            key: 'latin_name',
         },
         {
             title: t('role'),

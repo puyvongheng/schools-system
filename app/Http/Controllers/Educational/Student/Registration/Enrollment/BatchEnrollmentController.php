@@ -41,11 +41,14 @@ class BatchEnrollmentController extends Controller implements HasMiddleware
     /**
      * Get students eligible for enrollment into a specific curriculum
      */
-    public function getEligibleStudents($curriculum_id)
+    public function getEligibleStudents(Request $request, $curriculum_id)
     {
         $curriculum = Curriculum::findOrFail($curriculum_id);
 
-        $students = Student::with(['userInformation', 'enrollments.curriculum'])
+        $search = $request->input('search');
+        $perPage = $request->input('per_page', 10);
+
+        $query = Student::with(['userInformation', 'enrollments.curriculum'])
             ->where('status', 'active')
             ->whereHas('enrollments.curriculum', function ($query) use ($curriculum) {
                 $query->where('major_degree_level_id', $curriculum->major_degree_level_id)
@@ -54,10 +57,23 @@ class BatchEnrollmentController extends Controller implements HasMiddleware
             })
             ->whereDoesntHave('enrollments', function ($query) use ($curriculum) {
                 $query->where('curriculum_id', $curriculum->id);
-            })
-            ->get();
+            });
 
-        $studentsData = $students->map(function ($student) {
+        if (! empty($search)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('code', 'like', "%{$search}%")
+                    ->orWhereHas('userInformation', function ($uQ) use ($search) {
+                        $uQ->where('first_name', 'like', "%{$search}%")
+                            ->orWhere('last_name', 'like', "%{$search}%")
+                            ->orWhereRaw("CONCAT(last_name, ' ', first_name) like ?", ["%{$search}%"])
+                            ->orWhereRaw("CONCAT(first_name, ' ', last_name) like ?", ["%{$search}%"]);
+                    });
+            });
+        }
+
+        $students = $query->paginate($perPage);
+
+        $studentsData = collect($students->items())->map(function ($student) {
             $info = $student->userInformation;
 
             return [
@@ -78,6 +94,12 @@ class BatchEnrollmentController extends Controller implements HasMiddleware
         return response()->json([
             'success' => true,
             'data' => $studentsData,
+            'pagination' => [
+                'total' => $students->total(),
+                'current_page' => $students->currentPage(),
+                'per_page' => $students->perPage(),
+                'last_page' => $students->lastPage(),
+            ],
         ]);
     }
 

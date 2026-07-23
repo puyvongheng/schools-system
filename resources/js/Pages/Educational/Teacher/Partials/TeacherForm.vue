@@ -67,25 +67,30 @@
                                     </a-form-item>
                                 </a-col>
 
-                                <a-col :xs="12" :md="12">
-                                    <a-form-item :label="t('last_name') + ' (ខ្មែរ)'" required v-bind="validate('last_name')">
-                                        <a-input v-model:value="form.last_name" />
-                                    </a-form-item>
-                                </a-col>
+                           
                                 <a-col :xs="12" :md="12">
                                     <a-form-item :label="t('first_name') + ' (ខ្មែរ)'" required v-bind="validate('first_name')">
                                         <a-input v-model:value="form.first_name" />
                                     </a-form-item>
                                 </a-col>
 
-                                <a-col :xs="12" :md="12">
-                                    <a-form-item :label="t('latin_last_name') + ' (EN)'" required v-bind="validate('latin_last_name')">
-                                        <a-input v-model:value="form.latin_last_name" style="text-transform: uppercase" />
+                                   <a-col :xs="12" :md="12">
+                                    <a-form-item :label="t('last_name') + ' (ខ្មែរ)'" required v-bind="validate('last_name')">
+                                        <a-input v-model:value="form.last_name" />
                                     </a-form-item>
                                 </a-col>
+
+                             
                                 <a-col :xs="12" :md="12">
                                     <a-form-item :label="t('latin_first_name') + ' (EN)'" required v-bind="validate('latin_first_name')">
                                         <a-input v-model:value="form.latin_first_name" style="text-transform: uppercase" />
+                                    </a-form-item>
+                                </a-col>
+                                
+
+                                   <a-col :xs="12" :md="12">
+                                    <a-form-item :label="t('latin_last_name') + ' (EN)'" required v-bind="validate('latin_last_name')">
+                                        <a-input v-model:value="form.latin_last_name" style="text-transform: uppercase" />
                                     </a-form-item>
                                 </a-col>
 

@@ -10,6 +10,7 @@ export default {
     time_days_ago: { en: 'days ago', km: 'ថ្ងៃមុន' },
     transfers: { en: 'Transfers', km: 'ការផ្ទេរ' },
     total_debt: { en: 'Total Debt', km: 'លុយជំពាក់សរុប' },
+    total_student: { en: 'Total Students', km: 'សិស្សសរុប' },
     total_student_debts_list: { en: 'Total Student Debts List', km: 'បញ្ជីនិស្សិតជំពាក់ប្រាក់សរុប' },
     top_up_wallet: { en: 'Top-up Wallet', km: 'បញ្ចូលលុយកាបូប' },
     terms_of_use: { en: 'Terms of Use', km: 'លក្ខខណ្ឌប្រើប្រាស់' },
@@ -105,4 +106,5 @@ export default {
     teacher_taught_classes: { en: 'Class & Subjects (Taught)', km: 'ថ្នាក់ & មុខវិជ្ជា (ដែលគ្រូបានបង្រៀន)' },
     total_evaluators: { en: 'Total Evaluators', km: 'សរុបអ្នកវាយតម្លៃ' },
     testing_only: { en: 'For testing purposes only!', km: 'ប្រើសម្រាប់ Testing តែប៉ុណ្ណោះ!' },
+    teacher_id: { en: 'Teacher ID', km: 'អត្តលេខគ្រូ' },
 };

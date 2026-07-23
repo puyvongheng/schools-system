@@ -1,1 +1,0 @@
-import{_ as e}from"./app-CjkbzIKr.js";import{aA as t,aB as o}from"./vendor-core-rg-3LMa_.js";import"./vendor-ui-hzbS2Leb.js";const r={},n={style:{color:"red","text-align":"center",padding:"50px"}};function c(a,s){return t(),o("div",n," 404 Page Test ")}const p=e(r,[["render",c]]);export{p as default};

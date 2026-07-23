@@ -113,7 +113,7 @@ class UserInformation extends Model
                             ->orWhere('current_address_id', $addressId);
                     })
                     ->exists();
-                if (! $isUsed) {
+                if (!$isUsed) {
                     $userInfo->birthAddress->delete();
                 }
             }
@@ -126,7 +126,7 @@ class UserInformation extends Model
                             ->orWhere('current_address_id', $addressId);
                     })
                     ->exists();
-                if (! $isUsed) {
+                if (!$isUsed) {
                     $userInfo->currentAddress->delete();
                 }
             }
@@ -139,6 +139,7 @@ class UserInformation extends Model
     {
         return strtoupper("{$this->latin_first_name} {$this->latin_last_name}");
     }
+
 
     public function getFullNameAttribute()
     {
@@ -189,17 +190,17 @@ class UserInformation extends Model
     {
         // Prepare initial data
         $updateData = $data;
-        if (! empty($userId)) {
+        if (!empty($userId)) {
             $updateData['user_id'] = $userId;
         }
 
         // Handle avatar upload/copy if provided
-        if (! empty($data['avatar'])) {
+        if (!empty($data['avatar'])) {
             if ($data['avatar'] instanceof UploadedFile) {
                 $updateData['avatar'] = $data['avatar']->store('avatars', 'public');
             } elseif (is_string($data['avatar'])) {
                 $oldPath = $data['avatar'];
-                $newPath = 'avatars/'.basename($oldPath);
+                $newPath = 'avatars/' . basename($oldPath);
                 if (Storage::disk('public')->exists($oldPath)) {
                     Storage::disk('public')->copy($oldPath, $newPath);
                     $updateData['avatar'] = $newPath;
@@ -208,7 +209,7 @@ class UserInformation extends Model
         }
 
         // Use updateOrCreate if userId is provided to enforce 1-to-1, otherwise create new
-        if (! empty($userId)) {
+        if (!empty($userId)) {
             $userInfo = self::updateOrCreate(['user_id' => $userId], $updateData);
         } else {
             $userInfo = self::create($updateData);
@@ -216,8 +217,8 @@ class UserInformation extends Model
 
         // Handle address fields
         foreach (['birth', 'current'] as $type) {
-            $field = $type.'_address';
-            if (! array_key_exists($field, $data) || empty(trim($data[$field] ?? ''))) {
+            $field = $type . '_address';
+            if (!array_key_exists($field, $data) || empty(trim($data[$field] ?? ''))) {
                 continue;
             }
 
@@ -225,17 +226,17 @@ class UserInformation extends Model
             $addressData = [
                 'name' => $value,
                 'address_line1' => $value,
-                'province' => $data[$type.'_province'] ?? null,
-                'district' => $data[$type.'_district'] ?? null,
-                'commune' => $data[$type.'_commune'] ?? null,
-                'village' => $data[$type.'_village'] ?? null,
+                'province' => $data[$type . '_province'] ?? null,
+                'district' => $data[$type . '_district'] ?? null,
+                'commune' => $data[$type . '_commune'] ?? null,
+                'village' => $data[$type . '_village'] ?? null,
             ];
 
-            if ($userInfo->{$field.'_id'}) {
-                $userInfo->{$type.'Address'}()->update($addressData);
+            if ($userInfo->{$field . '_id'}) {
+                $userInfo->{$type . 'Address'}()->update($addressData);
             } else {
                 $address = Address::create($addressData);
-                $userInfo->{$field.'_id'} = $address->id;
+                $userInfo->{$field . '_id'} = $address->id;
             }
         }
 
@@ -254,10 +255,10 @@ class UserInformation extends Model
                     Storage::disk('public')->delete($this->avatar);
                 }
                 $data['avatar'] = $data['avatar']->store('avatars', 'public');
-            } elseif (is_string($data['avatar']) && ! empty($data['avatar'])) {
+            } elseif (is_string($data['avatar']) && !empty($data['avatar'])) {
                 // Handle copying from path (e.g. from Applicant)
                 $oldPath = $data['avatar'];
-                $newPath = 'avatars/'.basename($oldPath);
+                $newPath = 'avatars/' . basename($oldPath);
                 if (Storage::disk('public')->exists($oldPath) && $oldPath !== $newPath) {
                     Storage::disk('public')->copy($oldPath, $newPath);
                     $data['avatar'] = $newPath;
@@ -270,8 +271,8 @@ class UserInformation extends Model
 
         // ✅ Handle address fields dynamically
         foreach (['birth', 'current'] as $type) {
-            $field = $type.'_address';
-            if (! array_key_exists($field, $data)) {
+            $field = $type . '_address';
+            if (!array_key_exists($field, $data)) {
                 continue;
             }
 
@@ -279,17 +280,17 @@ class UserInformation extends Model
             $addressData = [
                 'name' => trim($value),
                 'address_line1' => trim($value),
-                'province' => $data[$type.'_province'] ?? null,
-                'district' => $data[$type.'_district'] ?? null,
-                'commune' => $data[$type.'_commune'] ?? null,
-                'village' => $data[$type.'_village'] ?? null,
+                'province' => $data[$type . '_province'] ?? null,
+                'district' => $data[$type . '_district'] ?? null,
+                'commune' => $data[$type . '_commune'] ?? null,
+                'village' => $data[$type . '_village'] ?? null,
             ];
 
-            if ($this->{$field.'_id'}) {
-                $this->{$type.'Address'}->update($addressData);
-            } elseif (is_string($value) && ! empty(trim($value))) {
+            if ($this->{$field . '_id'}) {
+                $this->{$type . 'Address'}->update($addressData);
+            } elseif (is_string($value) && !empty(trim($value))) {
                 $address = Address::create($addressData);
-                $this->{$field.'_id'} = $address->id;
+                $this->{$field . '_id'} = $address->id;
             }
         }
 

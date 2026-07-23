@@ -20,15 +20,11 @@ function destroy() {
         return;
     }
     Modal.confirm({
-        title: t('buttons.delete_confirmation') || 'Are you sure?',
-        okText: t('buttons.yes') || 'Yes',
-        cancelText: t('buttons.no') || 'No',
+        title:  'តើអ្នកពិតជាចង់លុបទិន្នន័យនេះមែនទេ?',
         okType: 'danger',
         onOk() {
             if (props.deleteRoute && props.id !== undefined) {
                 router.delete(route(props.deleteRoute, props.id), {
-                    onSuccess: () => message.success(t('buttons.deleted_success')),
-                    onError: (errors) => message.error(errors?.message || t('buttons.deleted_failed'))
                 });
             } else {
                 emit('delete');

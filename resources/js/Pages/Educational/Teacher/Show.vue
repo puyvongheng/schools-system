@@ -15,14 +15,13 @@
             <a-row :gutter="24">
                 <!-- AVATAR -->
                 <a-col :xs="24" :md="6" class="text-center">
-                    <template v-if="teacher.user_information?.avatar">
-                        <a-image :src="`/storage/${teacher.user_information.avatar}`" :width="120" style="border-radius: 8px" />
-                    </template>
-                    <template v-else>
-                        <a-avatar :size="120">
-                            {{ teacher.user_information?.first_name?.[0] ?? '?' }}
-                        </a-avatar>
-                    </template>
+                    <AvatarTable
+                        :avatar="teacher.user_information?.avatar"
+                        :name="teacher.user_information?.full_name"
+                        :size="120"
+                        shape="square"
+                        fallback-char="T"
+                    />
                     
                     <div class="mt-4 px-4" v-if="profileCompletion < 100">
                         <a-progress :percent="profileCompletion" size="small" status="active" />
@@ -209,6 +208,7 @@ import TeacherFormModal from '@/Pages/Educational/Teacher/Partials/TeacherForm.v
 import { usePermission } from '@/Pages/Permissions/usePermission'
 import BtnActivity from '@/Pages/components/buttons/BtnActivity.vue';
 import ActivityTimeline from '@/Pages/components/ActivityTimeline.vue';
+import AvatarTable from '@/Pages/components/AvatarTable.vue'
 
 const { hasPermission } = usePermission()
 

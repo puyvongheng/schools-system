@@ -20,10 +20,10 @@ trait HasAcademicPeriodFilters
         $academicYearId = $request->input('academic_year_id');
         $semesterId = $request->input('semester_id');
         // ១. ស្វែងរក Academic Year បច្ចុប្បន្នដោយប្រើ Method ពី Model ផ្ទាល់
-        if (!$request->has('academic_year_id')) {
+        if (! $request->has('academic_year_id')) {
             $currentAcademicYear = AcademicYear::currentYear();
             // Fallback: បើថ្ងៃនេះមិនចំឆ្នាំសិក្សាណាមួយទេ ឱ្យយកឆ្នាំដែលបង្កើតចុងក្រោយគេបង្អស់
-            if (!$currentAcademicYear) {
+            if (! $currentAcademicYear) {
                 $currentAcademicYear = AcademicYear::active()->
                     orderBy('start_date', 'desc')->first();
             }
@@ -35,7 +35,7 @@ trait HasAcademicPeriodFilters
             $targetYearModel = AcademicYear::find($academicYearId);
         }
         // ២. ស្វែងរក Semester (ប្រើការតម្រៀបតាមឈ្មោះ 'desc' ដើម្បីបានឆមាសទី ២ មុនគេ)
-        if (!$request->has('semester_id') && $targetYearModel) {
+        if (! $request->has('semester_id') && $targetYearModel) {
             $currentSemester = $targetYearModel->semesters()
                 ->active()
                 ->orderBy('name', 'desc')

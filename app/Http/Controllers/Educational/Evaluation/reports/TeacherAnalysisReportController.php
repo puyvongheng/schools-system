@@ -728,8 +728,8 @@ class TeacherAnalysisReportController extends BaseReportController
         // ── TITLE ──────────────────────────────────────────────────────
         $teacherName = $teacher->userInformation->full_name ?? $teacher->code;
 
-        $section->addText('លទ្ធផលនៃការវាយតម្លៃការបង្រៀនរបស់សាស្ត្រាចារ្យ៖ '.$teacherName, $centerPara);
-        $section->addText('ឆមាសទី'.$this->toKhmerNumerals($semesterName).' ឆ្នាំសិក្សា '.$this->toKhmerNumerals($academicYearName), $centerPara);
+        $section->addText('លទ្ធផលនៃការវាយតម្លៃការបង្រៀនរបស់សាស្ត្រាចារ្យ៖ '.$teacherName, $titleStyle, $centerPara);
+        $section->addText('ឆមាសទី'.$this->toKhmerNumerals($semesterName).' ឆ្នាំសិក្សា '.$this->toKhmerNumerals($academicYearName), $subtitleStyle, $centerPara);
 
         // ── RETRIEVE PER-SUBJECT PERFORMANCE DATA ───────────────────────
         $subjectDetails = DB::table('evaluation_scores')
@@ -871,10 +871,9 @@ class TeacherAnalysisReportController extends BaseReportController
         $mgTable = $section->addTable(['cellMargin' => 50, 'borderSize' => 6, 'borderColor' => '333333']);
 
         $row = $mgTable->addRow(null, ['cantSplit' => true]);
-        $row->addCell(4000, $borderStyle)->addText('១. ចំណុចល្អរបស់គ្រូបង្រៀន');
+        $row->addCell(4000, $borderStyle)->addText('ចំណុចខ្លាំង', $boldStyle);
         $cell = $row->addCell(5200, $borderStyle);
 
-        $cell->addText('ចំណុចខ្លាំង', $boldStyle);
         $hasStrengths = false;
         if (! empty($data['evaluationData']['strengths'])) {
             foreach ($data['evaluationData']['strengths'] as $s) {
@@ -895,10 +894,9 @@ class TeacherAnalysisReportController extends BaseReportController
         }
 
         $row = $mgTable->addRow(null, ['cantSplit' => true]);
-        $row->addCell(4000, $borderStyle)->addText('២. ចំណុចខ្វះខាត ឬចំណុចកែលម្អ');
+        $row->addCell(4000, $borderStyle)->addText('ចំណុចត្រូវកែលម្អ', $boldStyle);
         $cell = $row->addCell(5200, $borderStyle);
 
-        $cell->addText('ចំណុចត្រូវកែលម្អ', $boldStyle);
         $hasImprovements = false;
         if (! empty($data['evaluationData']['improvements'])) {
             foreach ($data['evaluationData']['improvements'] as $imp) {

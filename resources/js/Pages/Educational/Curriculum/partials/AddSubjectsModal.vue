@@ -23,7 +23,7 @@
                         v-model:value="selectedFacultyId"
                         :placeholder="t('faculty')"
                         allow-clear
-                        style="width: 160px;"
+                        style="width: 250px;"
                         @change="currentPage = 1"
                     >
                         <a-select-option v-for="f in faculties" :key="f.id" :value="f.id">{{ f.name }}</a-select-option>
@@ -42,9 +42,7 @@
                         <a-typography-text class="!text-[11px]">{{ t('has_teacher') }}</a-typography-text>
                     </a-checkbox>
 
-                    <a-button type="primary" ghost @click="toggleAllFiltered">
-                        {{ isAllFilteredSelected ? t('deselect_all') : t('select_all') }}
-                    </a-button>
+              
                 </div>
 
                 <a-alert
@@ -64,11 +62,10 @@
                             @change="toggleSubject(sub)"
                             style="flex:1"
                         >
-                            <span style="font-weight:600; color: #1890ff;">{{ sub.name }}</span>
-                            <a-typography-text type="secondary" style="font-size:11px; margin-left:6px">
-                                {{ sub.code }} • {{ sub.credit }} CR
-                            </a-typography-text>
-                            <a-tag style="margin-left:8px; font-size:10px" color="purple">{{ sub.major?.name ?? t('others') }}</a-tag>
+                     {{ sub.name }}
+
+
+                            <!-- <a-tag style="margin-left:8px; font-size:10px" color="purple">{{ sub.major?.name ?? t('others') }}</a-tag> -->
                             
                             <a-tag v-if="isAlreadyInCurriculum(sub.id)" color="green" style="margin-left:6px; font-size:10px">{{ t('already_exists') }}</a-tag>
                             <a-tag v-if="isSubInTimetable(sub.id)" color="blue" style="margin-left:6px; font-size:10px">In Timetable</a-tag>

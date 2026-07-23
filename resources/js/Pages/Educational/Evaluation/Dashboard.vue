@@ -3,6 +3,7 @@
       <PageHeader :title="t('dashboard') || 'ផ្ទាំងគ្រប់គ្រងការវាយតម្លៃ (Evaluation Dashboard)'">
         <template #extra>
            <a-select 
+            style="width: 180px;"
                 v-model:value="filterData.academic_year_id" 
                 placeholder="ជ្រើសរើសឆ្នាំសិក្សា" 
                 allowClear 
@@ -13,13 +14,14 @@
                 </a-select-option>
               </a-select>
               <a-select 
+              style="width: 140px;" 
                 v-model:value="filterData.semester_id" 
                 placeholder="ជ្រើសរើសឆមាស" 
                 allowClear 
                 @change="handleFilter"
               >
                 <a-select-option v-for="semester in filteredSemesters" :key="semester.id" :value="semester.id">
-                  ឆមាស {{ semester.name }}
+               {{ semester.name }}
                 </a-select-option>
              </a-select>
         </template>

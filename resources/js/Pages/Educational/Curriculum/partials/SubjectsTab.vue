@@ -2,7 +2,7 @@
 <template>
     <div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-             <a-typography-text strong><ReadOutlined /> {{ t('subject') }} ({{ subjects?.length || 0 }})</a-typography-text>
+             <a-typography-text strong><ReadOutlined /> {{ t('teacher') }} ({{ subjects?.length || 0 }})</a-typography-text>
     
             <BtnCreate v-if="canEdit" :text="t('add_subject')" @click="$emit('addSubject')" />
                 
@@ -17,6 +17,7 @@
             :scroll="{ x: 'max-content' }"
         >
             <template #bodyCell="{ column, record }">
+
                 <template v-if="column.key === 'credit'">
                     {{ record.pivot?.credit || 0 }}
                 </template>
@@ -51,13 +52,8 @@
                             </a-typography-text>
                         </Link>
                     </div>
-                     <a-typography-text type="secondary" italic class="!text-xs">{{ t('not_assigned') }}</a-typography-text>
                 </template>
-                <template v-if="column.key === 'type'">
-                    <a-tag :color="record.pivot?.is_required ? 'blue' : 'orange'">
-                        {{ record.pivot?.is_required ? t('required') : t('optional') }}
-                    </a-tag>
-                </template>
+            
                 <template v-if="column.key === 'timetable'">
                      <Link :href="`/timetables?${commonFilters}&subject_id=${record.id}`">
                         <a-tag :color="record.has_timetable ? 'success' : 'warning'" class="!cursor-pointer">
@@ -98,16 +94,14 @@ defineProps({
 })
 
 const columns = [
-    { title: t('code'), dataIndex: 'code', key: 'code', width: 100 },
+    // { title: t('code'), dataIndex: 'code', key: 'code', width: 100 },
     { title: t('name'), dataIndex: 'name', key: 'name' },
     { title: t('credits'), key: 'credit', width: 60, align: 'center' },
     { title: t('hours'), key: 'hours', width: 60, align: 'center' },
     { title: t('sessions'), key: 'sessions', width: 60, align: 'center' },
-
-    { title: 'ពិន្ទុ (Score)', key: 'score', width: 100, align: 'center' },
     { title: t('teacher'), key: 'teacher' },
-    { title: t('type'), key: 'type', width: 100 },
     { title: 'កាវិភាគ (Schedule)', key: 'timetable', width: 120, align: 'center' },
+        { title: 'ពិន្ទុ (Score)', key: 'score', width: 100, align: 'center' },
     { title: '', key: 'action', width: 80, align: 'center' },
 ]
 

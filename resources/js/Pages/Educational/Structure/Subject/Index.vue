@@ -1,7 +1,4 @@
-<style scoped>
 
-
-</style>
 
 <template>
 
@@ -26,10 +23,7 @@
                         </a-button>
                     </a-popconfirm>
 
-                    <a-button  href="/educational/subjects/export-template" target="_blank" v-if="hasPermission('academic.subjects.create')" >
-                        <template #icon><DownloadOutlined /></template>
-                        {{ t('export_template') || 'Export Template' }}
-                    </a-button>
+                
 
                     <a-button type="primary" @click="showImportModal = true" v-if="hasPermission('academic.subjects.create')" >
                         <template #icon><UploadOutlined /></template>
@@ -39,9 +33,7 @@
 
                     <BtnCreate @click="openCreate" v-if="hasPermission('academic.subjects.create')" />
                     
-                    <!-- <a-button @click="isDisplayModal = true">
-                        <template #icon><ControlOutlined /></template>
-                    </a-button> -->
+               
 
                     <A_log :activities="activities" />
                 </a-space>

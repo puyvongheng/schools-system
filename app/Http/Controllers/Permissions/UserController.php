@@ -124,7 +124,10 @@ class UserController extends Controller implements HasMiddleware
             'activity_history' => Inertia::defer(fn () => Activity::where(['subject_type' => User::class, 'subject_id' => $user->id])
                 ->where('log_name', '!=', 'user_login')
                 ->with('causer', 'subject')
-
+                ->latest()->take(50)->get()->map($mapAct)),
+            'user_activity_log' => Inertia::defer(fn () => Activity::where(['causer_type' => User::class, 'causer_id' => $user->id])
+                ->where('log_name', '!=', 'user_login')
+                ->with('causer', 'subject')
                 ->latest()->take(50)->get()->map($mapAct)),
         ]);
     }

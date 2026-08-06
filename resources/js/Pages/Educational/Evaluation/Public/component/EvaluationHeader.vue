@@ -35,7 +35,7 @@
         class="countdown-wrapper bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 px-8 py-4 shadow-inner"
         :style="{ borderRadius: token.borderRadiusLG * 2 + 'px' }"
       >
-        <a-typography-text class="!text-[10px] !text-[#F90019] !mb-1 !block">Time Remaining (ពេលវេលានៅសល់):</a-typography-text>
+        <a-typography-text class="!text-[10px] !text-[#F90019] !mb-1 !block"> ពេលវេលានៅសល់:</a-typography-text>
         <a-statistic-countdown
           v-if="expiresAt"
           :value="new Date(expiresAt).getTime()"

@@ -24,7 +24,6 @@
 </template>
 
 <script setup>
-import { RocketTwoTone } from '@ant-design/icons-vue';
 import { theme } from 'ant-design-vue';
 
 const { useToken } = theme;

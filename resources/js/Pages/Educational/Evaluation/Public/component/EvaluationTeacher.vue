@@ -25,7 +25,7 @@
         class="!px-0 !text-xs"
       >
         <template #icon><EyeOutlined /></template>
-        មើលមុខវិជ្ជាទាំងអស់ (See All Subjects)
+        មើលមុខវិជ្ជាទាំងអស់
       </a-button>
     </div>
   </a-card>

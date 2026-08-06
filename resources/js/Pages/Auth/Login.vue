@@ -54,16 +54,19 @@ const submit = () => {
         class="w-full max-w-5xl h-full md:max-h-[720px] z-10 flex flex-col md:flex-row md:border md:bg-white/80 dark:bg-slate-900 dark:md:bg-slate-900/80 backdrop-blur-2xl rounded-none md:border border-white/20 dark:md:border-slate-700/50 border-none overflow-hidden"
         :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }"
     >
-      <!-- Left Side: Brand & Visuals -->
+
       <div        
       
       :style="{ borderRadius: token.borderRadiusLG * 4 + 'px' }"
 
       class="hidden md:flex md:w-[45%] bg-gradient-to-br from-[#2d9bd9] via-[#2d9bd9] to-[#2d9bd9] p-12 relative overflow-hidden flex-col justify-between text-white">
       
-  
-        <div class="relative z-10">
-          <div class="flex items-center gap-3 mb-8">
+
+        <div class="relative flex  z-10">
+          
+          <div class="flex  flex-col items-center text-center w-full  justify-center gap-3 mb-8">
+        
+           
             <div 
                 class="bg-white p-1 rounded-full shadow-lg"
             >
@@ -79,11 +82,12 @@ const submit = () => {
                   </a>
 
             </div>
+
             <div>
-            
+    
                 <a-typography-title :level="1" class="!text-white">
                 សាកលវិទ្យាល័យ
-                <a-typography-title :level="1" class="!text-white">ជាតិមានជ័យ</a-typography-title>
+             ជាតិមានជ័យ
 
               </a-typography-title>
               

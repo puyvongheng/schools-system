@@ -60,36 +60,19 @@
               <EvaluationTeacher :teacher="currentTeacher" :type="d.evaluator_type"  :academic_year_id="d.academic_year_id" :semester_id="d.semester_id" />
 
 
-                <!-- <div class="flex items-center justify-between mb-2">
-                   <a-typography-text 
-                     class="!text-[11px]  !px-3 !py-1"
-                     :style="{ borderRadius: token.borderRadiusLG + 'px' }"
-                   >
-                     {{ currentTeacherAnsweredCount }}/{{ d.criteria?.length || 0 }} Answered
-                   </a-typography-text>
-                </div>
-
-                <div class="relative h-2.5 w-full bg-slate-100 dark:bg-white/5 rounded-full overflow-hidden">
-                    <div class="absolute top-0 left-0 h-full  transition-all duration-500 rounded-full shadow-[0_0_10px_rgba(3,3,103,0.3)]" 
-                         :style="{ width: `${(currentTeacherAnsweredCount / (d.criteria?.length || 1)) * 100}%` }"></div>
-                </div> -->
-
-
-              <!-- Progress Card -->
           
-              <!-- Academic Context Card -->
               <a-card 
               >
               
                 
                 <div class="space-y-4">
                   <div v-for="item in [
-                    { label: 'មុខវិជ្ជា (Subject)', value: d.subject?.name },
-                    { label: 'ឆ្នាំសិក្សា (Academic Year)', value: d.academic_year?.name },
-                    { label: 'ឆមាស (Semester)', value: d.semester?.name ? `ឆមាសទី ${d.semester.name}` : null },
-                    { label: 'ជំនាញ និងកម្រិតសិក្សា (Major & Level)', value: d.major_degree_level ? `${d.major_degree_level.major?.name} (${d.major_degree_level.degree_level?.name})` : null },
-                    { label: 'វេនសិក្សា (Study Shift)', value: d.study_shift?.name },
-                    { label: 'ឆ្នាំទី (Year Level)', value: d.year_level ? `ឆ្នាំទី ${d.year_level}` : null },
+                    { label: 'មុខវិជ្ជា ', value: d.subject?.name },
+                    { label: 'ឆ្នាំសិក្សា ', value: d.academic_year?.name },
+                    { label: 'ឆមាស ', value: d.semester?.name ? `ឆមាសទី ${d.semester.name}` : null },
+                    { label: 'ជំនាញ និងកម្រិតសិក្សា ', value: d.major_degree_level ? `${d.major_degree_level.major?.name} (${d.major_degree_level.degree_level?.name})` : null },
+                    { label: 'វេនសិក្សា ', value: d.study_shift?.name },
+                    { label: 'ឆ្នាំទី ', value: d.year_level ? `ឆ្នាំទី ${d.year_level}` : null },
                   ].filter(i => i.value)" :key="item.label" class="info-row">
                     <a-typography-text class="!text-[9px] !text-slate-400 !mb-1 !block">{{ item.label }}</a-typography-text>
                     <a-typography-text class="!text-xs !text-slate-700 dark:!text-slate-300 !block">{{ item.value }}</a-typography-text>
@@ -157,9 +140,8 @@
             <Btn v-if="currentStep > 0" 
               size="large" 
               @click="prevStep" 
-              text="Back"
+              text="ថយក្រោយ"
             />
-
             <Btn 
               v-if="currentStep < (d.teachers?.length || 0) + 1"
               size="large"
@@ -169,7 +151,6 @@
               :text="currentStep === 0 ? 'ចាប់ផ្តើមវាយតម្លៃ' : 'បន្តទៅមុខទៀត'"
               :iconName="ArrowRightOutlined"
             />
-
             <Btn 
               v-else
               size="large" 
@@ -184,12 +165,8 @@
         </a-form>
 
 
-
      
       </div>
-
- 
-
 
     </div>
 </template>

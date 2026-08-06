@@ -1,7 +1,6 @@
 <template>
   <a-modal v-model:visible="internalVisible" :footer="null" :closable="false" centered width="500px">
-    <div 
-    >
+    <div   >
       <div class="flex justify-center mb-6">
         <div 
             class="w-24 h-24 bg-amber-500/10 flex items-center justify-center text-6xl shadow-inner"
@@ -10,7 +9,7 @@
           <TrophyTwoTone two-tone-color="#F3CC57" />
         </div>
       </div>
-      <a-typography-title :level="2" class="!text-3xl dark:!text-white !mb-2">អរគុណច្រើន! (Thank You)</a-typography-title>
+      <a-typography-title :level="2" class="!text-3xl dark:!text-white !mb-2">អរគុណច្រើន!</a-typography-title>
       <a-typography-paragraph class="!text-slate-500 dark:!text-slate-400 !text-sm !mb-8 !px-10">មតិវាយតម្លៃរបស់អ្នកត្រូវបានរក្សាទុកដោយជោគជ័យ។ នេះគឺជាសេចក្តីសង្ខេបនៃពិន្ទុដែលអ្នកបានផ្តល់៖</a-typography-paragraph>
       
       <div class="summary-results px-6 mb-10 space-y-4">
@@ -30,7 +29,6 @@
             </div>
           </div>
           <div class="pt-3 border-t dark:border-white/5 flex justify-between items-center">
-            <a-typography-text class="!text-[10px] !text-slate-400 !block">Global Reviews Average</a-typography-text>
             <div class="flex items-center gap-2">
               <a-rate :value="Number(t.global_avg)" disabled size="small" style="font-size: 10px;" />
               <a-typography-text class="!text-xs !text-slate-600 dark:!text-slate-300">{{ t.global_avg }}</a-typography-text>

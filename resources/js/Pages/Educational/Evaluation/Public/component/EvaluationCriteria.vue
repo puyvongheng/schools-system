@@ -9,6 +9,7 @@
     <div class="criteria-header flex items-center justify-between mb-4">
       <div class="flex items-center">
 
+        
    <!-- Modern Question Badge -->
     <span 
       style="border-radius: 1px 4px 50px 0px;"
@@ -29,12 +30,11 @@
 
     <a-typography-title :level="4">
       <a-avatar shape="square" size="small">
-        {{ criteria.code }}
+     {{ index + 1 }}
       </a-avatar>
       {{ criteria.question }}
     </a-typography-title>
 
-    <!-- Star Rating (ផ្កាយ) -->
     <div>
       <div class="flex flex-col items-start gap-2 evenly">
         <a-rate
@@ -46,9 +46,7 @@
           class=" text-5xl"
         />
 
-        <!-- <a-typography-text v-if="score" class="!text-sm !text-amber-500 !font-semibold">
-          ★ {{ starTooltips[score - 1] }}
-        </a-typography-text> -->
+
       </div>
     </div>
   </a-card>

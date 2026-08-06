@@ -104,17 +104,6 @@ class Student extends Model
         return $this->created_at ? $this->created_at->gt(now()->subDays(7)) : false;
     }
 
-    // 1–1 Education
-    public function education()
-    {
-        return $this->hasOne(StudentEducation::class);
-    }
-
-    // 1–1 Documents
-    public function document()
-    {
-        return $this->hasOne(StudentDocument::class);
-    }
 
     public function academicYear()
     {

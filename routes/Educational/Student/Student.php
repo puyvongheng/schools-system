@@ -4,8 +4,6 @@ use App\Http\Controllers\Educational\Student\Registration\Enrollment\StudentEnro
 use App\Http\Controllers\Educational\Student\Registration\StudentPromotionController;
 use App\Http\Controllers\Educational\Student\Registration\StudentRegistrationController;
 use App\Http\Controllers\Educational\Student\StudentController;
-use App\Http\Controllers\Educational\Student\StudentDocumentController;
-use App\Http\Controllers\Educational\Student\StudentEducationController;
 use App\Http\Controllers\Educational\Student\StudentExportController;
 use App\Http\Controllers\Educational\Student\StudentUserController;
 use Illuminate\Support\Facades\Route;
@@ -60,10 +58,6 @@ Route::get('/students/{id}/json', [StudentController::class, 'showJson']);
 Route::get('/students/{student}/Registration&Scholarship', [StudentController::class, 'registrationScholarship'])->name('students.registration-scholarship')->middleware('permission:academic.students.view');
 Route::get('/students_show', [StudentController::class, 'show'])->middleware('permission:academic.students.view');
 
-Route::get('/students/{student}/education', [StudentEducationController::class, 'show'])->middleware('permission:academic.students.view');
-Route::put('/students/{student}/education', [StudentEducationController::class, 'update'])->middleware('permission:academic.students.edit');
-Route::get('/students/{student}/documents', [StudentDocumentController::class, 'show'])->middleware('permission:academic.students.view');
-Route::match(['put', 'post'], '/students/{student}/documents', [StudentDocumentController::class, 'update'])->middleware('permission:academic.students.edit');
 
 // Student Promotion
 Route::get('/educational/student-promotion', [StudentPromotionController::class, 'index'])->name('educational.student-promotion.index')->middleware('permission:academic.students.edit');

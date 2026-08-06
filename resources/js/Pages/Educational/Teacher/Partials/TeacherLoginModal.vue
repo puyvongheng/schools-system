@@ -4,8 +4,6 @@
         <a-alert message="Creates system access for this teacher." type="info" show-icon class="mb-4" />
 
         <a-form layout="vertical">
-       
-
             <a-form-item label="Email" required v-bind="validate('email')">
                 <a-input v-model:value="form.email" />
             </a-form-item>
@@ -30,21 +28,27 @@
     const emit = defineEmits(['close', 'success'])
 
     const form = useForm({
+        name: '',
         email: '',
         password: '',
-        role_id:'7'
+        role_id: '7'
     })
 
     watch(() => props.teacher, (t) => {
         if (t) {
             form.reset()
-            form.name = `${t.user_information?.last_name} ${t.user_information?.first_name}`
+            const lastName = t.user_information?.last_name || ''
+            const firstName = t.user_information?.first_name || ''
+            const fullName = `${lastName} ${firstName}`.trim() || t.user_information?.latin_first_name || t.code || 'Teacher'
+            form.name = fullName
             form.email = t.user_information?.email || ''
+            form.password = ''
+            form.role_id = '7'
         }
-    })
+    }, { immediate: true })
 
     const validate = (field) =>
-        form.errors[field] ? { validateStatus: 'error', help: form.errors[field] }: {}
+        form.errors[field] ? { validateStatus: 'error', help: form.errors[field] } : {}
 
     const submit = () => {
         form.post(`/teachers/${props.teacher.id}/create-user`, {

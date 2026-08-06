@@ -165,10 +165,8 @@ class StudentRegistrationController extends Controller implements HasMiddleware
         try {
             DB::beginTransaction();
             $user = User::create([
-                'name' => $validated['first_name'].' '.$validated['last_name'],
                 'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
-                'role' => 'student',
             ]);
 
             // 2. Create User Info

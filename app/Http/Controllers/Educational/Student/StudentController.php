@@ -1341,7 +1341,6 @@ class StudentController extends Controller implements HasMiddleware
                         }
                         if (! $user) {
                             $user = \App\Models\User::create([
-                                'name' => trim(($row['first_name_latin'] ?? '').' '.($row['last_name_latin'] ?? '')) ?: 'Student',
                                 'email' => $email,
                                 'password' => \Illuminate\Support\Facades\Hash::make('password123'),
                             ]);

@@ -883,16 +883,9 @@ class TeacherController extends Controller implements HasMiddleware
                         }
                         if (! $user) {
                             $user = \App\Models\User::create([
-                                'name' => trim(($row['first_name_latin'] ?? '').' '.($row['last_name_latin'] ?? '')) ?: 'Teacher',
                                 'email' => $email,
                                 'password' => \Illuminate\Support\Facades\Hash::make('password123'),
                             ]);
-                        } else {
-                            // Update name if present
-                            $newName = trim(($row['first_name_latin'] ?? '').' '.($row['last_name_latin'] ?? ''));
-                            if ($newName) {
-                                $user->update(['name' => $newName]);
-                            }
                         }
 
                         // Resolve Role

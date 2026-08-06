@@ -82,7 +82,6 @@ class TeachersImport implements SkipsOnError, ToCollection, WithHeadingRow
                 $user = null;
                 if ($email) {
                     $user = User::create([
-                        'name' => trim(($row['first_name_latin'] ?? '').' '.($row['last_name_latin'] ?? '')),
                         'email' => $email,
                         'password' => Hash::make('password123'), // default password
                         'faculty_id' => $facultyId,

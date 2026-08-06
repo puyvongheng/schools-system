@@ -36,7 +36,9 @@ class UserController extends Controller implements HasMiddleware
             ->withQueryString()
             ->through(fn ($user) => [
                 'id' => $user->id,
-                'name' => $user->userInformation->first_name ?? 'n',
+                'name' => $user->userInformation?->first_name 
+                    ? trim(($user->userInformation->last_name ?? '').' '.$user->userInformation->first_name)
+                    : ($user->name ?? 'User'),
                 'email' => $user->email,
                 'avatar' => $user->userInformation?->avatar ? asset('storage/'.$user->userInformation->avatar) : null,
                 'email_verified_at' => $user->email_verified_at,
@@ -135,7 +137,7 @@ class UserController extends Controller implements HasMiddleware
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => 'nullable|string|max:255',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:6',
             'dob' => 'nullable|date',
@@ -144,8 +146,9 @@ class UserController extends Controller implements HasMiddleware
             'roles' => 'array',
         ]);
 
+        $name = ! empty($data['name']) ? $data['name'] : explode('@', $data['email'])[0];
+
         $user = User::create([
-            'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
             'faculty_id' => $data['faculty_id'] ?? null,
@@ -156,7 +159,7 @@ class UserController extends Controller implements HasMiddleware
             'user_id' => $user->id,
             'gender' => $data['sex'] ?? 'male',
             'dob' => $data['dob'] ?? null,
-            'first_name' => $data['name'], // Default first name as the whole name for now
+            'first_name' => $name,
         ]);
 
         if ($request->roles) {

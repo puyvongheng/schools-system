@@ -95,7 +95,6 @@ class StudentsImport implements SkipsOnError, ToCollection, WithHeadingRow
                     } else {
                         // Create new User
                         $user = User::create([
-                            'name' => trim(($row['first_name_latin'] ?? '').' '.($row['last_name_latin'] ?? '')) ?: 'Student',
                             'email' => $email,
                             'password' => Hash::make('password123'), // default password
                         ]);

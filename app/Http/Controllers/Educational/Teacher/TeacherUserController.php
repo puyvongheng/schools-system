@@ -29,13 +29,12 @@ class TeacherUserController extends Controller implements HasMiddleware
         $validated = $request->validate([
             'email' => 'required|email|unique:users,email',
             'password' => 'required|min:6',
-            'name' => 'required|string',
+            'name' => 'nullable|string',
             'role_id' => 'required|exists:roles,id',
         ]);
 
         DB::transaction(function () use ($teacher, $validated) {
             $user = User::create([
-                'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
             ]);

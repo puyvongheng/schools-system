@@ -100,7 +100,7 @@
                     >
                         <a-tooltip :title="`Verified at: ${dayjs(record.email_verified_at).format('YYYY-MM-DD HH:mm:ss')}. Click to unverify.`">
                             <a-tag color="success" style="cursor: pointer;" class="m-0">
-                                <check-circle-outlined style="margin-right: 4px;" /> Verified
+                                <CheckCircleOutlined style="margin-right: 4px;" /> Verified
                             </a-tag>
                         </a-tooltip>
                     </a-popconfirm>
@@ -576,7 +576,7 @@
     import dayjs from 'dayjs';
     import relativeTime from 'dayjs/plugin/relativeTime';
     dayjs.extend(relativeTime);
-    import {  PlusCircleOutlined, EditOutlined, SearchOutlined,  IdcardOutlined, LockOutlined  } from '@ant-design/icons-vue';
+    import { PlusCircleOutlined, EditOutlined, SearchOutlined, IdcardOutlined, LockOutlined, CheckCircleOutlined, SafetyCertificateOutlined, MailOutlined, PlusOutlined } from '@ant-design/icons-vue';
     // Components
     import AvatarTable from '@/Pages/components/AvatarTable.vue';
     import UserInformationForm from '@/Pages/Educational/UserInformation/Form.vue';
@@ -640,7 +640,7 @@
 
 
     const createForm = useForm({
-        email: '', password: '', dob: '', sex: 'male', roles: [], faculty_id: null
+        name: '', email: '', password: '', dob: '', sex: 'male', roles: [], faculty_id: null
     });
 
     const editForm = useForm({

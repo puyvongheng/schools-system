@@ -300,6 +300,7 @@
          ...(hasPermission(['academic.majors.edit', 'academic.majors.delete']) ? [{
             title: t('actions'),
             key: 'actions',
+                align: 'center',
         }] : []),
     ])
 

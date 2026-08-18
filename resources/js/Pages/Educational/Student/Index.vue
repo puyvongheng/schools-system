@@ -1253,6 +1253,7 @@ const bulkRemoveFromClass = () => {
 
             <a-table-column :title="$t('avatar')" key="avatar" >
                <template #default="{ record }">
+             
                    <AvatarTable 
                         :avatar="record.user_information?.avatar" 
                         :name="record.user_information?.first_name + ' ' + record.user_information?.last_name"
@@ -1348,16 +1349,17 @@ const bulkRemoveFromClass = () => {
                 <template #default="{ record }">
                     <div class="flex flex-col">
                         <div class="flex items-center gap-2">
-                            <span class="font-bold">
-                                {{ record.user_information.last_name }} {{ record.user_information.first_name }}
-                            </span>
+                                {{ record.user_information.first_name }} {{ record.user_information.last_name }}
+                        
+                            
                             
                             <a-tooltip v-if="activeUserIds.has(record.user_information?.user_id)" :title="t('user_is_online')">
                                 <a-tag color="success" class="!border-none !bg-emerald-500/10 !text-emerald-600 !px-1.5 !rounded-full !text-[8px] font-black uppercase">
                                     <template #icon><span class="inline-block w-1 h-1 rounded-full bg-emerald-500 animate-pulse mr-1"></span></template>
-                                    Online
+                                    <!-- Online -->
                                 </a-tag>
                             </a-tooltip>
+
                         </div>
                      
                     </div>
@@ -1481,9 +1483,7 @@ const bulkRemoveFromClass = () => {
             </a-table-column>
             <!-- ✅ ACTION BUTTONS -->
             <a-table-column title="Action" key="action" 
-             align="center"
-    fixed="right"
-    v-if="hasPermission(['academic.students.view', 'academic.students.edit', 'academic.students.delete'])">
+             align="center" fixed="right"  v-if="hasPermission(['academic.students.view', 'academic.students.edit', 'academic.students.delete'])">
                 <template #default="{ record }">
                                <a-space v-if="hasPermission(['academic.students.view', 'academic.students.edit', 'academic.students.delete'])">
                                              <Link :href="`/students/${record.id}`" preserve-scroll v-if="hasPermission('academic.students.view')">

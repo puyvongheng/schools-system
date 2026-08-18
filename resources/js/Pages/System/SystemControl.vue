@@ -145,10 +145,7 @@ const getLevelColor = (level) => {
                         <template #icon><SyncOutlined /></template>
                         {{ t('refresh_intelligence') }}
                     </a-button>
-                    <a-button danger @click="clearLogs" shape="round">
-                        <template #icon><DeleteOutlined /></template>
-                        {{ t('flush_logs') }}
-                    </a-button>
+               
                 </a-space>
             </template>
         </PageHeader>
@@ -214,12 +211,14 @@ const getLevelColor = (level) => {
                 <a-col :xs="24" :lg="16">
                     <a-space direction="vertical" style="width: 100%" size="large">
                         
+
                         <a-card :title="t('system_logs_activity')">
                             <template #extra>
                                 <a-space>
                                     <HistoryOutlined />
                                     <a-button type="link" size="small" @click="$inertia.visit(route('system.activities.index'))">{{ t('system_view_all') }}</a-button>
-  
+
+                                
                                 </a-space>
                             </template>
                             <a-list size="small" :data-source="activity_logs">
@@ -245,10 +244,14 @@ const getLevelColor = (level) => {
                     m Charts -->
                         <a-row :gutter="[24, 24]">
                             <a-col :span="12">
-                                <a-card :title="t('system_error_intelligence')">
+                                <a-card :title="t('log')">
                                     <template #extra>
                                         <a-space>
-                                            <WarningOutlined />
+
+                                                   <a-button danger @click="clearLogs" size="small" shape="round">
+                        <template #icon><DeleteOutlined /></template>
+                        {{ t('flush_logs') }}
+                    </a-button>
                                             <a-button type="link" size="small" @click="$inertia.visit(route('system.errors'))">{{ t('system_view_details') }}</a-button>
                                         </a-space>
                                     </template>

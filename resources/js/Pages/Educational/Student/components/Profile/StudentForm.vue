@@ -112,6 +112,15 @@
                                         </a-form-item>
                                     </a-col>
 
+                                    
+                                    <a-col :xs="12" :md="8">
+                                        <a-form-item :validate-status="v('first_name')" :help="form.error.first_name?.[0]" required>
+                                            <template #label>{{ t('first_name') }}</template>
+                                            <a-input v-model:value="form.first_name" />
+                                        </a-form-item>
+                                    </a-col>
+
+
                                     <!-- Names -->
                                     <a-col :xs="12" :md="8">
                                         <a-form-item :validate-status="v('last_name')" :help="form.error.last_name?.[0]" required>
@@ -120,12 +129,6 @@
                                         </a-form-item>
                                     </a-col>
 
-                                    <a-col :xs="12" :md="8">
-                                        <a-form-item :validate-status="v('first_name')" :help="form.error.first_name?.[0]" required>
-                                            <template #label>{{ t('first_name') }}</template>
-                                            <a-input v-model:value="form.first_name" />
-                                        </a-form-item>
-                                    </a-col>
 
                                     <a-col :xs="12" :md="8">
                                         <a-form-item :validate-status="v('gender')" :help="form.error.gender?.[0]" :required="!canSkipValidation">
@@ -138,6 +141,13 @@
                                         </a-form-item>
                                     </a-col>
 
+                                              <a-col :xs="12" :md="8">
+                                        <a-form-item :validate-status="v('latin_first_name')" :help="form.error.latin_first_name?.[0]" required>
+                                            <template #label>{{ t('latin_first_name') }}</template>
+                                            <a-input v-model:value="form.latin_first_name" placeholder="FIRST NAME" />
+                                        </a-form-item>
+                                    </a-col>
+
                                     <a-col :xs="12" :md="8">
                                         <a-form-item :validate-status="v('latin_last_name')" :help="form.error.latin_last_name?.[0]" required>
                                             <template #label>{{ t('latin_last_name') }}</template>
@@ -145,12 +155,7 @@
                                         </a-form-item>
                                     </a-col>
 
-                                    <a-col :xs="12" :md="8">
-                                        <a-form-item :validate-status="v('latin_first_name')" :help="form.error.latin_first_name?.[0]" required>
-                                            <template #label>{{ t('latin_first_name') }}</template>
-                                            <a-input v-model:value="form.latin_first_name" placeholder="FIRST NAME" />
-                                        </a-form-item>
-                                    </a-col>
+                          
 
                                     <a-col :xs="12" :md="8">
                                         <a-form-item :validate-status="v('dob')" :help="form.error.dob?.[0]" :required="!canSkipValidation">

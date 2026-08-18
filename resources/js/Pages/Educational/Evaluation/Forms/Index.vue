@@ -273,14 +273,25 @@
           </template>
 
           <template v-if="column.key === 'major'">
+            
+            
             <div v-if="record.major_degree_level">
-              <div class="font-bold text-[12px] text-blue-600">{{ record.major_degree_level.major?.department?.faculty?.name }}</div>
-              <div class="font-bold text-[11px]">{{ record.major_degree_level.major?.name }}</div>
-              <div class="text-[10px] text-slate-400 italic">{{ record.major_degree_level.degree_level?.name }}</div>
+              <div class=" text-blue-600">{{ record.major_degree_level.major?.department?.faculty?.name }}</div>
+              <div >{{ record.major_degree_level.major?.name }}</div>
+              <div class="italic">{{ record.major_degree_level.degree_level?.name }}</div>
             </div>
+            
             <div v-else-if="record.evaluator_type === 'management' && record.teachers && record.teachers.length > 0">
-              <div class="font-bold text-[12px] text-purple-600">{{ record.teachers[0]?.department?.faculty?.name || record.teachers[0]?.department?.faculty?.name || '-' }}</div>
-            </div>
+            
+              <span class="text-purple-600">
+                                {{ record.teachers[0]?.department?.faculty?.name || record.teachers[0]?.department?.faculty?.name || '-' }}
+
+              </span>
+                
+              </div>
+              
+        
+
             <a-typography-text type="secondary" v-else>-</a-typography-text>
           </template>
 

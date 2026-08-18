@@ -225,6 +225,7 @@ import { message, Modal } from 'ant-design-vue'
         ...(hasPermission(['academic.faculties.edit', 'academic.faculties.delete']) ? [{
             title: t('actions'),
             key: 'actions',
+                align: 'center',
         }] : []),
     ])
 

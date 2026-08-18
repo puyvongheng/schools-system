@@ -128,14 +128,14 @@ const getGroupColor = (score) => {
 
 
           <Link v-if="$props.data.needsEvaluation" :href="`/evaluation/f/${$props.data.managementEvaluationForm.slug}`">
-            <Btn   style="color: white;" >
+            <Btn  >
               វាយតម្លៃឥឡូវនេះ
             </Btn>
           </Link>
 
           
           <Btn v-else disabled 
-          style="color: white;"  >
+           >
             បានវាយតម្លៃរួចរាល់
           </Btn>
         </div>

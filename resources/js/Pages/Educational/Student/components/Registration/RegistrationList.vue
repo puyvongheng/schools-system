@@ -40,7 +40,7 @@
                                     {{ record.student?.user_information?.first_name?.charAt(0) }}
                                 </a-avatar>
                                 <div>
-                                    <div class="font-bold">{{ record.student?.user_information?.last_name }} {{ record.student?.user_information?.first_name }}</div>
+                                    <div class="font-bold">{{ record.student?.user_information?.first_name }} {{ record.student?.user_information?.last_name }}</div>
                                     <div class="text-xs text-gray-400">{{ record.student?.code }}</div>
                                 </div>
                             </div>

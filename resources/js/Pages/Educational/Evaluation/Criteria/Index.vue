@@ -271,7 +271,8 @@ const columns = computed(() => [
   { title: t('template_label'), dataIndex: ['category', 'name'], key: 'category' },
   { title: t('group'), dataIndex: ['group', 'name'], key: 'group' },
   { title: t('question_label'), dataIndex: 'question', key: 'question' },
-  { title: t('actions'), key: 'action' },
+  { title: t('actions'), key: 'action',        align: 'center'
+ },
 ]);
 
 const modalVisible = ref(false);

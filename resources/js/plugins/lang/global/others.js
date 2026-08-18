@@ -35,7 +35,7 @@ export default {
     system_enabled: { en: 'Enabled', km: 'បើក' },
     system_disabled: { en: 'Disabled', km: 'បិទ' },
     system_delete_logs_confirm_title: { en: 'Delete all system logs?', km: 'លុបកំណត់ហេតុប្រព័ន្ធទាំងអស់?' },
-    system_delete_logs_confirm_content: { en: 'This will clear the laravel.log file.', km: 'វានឹងសម្អាតឯកសារ laravel.log ទាំងអស់។' },
+    system_delete_logs_confirm_content: { en: 'This will clear the laravel.log file.', km: 'ព្រឹត្តិការណ៍ប្រព័ន្ធថ្មីៗ' },
     system_delete_logs_confirm_ok: { en: 'Yes, clear logs', km: 'យល់ព្រម លុបកំណត់ហេតុ' },
     system_db_rows: { en: 'Rows', km: 'ចំនួនជួរ (Rows)' },
     system_user_growth: { en: 'Growth', km: 'កំណើន' },

@@ -109,14 +109,21 @@
                         } : false">
                         <template #renderItem="{ item }">
                             <a-list-item>
+                          
                                 <a-badge-ribbon v-if="item.is_current_device" text="Active Now" color="green">
                                     <a-card hoverable>
                                         <template #title>
-                                            <a-space size="middle">
-                                                <a-avatar :size="48" :style="{
+
+                                            <a-space size="middle"       
+                                           class="p-3"             
+>
+
+                                                <a-avatar :size="30"  :style="{
+
                                                     backgroundColor: item.agent_info?.is_desktop ? '#e6f7ff' : '#f6ffed',
                                                     color: item.agent_info?.is_desktop ? '#1890ff' : '#52c41a'
                                                 }">
+
                                                     <template #icon>
                                                         <DesktopOutlined v-if="item.agent_info?.is_desktop" />
                                                         <MobileOutlined v-else />

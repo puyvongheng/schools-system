@@ -122,16 +122,13 @@
 
                 <!-- Khmer Name Column -->
                 <template v-if="column.key === 'khmer_name'">
-                    <span class="font-medium text-slate-800">
-                        {{ record.last_name || record.first_name ? `${record.last_name || ''} ${record.first_name || ''}`.trim() : '---' }}
-                    </span>
+{{ (record.first_name || '') + ' ' + (record.last_name || '') || '--' }}
+
                 </template>
 
                 <!-- Latin Name Column -->
                 <template v-if="column.key === 'latin_name'">
-                    <span class="font-medium text-slate-700">
-                        {{ record.latin_last_name || record.latin_first_name ? `${record.latin_last_name || ''} ${record.latin_first_name || ''}`.trim() : '---' }}
-                    </span>
+                        {{ record.latin_first_name || record.latin_last_name ? `${record.latin_first_name || ''} ${record.latin_last_name || ''}`.trim() : '---' }}
                 </template>
 
    

@@ -188,9 +188,9 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
               
                             <a-col :xs="12" :sm="12" :md="4" :lg="2">
                                 <a-form-item label=" ">
-                                    <a-button @click="resetFilters">
-                                        <template #icon><CloseCircleOutlined /></template> {{ t('reset') }}
-                                    </a-button>
+                                              <BtnReset @click="resetFilters" /> 
+                                    
+                                 
                                 </a-form-item>
                             </a-col>
                         </a-row>
@@ -319,7 +319,7 @@ update code to poermant can used used 2k  user in one time  smooth not slow or d
                         <a-table-column key="major" :title="t('major')">
                             <template #default="{ record }">
                                 <div class="flex flex-col gap-1">
-                                    <a-typography-text class="!text-xs font-semibold">
+                                    <a-typography-text class="!text-xs ">
                                         {{ record.major_degree_level?.major?.name || record.name || 'N/A' }}
                                     </a-typography-text>
                                     
@@ -833,6 +833,7 @@ import AddSubjectsModal    from './partials/AddSubjectsModal.vue'
 import CloneModal          from './partials/CloneModal.vue'
 import BatchEnrollment     from './partials/BatchEnrollment.vue'
 import CurriculumImportModal from './partials/CurriculumImportModal.vue'
+import BtnReset from '@/Pages/components/buttons/BtnReset.vue'
 
 import {
     

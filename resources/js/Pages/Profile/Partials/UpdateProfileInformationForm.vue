@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useForm, usePage } from '@inertiajs/vue3'
 import { message, theme } from 'ant-design-vue'
-import { MailOutlined, LockOutlined, CloseOutlined, SaveOutlined } from '@ant-design/icons-vue'
+import { MailOutlined, LockOutlined, SaveOutlined } from '@ant-design/icons-vue'
 import Btn from '@/Pages/components/buttons/Btn.vue'
 
 const { t } = useI18n()
@@ -47,6 +47,8 @@ const submitEmailUpdate = () => {
 </script>
 
 <template>
+    <br>
+    <br>
   <div>
     <div class="mb-6 text-left">
         <a-typography-text type="secondary">
@@ -83,15 +85,9 @@ const submitEmailUpdate = () => {
         </a-form-item>
 
         <div class="flex items-center gap-3 mt-6">
-            <a-button type="primary" :loading="form.processing" size="large" @click="submitEmailUpdate">
-                <SaveOutlined /> ផ្ញើសំណើសុំផ្លាស់ប្ដូរ
+            <a-button :loading="form.processing" @click="submitEmailUpdate">
+             ផ្ញើសំណើសុំផ្លាស់ប្ដូរ
             </a-button>
-
-            <Btn type="default" @click="form.reset()">
-                <div class="flex items-center gap-2 text-slate-500">
-                    <CloseOutlined /> បោះបង់
-                </div>
-            </Btn>
         </div>
     </a-form>
   </div>

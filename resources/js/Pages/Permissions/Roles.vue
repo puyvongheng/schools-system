@@ -60,13 +60,7 @@
                     </template>
 
                     <template v-if="column.key === 'display_name'">
-                       <div class="flex items-center gap-2">
-                            <span
-                                class="inline-block w-2 h-2 rounded-full"
-                                :style="{ backgroundColor: record.color || '#1890ff' }"
-                            />
-                            <span class="font-bold text-dark">{{ record.display_name || record.name }}</span>
-                        </div>
+                       {{ record.display_name || record.name }}
                     </template>
 
                     <template v-if="column.key === 'name'">

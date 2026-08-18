@@ -323,6 +323,7 @@
 ...(hasPermission(['academic.subjects.edit', 'academic.subjects.delete']) ? [{
             title: t('actions'),
             key: 'actions',
+                align: 'center',
         }] : []),
     ])
 

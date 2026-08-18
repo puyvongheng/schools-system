@@ -50,6 +50,38 @@ const sortState = reactive({
     order: null, // 'ascend' | 'descend'
 })
 
+const applyLocalSort = () => {
+    if (!sortState.columnKey || !sortState.order) return
+
+    const key = sortState.columnKey
+    const isAsc = sortState.order === 'ascend'
+
+    localStudents.value.sort((a, b) => {
+        let vA, vB
+
+        if (key === 'name') {
+            vA = a.khmer_name || ''
+            vB = b.khmer_name || ''
+        } else if (key === 'code') {
+            vA = a.code || ''
+            vB = b.code || ''
+        } else if (key === 'total') {
+            vA = a.total || 0
+            vB = b.total || 0
+        } else if (key.startsWith('type_')) {
+            vA = a[key]?.value || 0
+            vB = b[key]?.value || 0
+        } else {
+            vA = a[key]
+            vB = b[key]
+        }
+
+        if (vA < vB) return isAsc ? -1 : 1
+        if (vA > vB) return isAsc ? 1 : -1
+        return 0
+    })
+}
+
 watch(() => props.data, v => {
     localStudents.value = [...v]
     applyLocalSort()
@@ -65,6 +97,16 @@ const filters = reactive({
     year_level: props.filters.year_level !== undefined ? String(props.filters.year_level) : '',
     search: props.filters.search ?? '',
 })
+
+// ── Navigation ────────────────────────────────────
+const reload = () => {
+    isLoading.value = true
+    router.get(route('educational.scores.index'), filters, {
+        preserveState: true,
+        preserveScroll: true,
+        onFinish: () => (isLoading.value = false),
+    })
+}
 
 // Watch subjects dropdown list to automatically select the first subject when subjects list changes
 watch(() => props.dropdowns.subjects, (newSubjects) => {
@@ -176,38 +218,6 @@ const handleTableChange = (pagination, tableFilters, sorter) => {
     applyLocalSort()
 }
 
-const applyLocalSort = () => {
-    if (!sortState.columnKey || !sortState.order) return
-
-    const key = sortState.columnKey
-    const isAsc = sortState.order === 'ascend'
-
-    localStudents.value.sort((a, b) => {
-        let vA, vB
-
-        if (key === 'name') {
-            vA = a.khmer_name || ''
-            vB = b.khmer_name || ''
-        } else if (key === 'code') {
-            vA = a.code || ''
-            vB = b.code || ''
-        } else if (key === 'total') {
-            vA = a.total || 0
-            vB = b.total || 0
-        } else if (key.startsWith('type_')) {
-            vA = a[key]?.value || 0
-            vB = b[key]?.value || 0
-        } else {
-            vA = a[key]
-            vB = b[key]
-        }
-
-        if (vA < vB) return isAsc ? -1 : 1
-        if (vA > vB) return isAsc ? 1 : -1
-        return 0
-    })
-}
-
 const scoreColorClass = (val, maxScore, minScore) => {
     if (val == null || val === '' || val === 0) return 'sc-empty'
     if (minScore > 0 && val < minScore) return 'sc-fail'
@@ -266,15 +276,6 @@ const handleSave = async (record, typeId) => {
 }
 
 // ── Navigation ────────────────────────────────────
-const reload = () => {
-    isLoading.value = true
-    router.get(route('educational.scores.index'), filters, {
-        preserveState: true,
-        preserveScroll: true,
-        onFinish: () => (isLoading.value = false),
-    })
-}
-
 const labelOf = (list, id) => list?.find(i => i.id === id)?.name ?? '—'
 
 // ── PDF Export ────────────────────────────────────

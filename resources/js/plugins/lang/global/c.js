@@ -52,7 +52,7 @@ export default {
     curriculum_management: { en: 'Curriculum Management', km: 'ការគ្រប់គ្រងកម្មវិធីសិក្សា' },
     curriculum_for: { en: 'Curriculum for:', km: 'កម្មវិធីសិក្សាសម្រាប់:' },
     current_report_pdf: { en: 'Current Report (PDF)', km: 'របាយការណ៍បច្ចុប្បន្ន (PDF)' },
-    clone: { en: 'Clone', km: 'ចម្លង (Clone)' },
+    clone: { en: 'Clone', km: 'ចម្លង ' },
     curriculum: { en: 'Curriculum', km: 'កម្មវិធីសិក្សា' },
     create_curriculum_block: { en: 'Create New Curriculum Block', km: 'បង្កើតប្លុកកម្មវិធីសិក្សាថ្មី' },
     cancelled: { en: 'Cancelled', km: 'បោះបង់' },

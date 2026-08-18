@@ -14,7 +14,7 @@
 
         <a-tooltip :title="isParticipationLow ? t('export_participation_warning') : ''">
           <a-dropdown :disabled="isParticipationLow">
-            <template #overlay>
+            <!-- <template #overlay>
               <a-menu>
                 <a-menu-item key="xlsx" @click="handleExport('xlsx')">
                   <FileExcelOutlined /> {{ t('download_excel') }}
@@ -23,7 +23,7 @@
                   <FileTextOutlined /> {{ t('download_csv') }}
                 </a-menu-item>
               </a-menu>
-            </template>
+            </template> -->
             <Btn :disabled="isParticipationLow" :icon-name="DownloadOutlined" :text="t('export_results')" />
           </a-dropdown>
         </a-tooltip>
@@ -66,6 +66,7 @@
       <template #message>{{ t('testing_only') || 'ប្រើសម្រាប់ Testing តែប៉ុណ្ណោះ!' }}</template>
       <template #description>{{ t('fake_data_generation_desc', { limit: form.response_limit || 10 }) }}</template>
     </a-alert>
+
     <a-descriptions :column="1" size="small">
       <a-descriptions-item :label="t('form') || 'Form'">{{ form.title }}</a-descriptions-item>
       <a-descriptions-item :label="t('teachers')">{{ form.teachers?.length || 0 }}</a-descriptions-item>
@@ -119,6 +120,7 @@
          {{ form.title }}
       </a-descriptions-item>
 
+
       <!-- Description -->
       <a-descriptions-item
          v-if="form.description"
@@ -161,15 +163,16 @@
 
 
 
-
         </div>
       </a-col>
 
+
       <!-- Right Column: Filters & Table -->
       <a-col :xs="24" :lg="16">
+ 
         <div class="space-y-6">
           <a-tabs v-model:activeKey="activeTab" type="card">
-       
+
 
 
             <!-- Tab 3: Bar Chart -->
@@ -180,6 +183,7 @@
                   <span>{{ t('chart_tab') || 'តារាងក្រាហ្វ' }}</span>
                 </a-space>
               </template>
+
 
               <Deferred data="evaluations">
                 <template #fallback>
@@ -193,7 +197,6 @@
                   <a-card size="small" class="!rounded-2xl">
                     <a-row :gutter="[16, 0]" align="middle">
                       <a-col :xs="24" :sm="10" :md="8">
-                        <a-typography-text type="secondary" class="text-xs block mb-1">{{ t('filter_by_teacher') || 'ជ្រើសរើសគ្រូ' }}</a-typography-text>
                         <a-select
                           v-model:value="chartTeacherId"
                           class="w-full"
@@ -206,9 +209,7 @@
                         </a-select>
                       </a-col>
                       <a-col :xs="24" :sm="14" :md="16" class="flex items-end gap-3 pt-4 sm:pt-0">
-                        <a-tag v-if="chartTeacherId" color="indigo" class="!rounded-xl">
-                          {{ chartTeachers.find(t => t.id === chartTeacherId)?.user_information?.full_name }}
-                        </a-tag>
+                      
                         <a-typography-text type="secondary" class="text-xs">
                           {{ filteredChartEvals.length }} {{ t('evaluations_count') || 'មតិវាយតម្លៃ' }} · {{ chartSeries.length }} {{ t('teacher') || 'គ្រូ' }}
                         </a-typography-text>
@@ -271,6 +272,8 @@
                  </a-alert>
               </div>
 
+
+
               <div class="mt-4 overflow-hidden ">
                 <a-list :data-source="enrolledStudents" :pagination="{ pageSize: 12 }">
                   <template #renderItem="{ item }">
@@ -278,12 +281,18 @@
                       <a-list-item-meta>
 
                         <template #avatar>
-                          <AvatarTable :avatar="item.avatar" :first-name="item.name" />
+                          <Link v-if="item.id" :href="`/students/${item.id}`">
+                            <AvatarTable :avatar="item.avatar" :first-name="item.name" />
+                          </Link>
+                          <AvatarTable v-else :avatar="item.avatar" :first-name="item.name" />
                         </template>
 
 
                         <template #title>
-                      {{ item.name }}
+                          <Link v-if="item.id" :href="`/students/${item.id}`" class="hover:text-primary transition-colors font-semibold">
+                            {{ item.name }}
+                          </Link>
+                          <span v-else>{{ item.name }}</span>
                         </template>
                      
                       </a-list-item-meta>
@@ -376,7 +385,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 const { t } = useI18n();
-import { router, Deferred, usePage } from '@inertiajs/vue3';
+import { router, Deferred, usePage, Link } from '@inertiajs/vue3';
 import { message } from 'ant-design-vue';
 import apexchart from 'vue3-apexcharts';
 import { isDarkMode } from '@/theme/store/theme';

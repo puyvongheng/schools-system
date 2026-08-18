@@ -341,7 +341,7 @@
         ...(hasPermission(['academic.semesters.edit', 'academic.semesters.delete']) ? [{
             title: t('actions'),
             key: 'actions',
-            align: 'right',
+             align: 'center',
         }] : []),
     ])
 

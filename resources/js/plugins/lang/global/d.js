@@ -23,6 +23,7 @@ export default {
     departments_in: { en: 'Departments in', km: 'ដេប៉ាតេម៉ង់ក្នុង' },
     delete_major_msg: { en: 'Are you sure you want to delete this major?', km: 'តើអ្នកពិតជាចង់លុបជំនាញនេះមែនទេ?' },
     degree_level: { en: 'Degree Level', km: 'កម្រិតសញ្ញាបត្រ' },
+    degree_levels: { en: 'Degree Levels', km: 'កម្រិតសញ្ញាបត្រ' },
     delete_mdl_msg: { en: 'Are you sure you want to delete this record?', km: 'តើអ្នកពិតជាចង់លុបប័ណ្ណសម្គាល់នេះមែនទេ?' },
     delete_subject_msg: { en: 'Are you sure you want to delete this subject?', km: 'តើអ្នកពិតជាចង់លុបមុខវិជ្ជាមែនទេ?' },
     delete_teacher_msg: { en: 'Are you sure you want to delete this teacher?', km: 'តើអ្នកពិតជាចង់លុបសាស្រ្តាចារ្យមែនទេ?' },

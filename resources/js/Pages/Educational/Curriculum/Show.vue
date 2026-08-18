@@ -164,7 +164,7 @@ const isTeacherInTimetableForSub = (subjectId, teacherId) => {
             <div class="flex-1 min-w-0">
                 <a-card 
                 >
-                    <a-tabs v-model:activeKey="activeTab" class="premium-tabs">
+                    <a-tabs v-model:activeKey="activeTab" >
                         <!-- Subjects Tab -->
                         <a-tab-pane key="subjects">
                             <template #tab>

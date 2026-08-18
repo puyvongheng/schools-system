@@ -65,7 +65,7 @@
 
                     <template v-if="column.key === 'name'">
                         <a-typography-text strong>
-                            {{ record.user_information?.last_name }} {{ record.user_information?.first_name }}
+                            {{ record.user_information?.first_name }} {{ record.user_information?.last_name }}
                         </a-typography-text>
                     </template>
 

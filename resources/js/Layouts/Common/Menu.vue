@@ -177,6 +177,7 @@ watch(openKeys, v => {
             <UserMenuIcon :icon-name="item.icon" :gradient="item.gradient" />
           </template>
 
+      
           <span>{{ item.label }}</span>
 
           <a-badge

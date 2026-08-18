@@ -1,21 +1,13 @@
 <template>
         <PageHeader 
             :title="t('degree_levels')"
-            :subTitle="trashedFilter ? t('trash') : t('all_academic_degree_levels')"
         >
-            <template #breadcrumb>
-                <a-breadcrumb>
-                    <a-breadcrumb-item>
-                        <Link :href="route('faculties.index')">{{ t('faculties') }}</Link>
-                    </a-breadcrumb-item>
-                    <a-breadcrumb-item>{{ t('degree_levels') }}</a-breadcrumb-item>
-                </a-breadcrumb>
-            </template>
+          
 
             <template #extra>
                 <a-space>
                     <a-popconfirm
-                        v-if="selectedRowKeys.length > 0 && hasPermission('academic.structures.delete')"
+                        v-if="selectedRowKeys.length > 0 && hasPermission('academic.degreelevels.delete')"
                         :title="t('delete_multiple_confirm')"
                         @confirm="deleteMultiple"
                     >
@@ -25,11 +17,11 @@
                         </a-button>
                     </a-popconfirm>
 
-                    <BtnCreate @click="openModal" v-if="hasPermission('academic.structures.create')" />
+                    <BtnCreate @click="openModal" v-if="hasPermission('academic.degreelevels.create')" />
                     
-                    <a-button @click="isDisplayModal = true">
+                    <!-- <a-button @click="isDisplayModal = true">
                         <template #icon><ControlOutlined /></template>
-                    </a-button>
+                    </a-button> -->
 
                     <A_log :activities="activities" />
 
@@ -109,9 +101,9 @@
                 </template>
 
                 <template v-if="column.key === 'actions'">
-                    <a-space v-if="hasPermission(['academic.structures.edit', 'academic.structures.delete'])">
-                        <BtnEdit @click="editLevel(record)" v-if="hasPermission('academic.structures.edit')" />
-                        <BtnDelete @click="destroy(record.id)" v-if="hasPermission('academic.structures.delete')" />
+                    <a-space v-if="hasPermission(['academic.degreelevels.edit', 'academic.degreelevels.delete'])">
+                        <BtnEdit @click="editLevel(record)" v-if="hasPermission('academic.degreelevels.edit')" />
+                        <BtnDelete @click="destroy(record.id)" v-if="hasPermission('academic.degreelevels.delete')" />
                     </a-space>
                 </template>
             </template>
@@ -221,9 +213,10 @@
             sorter: true,
             sortOrder: props.filters?.sort_field === 'duration_years' ? props.filters.sort_order : null,
         },
-        ...(hasPermission(['academic.structures.edit', 'academic.structures.delete']) ? [{
+        ...(hasPermission(['academic.degreelevels.edit', 'academic.degreelevels.delete']) ? [{
             title: t('actions'),
             key: 'actions',
+            align: 'center',
             width: 140,
         }] : []),
     ])

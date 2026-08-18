@@ -26,25 +26,25 @@ class UserController extends Controller implements HasMiddleware
     {
         $perPage = (int) $request->input('per_page', 10);
         $users = User::with(['roles:id,name,display_name,color,level', 'userInformation:id,user_id,avatar,first_name,last_name,latin_first_name,latin_last_name,gender', 'faculty:id,name', 'student', 'teacher'])
-            ->when($request->search, fn ($q, $s) => $q->where(fn ($q) => $q->orWhere('email', 'like', "%$s%")))
-            ->when($request->role_filter, fn ($q, $r) => $q->whereHas('roles', fn ($q) => $q->whereIn('id', (array) $r)))
+            ->when($request->search, fn($q, $s) => $q->where(fn($q) => $q->orWhere('email', 'like', "%$s%")))
+            ->when($request->role_filter, fn($q, $r) => $q->whereHas('roles', fn($q) => $q->whereIn('id', (array) $r)))
             ->orderBy(
                 in_array($request->sort_field, ['id', 'name', 'email', 'created_at']) ? $request->sort_field : 'id',
                 $request->sort_order === 'asc' ? 'asc' : 'desc'
             )
             ->paginate($perPage)
             ->withQueryString()
-            ->through(fn ($user) => [
+            ->through(fn($user) => [
                 'id' => $user->id,
-                'name' => $user->userInformation?->first_name 
-                    ? trim(($user->userInformation->last_name ?? '').' '.$user->userInformation->first_name)
+                'name' => $user->userInformation?->first_name
+                    ? trim($user->userInformation->first_name . ' ' . ($user->userInformation->last_name ?? ''))
                     : ($user->name ?? 'User'),
                 'email' => $user->email,
-                'avatar' => $user->userInformation?->avatar ? asset('storage/'.$user->userInformation->avatar) : null,
+                'avatar' => $user->userInformation?->avatar ? asset('storage/' . $user->userInformation->avatar) : null,
                 'email_verified_at' => $user->email_verified_at,
                 'created_at' => $user->created_at,
-                'last_seen_at' => \Illuminate\Support\Facades\Cache::get('user-last-seen-'.$user->id),
-                'roles' => $user->roles->map(fn ($r) => [
+                'last_seen_at' => \Illuminate\Support\Facades\Cache::get('user-last-seen-' . $user->id),
+                'roles' => $user->roles->map(fn($r) => [
                     'id' => $r->id,
                     'name' => $r->name,
                     'display_name' => $r->display_name,
@@ -63,23 +63,37 @@ class UserController extends Controller implements HasMiddleware
                 'teacher_id' => $user->teacher?->id,
             ]);
 
-        $activities = Activity::where('log_name', 'user_management')->with('causer', 'subject')->latest()->take(20)->get()
-            ->map(fn ($a) => [
-                'id' => $a->id,
-                'description' => $a->description,
-                'event' => $a->event,
+        $activities = Activity::where('log_name', 'user_management')->latest()->take(20)->get()
+            ->map(function ($a) {
+                $causer = null;
+                try {
+                    $causer = $a->causer;
+                } catch (\Throwable $e) {
+                }
 
-                'causer_name' => $a->causer?->userInformation?->full_name ?? $a->causer?->name ?? 'System',
-                'causer_avatar' => $a->causer?->userInformation?->avatar ?? null,
-                'causer_id' => $a->causer_id,
+                $subject = null;
+                try {
+                    $subject = $a->subject;
+                } catch (\Throwable $e) {
+                }
 
-                'subject_id' => $a->subject->id ?? null, // Assuming subject is a Teacher and has userInformation
+                return [
+                    'id' => $a->id,
+                    'description' => $a->description,
+                    'event' => $a->event,
 
-                'subject_avatar' => $a->subject?->userInformation?->avatar ?? null,
+                    'causer_name' => $causer?->userInformation?->full_name ?? $causer?->name ?? 'System',
+                    'causer_avatar' => $causer?->userInformation?->avatar ?? null,
+                    'causer_id' => $a->causer_id,
 
-                'properties' => $a->properties,
-                'created_at' => $a->created_at?->format('d/m/Y H:i'),
-            ]);
+                    'subject_id' => $subject->id ?? null,
+
+                    'subject_avatar' => $subject?->userInformation?->avatar ?? null,
+
+                    'properties' => $a->properties,
+                    'created_at' => $a->created_at?->format('d/m/Y H:i'),
+                ];
+            });
 
         return inertia('Permissions/User_role', [
             'users' => $users,
@@ -94,20 +108,34 @@ class UserController extends Controller implements HasMiddleware
     {
         $user->load(['roles:id,name', 'userInformation', 'student', 'teacher']);
 
-        $mapAct = fn ($a) => [
-            'id' => $a->id,
-            'description' => $a->description,
-            'event' => $a->event,
-            'subject_id' => $a->subject_id,
-            'subject_avatar' => $a->subject?->userInformation?->avatar ?? null,
+        $mapAct = function ($a) {
+            $causer = null;
+            try {
+                $causer = $a->causer;
+            } catch (\Throwable $e) {
+            }
 
-            'causer_name' => $a->causer?->userInformation?->full_name ?? $a->causer?->name ?? 'System',
-            'causer_avatar' => $a->causer?->userInformation?->avatar ?? null,
-            'causer_id' => $a->causer_id,
+            $subject = null;
+            try {
+                $subject = $a->subject;
+            } catch (\Throwable $e) {
+            }
 
-            'properties' => $a->properties,
-            'created_at' => $a->created_at?->format('d/m/Y H:i'),
-        ];
+            return [
+                'id' => $a->id,
+                'description' => $a->description,
+                'event' => $a->event,
+                'subject_id' => $a->subject_id,
+                'subject_avatar' => $subject?->userInformation?->avatar ?? null,
+
+                'causer_name' => $causer?->userInformation?->full_name ?? $causer?->name ?? 'System',
+                'causer_avatar' => $causer?->userInformation?->avatar ?? null,
+                'causer_id' => $a->causer_id,
+
+                'properties' => $a->properties,
+                'created_at' => $a->created_at?->format('d/m/Y H:i'),
+            ];
+        };
 
         return inertia('Permissions/User_detail', [
             'user' => [
@@ -117,19 +145,17 @@ class UserController extends Controller implements HasMiddleware
                 'email_verified_at' => $user->email_verified_at,
                 'created_at' => $user->created_at,
                 'roles' => $user->roles,
-                'avatar' => $user->userInformation?->avatar ? asset('storage/'.$user->userInformation->avatar) : null,
+                'avatar' => $user->userInformation?->avatar ? asset('storage/' . $user->userInformation->avatar) : null,
                 'information' => $user->userInformation,
                 'telegram' => null,
                 'student' => $user->student,
                 'teacher' => $user->teacher,
             ],
-            'activity_history' => Inertia::defer(fn () => Activity::where(['subject_type' => User::class, 'subject_id' => $user->id])
+            'activity_history' => Inertia::defer(fn() => Activity::where(['subject_type' => User::class, 'subject_id' => $user->id])
                 ->where('log_name', '!=', 'user_login')
-                ->with('causer', 'subject')
                 ->latest()->take(50)->get()->map($mapAct)),
-            'user_activity_log' => Inertia::defer(fn () => Activity::where(['causer_type' => User::class, 'causer_id' => $user->id])
+            'user_activity_log' => Inertia::defer(fn() => Activity::where(['causer_type' => User::class, 'causer_id' => $user->id])
                 ->where('log_name', '!=', 'user_login')
-                ->with('causer', 'subject')
                 ->latest()->take(50)->get()->map($mapAct)),
         ]);
     }
@@ -146,7 +172,7 @@ class UserController extends Controller implements HasMiddleware
             'roles' => 'array',
         ]);
 
-        $name = ! empty($data['name']) ? $data['name'] : explode('@', $data['email'])[0];
+        $name = !empty($data['name']) ? $data['name'] : explode('@', $data['email'])[0];
 
         $user = User::create([
             'email' => $data['email'],
@@ -182,14 +208,14 @@ class UserController extends Controller implements HasMiddleware
     public function update(Request $request, User $user)
     {
         $data = $request->validate([
-            'email' => 'required|email|unique:users,email,'.$user->id,
+            'email' => 'required|email|unique:users,email,' . $user->id,
             'password' => 'nullable|string|min:6',
             'faculty_id' => 'nullable|exists:faculties,id',
         ]);
         $oldData = $user->only(['email', 'faculty_id']);
         $user->email = $data['email'];
         $user->faculty_id = $data['faculty_id'] ?? null;
-        if (! empty($data['password'])) {
+        if (!empty($data['password'])) {
             $user->password = Hash::make($data['password']);
         }
         $user->save();
@@ -213,7 +239,7 @@ class UserController extends Controller implements HasMiddleware
         $myMaxLevel = auth()->user()->roles->max('level') ?? 0;
 
         $targetUserExistingRoles = $user->roles;
-        $unmanageableRoles = $targetUserExistingRoles->filter(fn ($r) => $r->level > $myMaxLevel)->pluck('id')->toArray();
+        $unmanageableRoles = $targetUserExistingRoles->filter(fn($r) => $r->level > $myMaxLevel)->pluck('id')->toArray();
 
         $requestedManageableRoles = array_values(array_filter($newRoles, function ($roleId) use ($myMaxLevel) {
             $role = \Spatie\Permission\Models\Role::find($roleId);
@@ -243,7 +269,7 @@ class UserController extends Controller implements HasMiddleware
         $type = $request->type;
         $userInfo = $user->userInformation;
 
-        if (! $userInfo) {
+        if (!$userInfo) {
             $userInfo = \App\Models\UserInformation\UserInformation::create([
                 'user_id' => $user->id,
                 'first_name' => $user->name,
@@ -257,7 +283,7 @@ class UserController extends Controller implements HasMiddleware
                 return back()->with('error', 'User is already a teacher');
             }
             \App\Models\Educational\Teacher\Teacher::create([
-                'code' => 'TCH-'.strtoupper(substr(uniqid(), -6)),
+                'code' => 'TCH-' . strtoupper(substr(uniqid(), -6)),
                 'user_information_id' => $userInfo->id,
                 'position' => 'teacher',
                 'departments_id' => null,
@@ -268,7 +294,7 @@ class UserController extends Controller implements HasMiddleware
             }
             $latestAcademicYear = \App\Models\Educational\Calendar\AcademicYear::latest('id')->first();
             \App\Models\Educational\Student\Student::create([
-                'code' => 'STU-'.strtoupper(substr(uniqid(), -6)),
+                'code' => 'STU-' . strtoupper(substr(uniqid(), -6)),
                 'user_information_id' => $userInfo->id,
                 'academic_year_id' => $latestAcademicYear ? $latestAcademicYear->id : null,
                 'verification_status' => 'pending',

@@ -262,6 +262,10 @@ export const getMenuData = (t, { isStudent, isTeacher, isAdmin, isLeader }) => [
         icon: 'BookOutlined', gradient: 'bg-gradient-to-br from-sky-400 to-sky-600', can: ['academic.majors.view']
       },
       {
+        key: '/degree-levels', href: '/degree-levels', label: t('menu.degree_levels') || t('degree_level'),
+        icon: 'BookOutlined', gradient: 'bg-gradient-to-br from-emerald-400 to-emerald-600', can: ['academic.degreelevels.view']
+      },
+      {
         key: '/major-degree-levels', href: '/major-degree-levels', label: t('menu.major_degree_level'),
         icon: 'BookOutlined', gradient: 'bg-gradient-to-br from-amber-400 to-amber-600', can: ['academic.degreelevels.view']
       },

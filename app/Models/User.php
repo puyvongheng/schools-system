@@ -40,7 +40,7 @@ class User extends Authenticatable implements MustVerifyEmail
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('user_management')
-            ->setDescriptionForEvent(fn (string $eventName) => match ($eventName) {
+            ->setDescriptionForEvent(fn(string $eventName) => match ($eventName) {
                 'created' => "user_created|{\"email\":\"{$this->email}\"}",
                 'updated' => "user_updated|{\"email\":\"{$this->email}\"}",
                 'deleted' => "user_deleted|{\"email\":\"{$this->email}\"}",
@@ -54,7 +54,8 @@ class User extends Authenticatable implements MustVerifyEmail
     public function getNameAttribute(): string
     {
         if ($this->relationLoaded('userInformation') && $this->userInformation) {
-            $fullName = trim(($this->userInformation->last_name ?? '').' '.($this->userInformation->first_name ?? ''));
+
+            $fullName = trim(($this->userInformation->first_name ?? '') . ' ' . ($this->userInformation->last_name ?? ''));
             if ($fullName !== '') {
                 return $fullName;
             }

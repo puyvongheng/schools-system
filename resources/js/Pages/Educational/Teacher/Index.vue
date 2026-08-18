@@ -1,5 +1,4 @@
 <template>
-            <!-- ── Compact Toolbar ── -->
             <PageHeader 
                 :title="t('teacher')" 
             >
@@ -144,21 +143,19 @@
 
                 <!-- Code -->
                 <template v-if="column.key === 'code'">
-                    <!-- <pre>
-                        {{record}}
-                    </pre> -->
+                 
 
-                    <a-typography-text strong>{{ record.code }}</a-typography-text>
+            {{ record.code }}
                 </template>
 
                 <!-- Name with search highlight and online status -->
                 <template v-if="column.key === 'name'">
                     <div class="flex flex-col">
                         <div class="flex items-center gap-2">
-                            <a-typography-text strong>
+                         
                                 <template v-if="filters.search">
                                     <template
-                                        v-for="(fragment, i) in `${record.user_information?.last_name} ${record.user_information?.first_name}`
+                                        v-for="(fragment, i) in `${record.user_information?.first_name} ${record.user_information?.last_name}`
                                             .trim()
                                             .split(new RegExp(`(?<=${filters.search})|(?=${filters.search})`, 'i'))"
                                         :key="i"
@@ -171,16 +168,17 @@
                                     </template>
                                 </template>
                                 <template v-else>
-                                    {{ record.user_information?.last_name }} {{ record.user_information?.first_name }}
+                             {{ record.user_information?.first_name }}       {{ record.user_information?.last_name }} 
                                 </template>
-                            </a-typography-text>
+
 
                             <a-tooltip v-if="activeUserIds.has(record.user_information?.user_id)" :title="t('user_is_online')">
                                 <a-tag color="success" class="!border-none !bg-emerald-500/10 !text-emerald-600 !px-1.5 !rounded-full !text-[8px] font-black uppercase">
                                     <template #icon><span class="inline-block w-1 h-1 rounded-full bg-emerald-500 animate-pulse mr-1"></span></template>
-                                    Online
+                                    <!-- Online -->
                                 </a-tag>
                             </a-tooltip>
+
 
                         </div>
 
@@ -218,7 +216,7 @@
                 <template v-if="column.key === 'faculty'">
                     <div v-if="record.user_information?.user">
                         <div v-if="hasPermission('academic.teachers.edit')">
-                            <span v-if="record.position === 'management'" class="text-xs text-amber-700 font-bold mr-1">
+                            <span v-if="record.position === 'management'" class="text-xs text-amber-700 mr-1">
                                 ថ្នាក់ដឹកនាំ :
                             </span>
                             <a-select
@@ -240,7 +238,7 @@
 
                         <div v-else>
 
-                            <span v-if="record.position === 'management'" class="text-xs text-amber-700 font-bold mr-1">
+                            <span v-if="record.position === 'management'" class="text-xs text-amber-700  mr-1">
                                 ថ្នាក់ដឹកនាំ :
                             </span>
                             <a-tag v-if="record.user_information?.user?.faculty_id" color="purple" class="rounded-pill border-0">
@@ -257,11 +255,11 @@
                 <!-- Department -->
                 <template v-if="column.key === 'department'">
                     <div v-if="hasPermission('academic.teachers.edit')">
-                        <span v-if="record.position === 'management'" class="text-xs text-amber-700 font-bold mr-1">
+                        <span v-if="record.position === 'management'" class="text-xs text-amber-700  mr-1">
                             ថ្នាក់ដឹកនាំ :
                         </span>
                         <span v-else>
-                            <span v-if="record.position !== 'management'" class="text-xs  font-bold mr-1">
+                            <span v-if="record.position !== 'management'" class="text-xs   mr-1">
                                 ដេប៉ាតឺម៉ង់ :
                             </span>
                         </span>

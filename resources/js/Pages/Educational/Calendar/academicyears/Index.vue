@@ -333,7 +333,8 @@
         ...(hasPermission(['academic.academic_years.edit', 'academic.academic_years.delete']) ? [{
             title: t('actions'),
             key: 'actions',
-            align: 'right',
+                align: 'center',
+
         }] : []),
 
         

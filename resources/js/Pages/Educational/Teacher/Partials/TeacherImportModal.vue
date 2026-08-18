@@ -512,14 +512,14 @@ const columns = computed(() => {
                     </template>
                     <template v-if="column.key === 'name_kh'">
                         <div class="flex gap-1">
-                            <a-input v-model:value="record.last_name_khmer" size="small" placeholder="ត្រកូល" class="rounded" />
                             <a-input v-model:value="record.first_name_khmer" size="small" placeholder="ឈ្មោះ" class="rounded font-bold" />
+                            <a-input v-model:value="record.last_name_khmer" size="small" placeholder="ត្រកូល" class="rounded" />
                         </div>
                     </template>
                     <template v-if="column.key === 'name_en'">
                         <div class="flex gap-1">
-                            <a-input v-model:value="record.last_name_latin" size="small" placeholder="Last" class="rounded" />
                             <a-input v-model:value="record.first_name_latin" size="small" placeholder="First" class="rounded font-bold uppercase" />
+                            <a-input v-model:value="record.last_name_latin" size="small" placeholder="Last" class="rounded" />
                         </div>
                     </template>
                     <template v-if="column.key === 'email'">

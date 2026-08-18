@@ -270,6 +270,7 @@
          ...(hasPermission(['academic.departments.edit', 'academic.departments.delete']) ? [{
             title: t('actions'),
             key: 'actions',
+                align: 'center',
         }] : []),
     ])
 

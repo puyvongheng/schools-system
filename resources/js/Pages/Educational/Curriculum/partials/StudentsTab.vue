@@ -26,13 +26,13 @@
                     />
                 </template>
                  <template v-if="column.key === 'code'">
-                    <a-typography-text class="!text-[13px] font-semibold">{{ record.code }}</a-typography-text>
+              {{ record.code }}
                 </template>
                  <template v-if="column.key === 'first_name'">
-                    <a-typography-text class="!text-[13px]">{{ record.user_information?.first_name }}</a-typography-text>
+               {{ record.user_information?.first_name }}
                 </template>
                  <template v-if="column.key === 'last_name'">
-                    <a-typography-text class="!text-[13px]">{{ record.user_information?.last_name }}</a-typography-text>
+                 {{ record.user_information?.last_name }}
                 </template>
                 <template v-if="column.key === 'dob'">
                     {{ formatDob(record.user_information?.dob) }}

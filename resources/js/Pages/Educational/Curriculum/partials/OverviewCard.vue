@@ -6,9 +6,7 @@ import {
     ClockCircleOutlined, AppstoreOutlined, AimOutlined, IdcardOutlined,
     UsergroupAddOutlined, CheckCircleOutlined, CloseCircleOutlined, MessageOutlined, EditOutlined
 } from '@ant-design/icons-vue'
-import { ref } from 'vue'
-import { router } from '@inertiajs/vue3'
-import { message } from 'ant-design-vue'
+
 
 const { useToken } = theme
 const { token } = useToken()
@@ -56,9 +54,7 @@ const props = defineProps({
                         <span class="text-xs font-semibold">{{ t('major') }}</span>
                     </div>
                 </template>
-                <a-typography-text class="!text-sm hover:!text-primary transition-colors">
                     {{ curriculum.major_degree_level?.major?.name || 'N/A' }}
-                </a-typography-text>
             </a-descriptions-item>
 
             <!-- Degree Level -->
@@ -69,9 +65,7 @@ const props = defineProps({
                         <span class="text-xs font-semibold">{{ t('degree_level') }}</span>
                     </div>
                 </template>
-                <a-tag color="processing" class="!m-0 !rounded-full !border-none !px-3 !text-[10px]">
                     {{ curriculum.major_degree_level?.degree_level?.name || 'N/A' }}
-                </a-tag>
             </a-descriptions-item>
 
             <!-- Academic Year -->
@@ -82,9 +76,7 @@ const props = defineProps({
                         <span class="text-xs font-semibold">{{ t('academic_year') }}</span>
                     </div>
                 </template>
-                <a-typography-text class="!text-sm">
                     {{ curriculum.academic_year?.name || 'N/A' }}
-                </a-typography-text>
             </a-descriptions-item>
 
             <!-- Semester -->
@@ -108,9 +100,7 @@ const props = defineProps({
                         <span class="text-xs font-semibold">{{ t('year_level') }}</span>
                     </div>
                 </template>
-                <a-tag color="warning" class="!m-0 !rounded-full !border-none !px-3 !text-[10px]">
                     {{ t('year') }} {{ curriculum.year_level }}
-                </a-tag>
             </a-descriptions-item>
 
             <!-- Study Shift -->
@@ -121,9 +111,7 @@ const props = defineProps({
                         <span class="text-xs font-semibold">{{ t('study_shift') }}</span>
                     </div>
                 </template>
-                <a-typography-text class="!text-sm">
                     {{ curriculum.study_shift?.name || 'N/A' }}
-                </a-typography-text>
             </a-descriptions-item>
 
       

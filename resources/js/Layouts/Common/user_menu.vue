@@ -13,7 +13,7 @@
         
 
         <div
-         class="backdrop-blur-xl bg-white/80 dark:bg-antdark/80 rounded-2xl p-1.5 shadow-2xl border border-white/40 dark:border-white/10 w-[280px] overflow-hidden mt-2">
+         class="bg-white dark:bg-antdark rounded-2xl p-1.5 shadow-2xl  w-[280px] border border-gray-200 dark:border-bg-white overflow-hidden mt-2">
          
 
                        <AvatarInfo />
@@ -25,7 +25,7 @@
                          <Link href="/theme/custom" >
                             <Btn 
             >
-            custom
+            {{ t('theme') }}
             </Btn>
             </Link>
 

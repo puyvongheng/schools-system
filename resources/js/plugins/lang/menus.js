@@ -61,6 +61,7 @@ export default {
   programs: { en: 'Study Programs', km: 'កម្មវិធីសិក្សា' },
   major_pricing_list: { en: 'Major Pricing List', km: 'តារាងតម្លៃជំនាញ' },
   major_degree_level: { en: 'Major Degree Level', km: 'កម្រិតជំនាញ' },
+  degree_levels: { en: 'Degree Levels', km: 'កម្រិតសញ្ញាបត្រ' },
   faculties: { en: 'Faculties', km: 'មហាវិទ្យាល័យ' },
   departments: { en: 'Departments', km: 'នាយកដ្ឋាន' },
   majors: { en: 'Majors', km: 'ជំនាញ' },

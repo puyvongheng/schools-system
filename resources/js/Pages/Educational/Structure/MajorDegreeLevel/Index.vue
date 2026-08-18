@@ -384,6 +384,7 @@
         ...(hasPermission(['academic.degreelevels.edit', 'academic.degreelevels.delete']) ? [{
             title: t('actions'),
             key: 'actions',
+                align: 'center',
         }] : []),
     ])
 

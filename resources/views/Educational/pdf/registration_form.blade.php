@@ -110,10 +110,10 @@
     ]);
 
     // Get applicant's full name safely
-    $fullName = trim((($applicant->last_name ?? '') . ' ' . ($applicant->first_name ?? '')));
-    $fullNameLatin = strtoupper(trim((($applicant->latin_last_name ?? '') . ' ' . ($applicant->latin_first_name ?? ''))));
-    $fatherName = trim((($applicantDetails->father_last_name ?? '') . ' ' . ($applicantDetails->father_first_name ?? '')));
-    $motherName = trim((($applicantDetails->mother_last_name ?? '') . ' ' . ($applicantDetails->mother_first_name ?? '')));
+    $fullName = trim((($applicant->first_name ?? '') . ' ' . ($applicant->last_name ?? '')));
+    $fullNameLatin = strtoupper(trim((($applicant->latin_first_name ?? '') . ' ' . ($applicant->latin_last_name ?? ''))));
+    $fatherName = trim((($applicantDetails->father_first_name ?? '') . ' ' . ($applicantDetails->father_last_name ?? '')));
+    $motherName = trim((($applicantDetails->mother_first_name ?? '') . ' ' . ($applicantDetails->mother_last_name ?? '')));
 
     // Get shift name
     $shift = $applicant->shift;
